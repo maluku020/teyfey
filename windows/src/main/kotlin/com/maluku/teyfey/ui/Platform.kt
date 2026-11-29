@@ -81,7 +81,10 @@ object WindowCtl {
     private var savedBounds: java.awt.Rectangle? = null      // before full screen / maximize
     private var fsWasMax = false
 
-    val isFullscreen: Boolean get() = fs.value
+    /** On a Mac we use the normal macOS window and its own full screen (green button / Ctrl+Cmd+F). */
+    val isMac: Boolean = System.getProperty("os.name").orEmpty().lowercase().contains("mac")
+
+    val isFullscreen: Boolean get() = if (isMac) state?.placement == WindowPlacement.Fullscreen else fs.value
     val isMaximized: Boolean get() = max.value
 
     private fun monitor(w: java.awt.Window): java.awt.Rectangle = w.graphicsConfiguration.bounds
@@ -92,6 +95,12 @@ object WindowCtl {
     }
 
     fun setFullscreen(on: Boolean) {
+        if (isMac) {
+            val st = state ?: return
+            if (on && st.placement != WindowPlacement.Fullscreen) st.placement = WindowPlacement.Fullscreen
+            else if (!on && st.placement == WindowPlacement.Fullscreen) st.placement = WindowPlacement.Floating
+            return
+        }
         val w = window ?: return
         if (on == fs.value) return
         if (on) {

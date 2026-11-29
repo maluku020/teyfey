@@ -33,7 +33,7 @@ compose.desktop {
         mainClass = "com.maluku.teyfey.MainKt"
         jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8")
         nativeDistributions {
-            targetFormats(TargetFormat.Msi)
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg)
             packageName = "Teyfey"
             // MSI needs a higher version each build, otherwise it won't install over the old one
             packageVersion = "1.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
@@ -42,6 +42,11 @@ compose.desktop {
             includeAllModules = true
             // VLC (libvlc + plugins) is copied in here by the GitHub workflow
             appResourcesRootDir.set(project.layout.projectDirectory.dir("appresources"))
+            macOS {
+                bundleID = "com.maluku.teyfey"
+                // teyfey.icns is made from icon.png by the Mac workflow
+                if (project.file("teyfey.icns").exists()) iconFile.set(project.file("teyfey.icns"))
+            }
             windows {
                 iconFile.set(project.file("icon.ico"))
                 menu = true

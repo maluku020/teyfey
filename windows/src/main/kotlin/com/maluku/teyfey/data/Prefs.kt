@@ -8,7 +8,13 @@ import java.util.Properties
 object AppDirs {
     val data: File by lazy {
         val appData = System.getenv("APPDATA")
-        val dir = if (!appData.isNullOrBlank()) File(appData, "Teyfey") else File(System.getProperty("user.home"), ".teyfey")
+        val home = System.getProperty("user.home")
+        val isMac = System.getProperty("os.name").orEmpty().lowercase().contains("mac")
+        val dir = when {
+            !appData.isNullOrBlank() -> File(appData, "Teyfey")
+            isMac -> File(home, "Library/Application Support/Teyfey")
+            else -> File(home, ".teyfey")
+        }
         dir.mkdirs()
         dir
     }

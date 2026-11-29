@@ -57,7 +57,9 @@ fun main() = application {
         state = state,
         title = "Teyfey",
         icon = painterResource("icon.png"),
-        undecorated = true,          // own title bar: lets full screen work like a normal window (2nd monitor stays usable)
+        // Windows: own title bar, so full screen works like a normal window (2nd monitor stays usable).
+        // Mac: the normal macOS window with its own buttons and full screen.
+        undecorated = !WindowCtl.isMac,
         resizable = true,
         onKeyEvent = { KeyRouter.onWindowKey(it) },
     ) {
@@ -65,10 +67,10 @@ fun main() = application {
         window.minimumSize = java.awt.Dimension(800, 500)
         TeyfeyTheme {
             Column(Modifier.fillMaxSize().background(Z.bg)) {
-                if (!WindowCtl.isFullscreen) TitleBar(close)
+                if (!WindowCtl.isMac && !WindowCtl.isFullscreen) TitleBar(close)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AppRoot()
-                    if (!WindowCtl.isFullscreen && !WindowCtl.isMaximized) ResizeGrip(Modifier.align(Alignment.BottomEnd))
+                    if (!WindowCtl.isMac && !WindowCtl.isFullscreen && !WindowCtl.isMaximized) ResizeGrip(Modifier.align(Alignment.BottomEnd))
                 }
             }
         }
