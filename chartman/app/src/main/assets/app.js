@@ -223,7 +223,7 @@ function syncTickerWS() {
 let yBusy = false;
 async function pollYahoo() {
   if (yBusy) return; yBusy = true;
-  const keys = quoteKeys().filter(k => src(k) === 'Y');
+  const keys = quoteKeys().filter(k => src(k) === 'Y' && !(yLive[k] && Date.now() - yLive[k] < 30000));
   await Promise.all(keys.map(async k => {
     try {
       const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1d&range=1d`);
@@ -234,6 +234,64 @@ async function pollYahoo() {
   }));
   yBusy = false;
 }
+/* ---- Yahoo live-stream (echt realtime voor Amerikaanse aandelen) ----
+ * De websocket zelf draait in Kotlin (MainActivity); hier pakken we de berichten uit.
+ * Een bericht is base64 met een protobuf "PricingData": 1 id, 2 price, 3 time (ms),
+ * 8 change_percent, 9 day_volume, 12 change, 16 previous_close. */
+const yLive = {};   // key -> tijd (ms) van de laatste live tick
+let yStreamOn = false;
+function readPricing(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const dv = new DataView(u.buffer); let pos = 0; const out = {};
+  const varint = () => { let r = 0, m = 1, b; do { b = u[pos++]; r += (b & 0x7f) * m; m *= 128; } while (b & 0x80 && pos < u.length); return r; };
+  const zz = v => (v % 2 === 1 ? -(v + 1) / 2 : v / 2);
+  while (pos < u.length) {
+    const tag = varint(), f = Math.floor(tag / 8), w = tag & 7;
+    if (w === 0) { const v = varint(); if (f === 3) out.time = zz(v); else if (f === 9) out.dayVolume = zz(v); else if (f === 7) out.marketHours = v; }
+    else if (w === 5) { const v = dv.getFloat32(pos, true); pos += 4;
+      if (f === 2) out.price = v; else if (f === 8) out.changePercent = v; else if (f === 12) out.change = v; else if (f === 16) out.prevClose = v; }
+    else if (w === 1) pos += 8;
+    else if (w === 2) { const len = varint(); if (f === 1) out.id = new TextDecoder().decode(u.subarray(pos, pos + len)); pos += len; }
+    else break;
+  }
+  return out;
+}
+window.__yq = b64 => {
+  let d; try { d = readPricing(b64); } catch (e) { return; }
+  if (!d.id || !d.price) return;
+  // alleen de gewone handelssessie (geen voor-/nabeurs), net als de standaard TradingView-grafiek
+  if (d.marketHours != null && d.marketHours !== 1) return;
+  if (d.marketHours == null && isUSsym(d.id) && !inUSSession()) return;
+  const key = 'Y:' + d.id;
+  const first = !isYLive(key);
+  yLive[key] = Date.now();
+  if (first && curView === 'watch' && !wlEdit) setTimeout(renderWatch, 0);
+  const prev = d.prevClose || (d.change != null ? d.price - d.change : undefined);
+  setQuote(key, d.price, prev);
+  panes.forEach(p => p.st && p.st.key === key && p.liveTick(d.price, d.time || Date.now(), d.dayVolume));
+};
+function isUSsym(s) { return !/\.[A-Z]{1,3}$/.test(s) && !['^AEX', '^GDAXI', '^FTSE', '^N225', '^STOXX50E', '^FCHI'].includes(s); }
+const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+function inUSSession() {
+  const parts = Object.fromEntries(nyFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
+  if (parts.weekday === 'Sat' || parts.weekday === 'Sun') return false;
+  const m = (+parts.hour % 24) * 60 + +parts.minute;
+  return m >= 570 && m < 960; // 9:30 - 16:00 New York
+}
+window.__ystate = on => { yStreamOn = on; if (curView === 'watch' && !wlEdit) renderWatch(); };
+const isYLive = k => yLive[k] && Date.now() - yLive[k] < 120000;
+let ySig = '';
+function syncYahooStream() {
+  if (!(window.Native && Native.yahooStream)) return;
+  const list = quoteKeys().filter(k => src(k) === 'Y').map(sym).sort();
+  const sig = list.join(',');
+  if (sig === ySig) return;
+  ySig = sig; Native.yahooStream(JSON.stringify(list));
+}
+const _syncTicker = syncTickerWS;
+syncTickerWS = function () { _syncTicker(); syncYahooStream(); };
+
 function yahooLoop() { pollYahoo().finally(() => setTimeout(yahooLoop, document.hidden ? 30000 : 10000)); }
 
 /* ================================================================ indicatoren */
@@ -545,13 +603,32 @@ class Pane {
             const rows = await yahooCandles(st.key, iv, iv.live);
             if (gen !== this.gen) return;
             const lastT = this.data.length ? this.data[this.data.length - 1].time : 0;
-            rows.filter(r => r.time >= lastT).forEach(r => this.upsert(r));
+            const fresh = rows.filter(r => r.time >= lastT);
+            // de stream is sneller dan de poll: houd de live prijs aan in de laatste candle
+            if (fresh.length && isYLive(st.key) && Q[st.key]) {
+              const r = fresh[fresh.length - 1], p = Q[st.key].price;
+              r.close = p; r.high = Math.max(r.high, p); r.low = Math.min(r.low, p);
+            }
+            fresh.forEach(r => this.upsert(r));
           } catch (e) {}
         }
-        this.timer = setTimeout(tick, 5000);
+        this.timer = setTimeout(tick, isYLive(st.key) ? 15000 : 5000);
       };
       this.timer = setTimeout(tick, 5000);
     }
+  }
+  /** Een live koers (Yahoo-stream) in de laatste candle verwerken. */
+  liveTick(price, timeMs, dayVol) {
+    if (!this.chart || !this.data.length) return;
+    const iv = ivOf(this.st.iv), last = this.data[this.data.length - 1];
+    const t = Math.floor(timeMs / 1000);
+    let vol = 0;
+    if (dayVol != null) { if (this.lastDayVol != null && dayVol >= this.lastDayVol) vol = dayVol - this.lastDayVol; this.lastDayVol = dayVol; }
+    if (iv.sec < 86400) {
+      const bucket = Math.floor(t / iv.sec) * iv.sec + TZ;
+      if (bucket > last.time) { this.upsert({ time: bucket, open: last.close, high: Math.max(last.close, price), low: Math.min(last.close, price), close: price, volume: vol }); return; }
+    }
+    this.upsert({ time: last.time, open: last.open, high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, volume: last.volume + vol });
   }
   stopLive() {
     if (this.ws) { const w = this.ws; this.ws = null; w.onclose = null; try { w.close(); } catch (e) {} }
@@ -587,7 +664,7 @@ class Pane {
     const prevIdx = this.data.indexOf(bar) - 1, prev = prevIdx >= 0 ? this.data[prevIdx].close : bar.open;
     const ch = bar.close - prev, cls = ch >= 0 ? 'up' : 'down';
     const d = decimals(bar.close);
-    let h = `<div class="t">${esc(displaySym(st.key))} · ${ivOf(st.iv).label} · <span class="muted">${src(st.key) === 'B' ? 'Binance' : 'Yahoo'}</span></div>`;
+    let h = `<div class="t">${esc(displaySym(st.key))} · ${ivOf(st.iv).label} · <span class="muted">${src(st.key) === 'B' ? 'Binance · live' : isYLive(st.key) ? 'Yahoo · live' : 'Yahoo'}</span></div>`;
     h += `<div class="ohlc ${cls}"><span><i class="muted">O</i> ${fmt(bar.open, d)}</span><span><i class="muted">H</i> ${fmt(bar.high, d)}</span><span><i class="muted">L</i> ${fmt(bar.low, d)}</span><span><i class="muted">C</i> ${fmt(bar.close, d)}</span><span>${pct(prev ? ch / prev * 100 : 0)}</span></div>`;
     for (const is of this.indSeries || []) {
       const def = IND[is.ind.t], p = is.ind.p || def.params || [];
@@ -705,7 +782,7 @@ function renderWatch() {
   if (!S.watch.length) { box.innerHTML = '<div class="empty">Je watchlist is leeg.<br>Tik op ＋ om aandelen of crypto toe te voegen.</div>'; return; }
   box.innerHTML = S.watch.map((k, i) => {
     const q = Q[k], up = q && q.chg >= 0;
-    const badge = src(k) === 'B' ? '<span class="badge rt">LIVE</span>' : '';
+    const badge = src(k) === 'B' || isYLive(k) ? '<span class="badge rt">LIVE</span>' : '';
     const right = wlEdit
       ? `<button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button>`
       : `<div class="p" id="p-${cssId(k)}">${q ? fmt(q.price) : '—'}</div><div class="c ${q && q.chgPct != null ? (up ? 'up' : 'down') : ''}" id="c-${cssId(k)}">${q && q.chgPct != null ? pct(q.chgPct) : ''}</div>`;

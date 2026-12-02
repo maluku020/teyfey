@@ -19,7 +19,14 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -34,6 +41,52 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private val pool = Executors.newFixedThreadPool(6)
     private var notifId = 1
+
+    /* ---------- Yahoo live-stream (zelfde stream als finance.yahoo.com) ---------- */
+    private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
+    @Volatile private var ySymbols: List<String> = emptyList()
+    @Volatile private var yWs: WebSocket? = null
+    @Volatile private var yAlive = true
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var yRetry = 0
+
+    private fun ySubscribeMsg() = JSONObject().put("subscribe", JSONArray(ySymbols)).toString()
+
+    private fun yConnect() {
+        if (!yAlive || ySymbols.isEmpty() || yWs != null) return
+        val req = Request.Builder()
+            .url("wss://streamer.finance.yahoo.com/?version=2")
+            .header("Origin", "https://finance.yahoo.com")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+            .build()
+        yWs = http.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(ws: WebSocket, response: Response) {
+                yRetry = 0
+                ws.send(ySubscribeMsg())
+                js("window.__ystate && window.__ystate(true)")
+            }
+            override fun onMessage(ws: WebSocket, text: String) {
+                val msg = try { JSONObject(text).optString("message", "") } catch (e: Exception) { "" }
+                if (msg.isNotEmpty()) js("window.__yq && window.__yq(${JSONObject.quote(msg)})")
+            }
+            override fun onClosed(ws: WebSocket, code: Int, reason: String) = lost(ws)
+            override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) = lost(ws)
+            private fun lost(ws: WebSocket) {
+                if (yWs === ws) yWs = null
+                js("window.__ystate && window.__ystate(false)")
+                val wait = minOf(30000L, 1000L shl minOf(yRetry++, 5))
+                handler.postDelayed({ yConnect() }, wait)
+            }
+        })
+    }
+
+    // Yahoo wil elke ~15 s opnieuw de lijst horen, anders stopt de stroom
+    private val yHeartbeat = object : Runnable {
+        override fun run() {
+            yWs?.send(ySubscribeMsg())
+            if (yAlive) handler.postDelayed(this, 15000)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +129,8 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
 
+        handler.postDelayed(yHeartbeat, 15000)
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
@@ -93,6 +148,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        yAlive = false
+        handler.removeCallbacksAndMessages(null)
+        yWs?.close(1000, null)
         pool.shutdownNow()
         web.destroy()
         super.onDestroy()
@@ -133,6 +191,25 @@ class MainActivity : Activity() {
                     body = e.message ?: e.javaClass.simpleName
                 }
                 js("window.__native($id,$ok,$status,${JSONObject.quote(body)})")
+            }
+        }
+
+        /** Lijst met Yahoo-symbolen (JSON-array) die live moeten binnenkomen. */
+        @JavascriptInterface
+        fun yahooStream(symbolsJson: String) {
+            val arr = try { JSONArray(symbolsJson) } catch (e: Exception) { JSONArray() }
+            val list = (0 until arr.length()).map { arr.getString(it) }.sorted()
+            handler.post {
+                val old = ySymbols
+                ySymbols = list
+                if (list.isEmpty()) { yWs?.close(1000, null); yWs = null; return@post }
+                val ws = yWs
+                if (ws == null) yConnect()
+                else if (old != list) {
+                    val gone = old - list.toSet()
+                    if (gone.isNotEmpty()) ws.send(JSONObject().put("unsubscribe", JSONArray(gone)).toString())
+                    ws.send(ySubscribeMsg())
+                }
             }
         }
 
