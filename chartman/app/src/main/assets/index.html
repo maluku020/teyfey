@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>CHARTMAN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ WATCHLIST ============ -->
+<section id="v-watch" class="view">
+  <header class="bar">
+    <div class="brand">CHART<span>MAN</span></div>
+    <div class="grow"></div>
+    <button class="ibtn" id="wl-edit" title="Bewerken">✎</button>
+    <button class="ibtn" id="wl-add" title="Toevoegen">＋</button>
+  </header>
+  <div class="wl-head"><span>Symbool</span><span>Laatst</span><span>Wijz.%</span></div>
+  <div id="wl" class="scroll"></div>
+</section>
+
+<!-- ============ GRAFIEK ============ -->
+<section id="v-chart" class="view hidden">
+  <header class="qhead">
+    <button id="sym-btn" class="sym-btn">
+      <span id="q-sym">BTCUSDT</span><span class="caret">▾</span>
+      <small id="q-name"></small>
+    </button>
+    <div class="grow"></div>
+    <div class="q-right">
+      <div id="q-price" class="q-price">—</div>
+      <div id="q-chg" class="q-chg"></div>
+    </div>
+  </header>
+  <div class="tools scroll-x">
+    <button class="tbtn" id="t-iv">1u</button>
+    <button class="tbtn" id="t-type" title="Grafiektype">▮▯</button>
+    <button class="tbtn" id="t-ind">ƒx Indicatoren</button>
+    <button class="tbtn" id="t-line" title="Horizontale lijn">━ Lijn</button>
+    <button class="tbtn" id="t-alert" title="Alarm">🔔 Alarm</button>
+    <button class="tbtn" id="t-layout" title="Indeling">▦ 1</button>
+    <button class="tbtn" id="t-tv" title="TradingView">TV</button>
+  </div>
+  <div id="panes" class="l1"></div>
+</section>
+
+<!-- ============ ALARMEN ============ -->
+<section id="v-alerts" class="view hidden">
+  <header class="bar">
+    <div class="brand">Alarmen</div>
+    <div class="grow"></div>
+  </header>
+  <div id="al-list" class="scroll"></div>
+</section>
+
+<!-- ============ ONDERBALK ============ -->
+<nav id="nav">
+  <button data-v="watch" class="on"><span>☰</span>Watchlist</button>
+  <button data-v="chart"><span>📈</span>Grafiek</button>
+  <button data-v="alerts"><span>🔔</span>Alarmen</button>
+</nav>
+
+<!-- ============ SHEET (onderpaneel) ============ -->
+<div id="shade" class="hidden"></div>
+<div id="sheet" class="hidden">
+  <div class="grip"></div>
+  <div id="sheet-body"></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="lwc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
