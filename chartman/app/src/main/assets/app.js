@@ -218,6 +218,7 @@ function quoteKeys() {
   const set = new Set(S.watch.filter(k => !k.startsWith('#')));
   S.panes.slice(0, S.layout).forEach(p => set.add(p.key));
   S.alerts.filter(a => a.on).forEach(a => set.add(a.key));
+  if (typeof DET !== 'undefined' && DET.key) set.add(DET.key);
   return [...set];
 }
 
@@ -864,7 +865,7 @@ $('#wl').addEventListener('click', e => {
   const sec = e.target.closest('[data-sec]');
   if (sec) { const n = sec.dataset.sec; S.collapsed[n] = !S.collapsed[n]; save(); renderWatch(); return; }
   const row = e.target.closest('.row'); if (!row || wlEdit) return;
-  openSymbol(row.dataset.k); showView('chart');
+  openDetail(row.dataset.k);
 });
 $('#wl-edit').onclick = () => { wlEdit = !wlEdit; $('#wl-edit').classList.toggle('on', wlEdit); renderWatch(); };
 $('#wl-add').onclick = () => openSearch('add');

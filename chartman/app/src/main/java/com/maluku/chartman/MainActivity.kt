@@ -91,6 +91,9 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Yahoo-bedrijfsdata vraagt een cookie + "crumb": cookies onthouden voor HttpURLConnection
+        if (java.net.CookieHandler.getDefault() == null)
+            java.net.CookieHandler.setDefault(java.net.CookieManager(null, java.net.CookiePolicy.ACCEPT_ALL))
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -231,6 +234,11 @@ class MainActivity : Activity() {
                 .setContentIntent(open)
                 .build()
             getSystemService(NotificationManager::class.java).notify(notifId++, n)
+        }
+
+        @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (e: Exception) {} }
         }
 
         @JavascriptInterface
