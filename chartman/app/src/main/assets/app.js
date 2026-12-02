@@ -10,7 +10,7 @@ const TZ = -new Date().getTimezoneOffset() * 60; // seconden; grafiek toont loka
 
 /* ================================================================ opslag */
 const DEFAULT_WL = [
-  'B:BTCUSDT', 'B:ETHUSDT', 'B:SOLUSDT', 'B:XRPUSDT', 'B:DOGEUSDT', 'B:ADAUSDT', 'B:PEPEUSDT', 'B:TRUMPUSDT',
+  '#MARKT', 'B:BTCUSDT', 'B:ETHUSDT', 'B:SOLUSDT', 'B:XRPUSDT', 'B:DOGEUSDT', 'B:ADAUSDT', 'B:PEPEUSDT', 'B:TRUMPUSDT',
   'Y:^GSPC', 'Y:^IXIC', 'Y:^AEX', 'Y:AAPL', 'Y:NVDA', 'Y:TSLA', 'Y:MSFT', 'Y:ASML.AS',
 ];
 const store = {
@@ -25,7 +25,21 @@ const S = {
   alerts: store.get('alerts', []),
   lines: store.get('lines', {}),
   names: store.get('names', {}),
+  collapsed: store.get('collapsed', {}),
 };
+/* Eenmalige updates van de lijst (ook voor wie de app al had) */
+const STOX = ['NVDA', 'AMAT', 'MU', 'MRVL', 'AVGO', 'TER', 'LRCX', 'ONTO', 'FORM',
+  'UI', 'ANET', 'APH', 'STX', 'WDC',
+  'NICE', 'APP', 'PLTR', 'GDDY', 'HUBS', 'SPSC', 'ACIW', 'SAP', 'CDNS', 'FFIV', 'FTNT', 'ADBE', 'QLYS', 'RDDT', 'FRSH'].map(x => 'Y:' + x);
+if (store.get('mig', 0) < 1) {
+  if (!S.watch.includes('#STOX')) {
+    S.watch = S.watch.filter(k => !STOX.includes(k));
+    if (S.watch.length && !isSecKey(S.watch[0])) S.watch.unshift('#MARKT');
+    S.watch.push('#STOX', ...STOX);
+  }
+  store.set('mig', 1);
+}
+function isSecKey(k) { return k.startsWith('#'); }
 const DEFAULT_INDS = () => [{ t: 'vol' }];
 if (!S.panes) S.panes = [
   { key: 'B:BTCUSDT', iv: '1h', type: 'candle', inds: DEFAULT_INDS(), tv: false },
@@ -37,6 +51,7 @@ function save() {
   store.set('watch', S.watch); store.set('layout', S.layout); store.set('panes', S.panes);
   store.set('active', S.active); store.set('alerts', S.alerts); store.set('lines', S.lines);
   store.set('names', S.names);
+  store.set('collapsed', S.collapsed); store.set('watch', S.watch);
 }
 
 /* ================================================================ netwerk */
@@ -191,7 +206,7 @@ function setQuote(key, price, prev) {
   quoteListeners.forEach(fn => fn(key, q));
 }
 function quoteKeys() {
-  const set = new Set(S.watch);
+  const set = new Set(S.watch.filter(k => !k.startsWith('#')));
   S.panes.slice(0, S.layout).forEach(p => set.add(p.key));
   S.alerts.filter(a => a.on).forEach(a => set.add(a.key));
   return [...set];
@@ -292,7 +307,10 @@ function syncYahooStream() {
 const _syncTicker = syncTickerWS;
 syncTickerWS = function () { _syncTicker(); syncYahooStream(); };
 
-function yahooLoop() { pollYahoo().finally(() => setTimeout(yahooLoop, document.hidden ? 30000 : 10000)); }
+function yahooLoop() {
+  const n = quoteKeys().filter(k => src(k) === 'Y').length;
+  pollYahoo().finally(() => setTimeout(yahooLoop, document.hidden ? 30000 : Math.max(10000, n * 400)));
+}
 
 /* ================================================================ indicatoren */
 const PALETTE = ['#2962ff', '#ff9800', '#e91e63', '#00bcd4', '#ab47bc', '#ffeb3b', '#8bc34a', '#f06292'];
@@ -776,18 +794,48 @@ function renderHeader() {
 }
 
 /* ================================================================ watchlist */
+// Secties werken zoals bij TradingView: een regel "#NAAM" in de lijst is een kop;
+// alles eronder hoort bij die sectie tot de volgende kop.
+const isSec = k => k.startsWith('#');
 let wlEdit = false;
 function renderWatch() {
   const box = $('#wl');
   if (!S.watch.length) { box.innerHTML = '<div class="empty">Je watchlist is leeg.<br>Tik op ＋ om aandelen of crypto toe te voegen.</div>'; return; }
-  box.innerHTML = S.watch.map((k, i) => {
+  let hidden = false, html = '';
+  S.watch.forEach((k, i) => {
+    if (isSec(k)) {
+      const name = k.slice(1), shut = !!S.collapsed[name];
+      hidden = shut && !wlEdit;
+      const count = countIn(i);
+      html += wlEdit
+        ? `<div class="sec edit"><span class="sn" data-ren="${i}">${esc(name)} ✎</span><span class="grow"></span><button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button></div>`
+        : `<div class="sec" data-sec="${esc(name)}"><span class="arr ${shut ? '' : 'open'}">›</span><span class="sn">${esc(name)}</span><span class="cnt">${count}</span></div>`;
+      return;
+    }
+    if (hidden) return;
     const q = Q[k], up = q && q.chg >= 0;
     const badge = src(k) === 'B' || isYLive(k) ? '<span class="badge rt">LIVE</span>' : '';
     const right = wlEdit
       ? `<button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button>`
       : `<div class="p" id="p-${cssId(k)}">${q ? fmt(q.price) : '—'}</div><div class="c ${q && q.chgPct != null ? (up ? 'up' : 'down') : ''}" id="c-${cssId(k)}">${q && q.chgPct != null ? pct(q.chgPct) : ''}</div>`;
-    return `<div class="row" data-k="${esc(k)}"><div style="min-width:0"><div class="s">${esc(displaySym(k))} ${badge}</div><div class="n">${esc(nameOf(k))}</div></div>${right}</div>`;
-  }).join('');
+    html += `<div class="row" data-k="${esc(k)}"><div style="min-width:0"><div class="s">${esc(displaySym(k))} ${badge}</div><div class="n">${esc(nameOf(k))}</div></div>${right}</div>`;
+  });
+  if (wlEdit) html += `<button class="btn ghost" id="sec-add" style="margin-bottom:16px">＋ Sectie toevoegen</button>`;
+  box.innerHTML = html;
+}
+function countIn(i) { let n = 0; for (let j = i + 1; j < S.watch.length && !isSec(S.watch[j]); j++) n++; return n; }
+function sectionSheet(idx) {
+  const old = idx != null ? S.watch[idx].slice(1) : '';
+  sheet(`<div class="sh-title">${idx != null ? 'Sectie hernoemen' : 'Nieuwe sectie'}</div>
+    <div class="pad"><input id="sec-n" value="${esc(old)}" placeholder="Bijv. STOX, CRYPTO, Forex" autocapitalize="characters"></div>
+    <button class="btn" id="sec-ok">Opslaan</button>`);
+  setTimeout(() => $('#sec-n').focus(), 150);
+  $('#sec-ok').onclick = () => {
+    const n = $('#sec-n').value.trim(); if (!n) return;
+    if (idx != null) { if (S.collapsed[old]) { S.collapsed[n] = true; delete S.collapsed[old]; } S.watch[idx] = '#' + n; }
+    else S.watch.push('#' + n);
+    save(); closeSheet(); renderWatch();
+  };
 }
 const cssId = k => k.replace(/[^a-zA-Z0-9]/g, '_');
 function updateWatchRow(k, q) {
@@ -799,9 +847,13 @@ function updateWatchRow(k, q) {
   if (q.chgPct != null) { c.textContent = pct(q.chgPct); c.className = 'c ' + (q.chg >= 0 ? 'up' : 'down'); }
 }
 $('#wl').addEventListener('click', e => {
-  const del = e.target.closest('[data-del]'), mv = e.target.closest('[data-up]');
+  const del = e.target.closest('[data-del]'), mv = e.target.closest('[data-up]'), ren = e.target.closest('[data-ren]');
+  if (e.target.closest('#sec-add')) return sectionSheet(null);
+  if (ren) return sectionSheet(+ren.dataset.ren);
   if (del) { S.watch.splice(+del.dataset.del, 1); save(); renderWatch(); syncTickerWS(); return; }
   if (mv) { const i = +mv.dataset.up; if (i > 0) { [S.watch[i - 1], S.watch[i]] = [S.watch[i], S.watch[i - 1]]; save(); renderWatch(); } return; }
+  const sec = e.target.closest('[data-sec]');
+  if (sec) { const n = sec.dataset.sec; S.collapsed[n] = !S.collapsed[n]; save(); renderWatch(); return; }
   const row = e.target.closest('.row'); if (!row || wlEdit) return;
   openSymbol(row.dataset.k); showView('chart');
 });

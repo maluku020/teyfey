@@ -181,3 +181,13 @@ input:focus { border-color: var(--blue); }
 #panes.l4 .legend .ind, #panes.l4 .legend .ohlc span { display: none; }
 #panes.l4 .legend .ohlc span:nth-child(4), #panes.l4 .legend .ohlc span:last-child { display: inline; }
 #panes.l4 .legend .ohlc i { display: none; }
+
+/* secties in de watchlist (zoals TradingView) */
+.sec { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13px; letter-spacing: .4px; color: var(--text); }
+.sec:active { background: var(--panel); }
+.sec .arr { display: inline-block; color: var(--muted); font-size: 18px; transition: transform .15s; width: 12px; }
+.sec .arr.open { transform: rotate(90deg); }
+.sec .cnt { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 12px; }
+.sec.edit { padding: 6px 16px; }
+.sec.edit .mv { color: var(--muted); font-size: 18px; width: 34px; height: 40px; }
+.sec.edit .del { color: var(--down); font-size: 20px; width: 40px; height: 40px; }
