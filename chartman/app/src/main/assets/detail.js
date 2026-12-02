@@ -23,15 +23,6 @@ function big(v, cur) {
 const rv = o => (o && typeof o === 'object' ? o.raw : o);
 const pctTxt = (v, d = 2) => v == null || isNaN(v) ? '—' : fmt(v * 100, d) + '%';
 const dateTxt = s => s ? new Date(s * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-function avatar(key, website) {
-  const s = displaySym(key).split('/')[0].replace('^', '');
-  let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
-  const letter = `<span style="background:hsl(${h},55%,42%)">${esc(s.slice(0, 1))}</span>`;
-  if (!website) return `<div class="logo">${letter}</div>`;
-  const dom = website.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  return `<div class="logo">${letter}<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=128" onerror="this.remove()" onload="if(this.naturalWidth<32)this.remove()"></div>`;
-}
-
 /* ---------------------------------------------------------------- openen / sluiten */
 function openDetail(key) {
   DET.key = key; DET.range = '1D'; DET.tab = 'ov'; DET.gen++; DET.sum = null;
@@ -110,7 +101,8 @@ function renderDPrice(hover) {
     rng = `<div class="d-rng ${c}">${d >= 0 ? '+' : ''}${fmt(d, decimals(last))}&nbsp;&nbsp;${pct(d / first * 100)}&nbsp;&nbsp;${RANGE_TXT[DET.range]}</div>`;
   }
   const when = hover ? `<div class="muted d-when">${new Date((hover.time - TZ) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', year: DET.range === '5Y' || DET.range === 'All' ? 'numeric' : undefined, hour: ['1D', '5D', '1M'].includes(DET.range) ? '2-digit' : undefined, minute: ['1D', '5D', '1M'].includes(DET.range) ? '2-digit' : undefined })}</div>` : '';
-  $('#d-price').innerHTML = `<div class="d-big">${fmt(price)} <small>${cur}</small></div>${hover ? when : day + rng}`;
+  const ex = !hover && EXT[k] ? `<div class="d-ext">${extHtml(k)} <span class="muted">${EXT[k].kind === 'pre' ? 'voorbeurs' : 'nabeurs'}</span></div>` : '';
+  $('#d-price').innerHTML = `<div class="d-big">${fmt(price)} <small>${cur}</small></div>${hover ? when : day + ex + rng}`;
   const mc = q && q.chg != null ? (q.chg >= 0 ? 'up' : 'down') : '';
   $('#d-mini').innerHTML = `${avatar(k, profile().website)}<b>${fmt(q ? q.price : price)}</b> <span class="${mc}">${q && q.chgPct != null ? pct(q.chgPct) : ''}</span><span class="muted">${esc(sym(k))}</span>`;
 }
@@ -189,20 +181,6 @@ onQuote((k, q) => {
 });
 
 /* ---------------------------------------------------------------- Yahoo-bedrijfsdata (crumb) */
-let crumbP = null;
-function getCrumb() {
-  if (crumbP) return crumbP;
-  crumbP = (async () => {
-    try { await get('https://fc.yahoo.com/'); } catch (e) {}
-    let c = '';
-    try { c = await get(YH + '/v1/test/getcrumb'); } catch (e) { c = await get(YH.replace('query1', 'query2') + '/v1/test/getcrumb'); }
-    c = (c || '').trim();
-    if (!c || c.length > 30 || /[<{ ]/.test(c)) throw new Error('geen crumb');
-    return c;
-  })();
-  crumbP.catch(() => { crumbP = null; });
-  return crumbP;
-}
 const MODULES = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,calendarEvents,earnings,recommendationTrend';
 const sumCache = {};
 async function loadSummary(key) {
@@ -218,7 +196,7 @@ async function loadSummary(key) {
   }
   if (DET.key !== key) return;
   DET.sum = d || false;
-  if (d) sumCache[key] = { t: Date.now(), d };
+  if (d) { sumCache[key] = { t: Date.now(), d }; if (d.assetProfile && d.assetProfile.website && S.sites[key] !== d.assetProfile.website) { S.sites[key] = d.assetProfile.website; store.set('sites', S.sites); } }
   renderDHead(); renderTabs();
 }
 

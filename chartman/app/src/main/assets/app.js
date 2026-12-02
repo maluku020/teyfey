@@ -26,6 +26,7 @@ const S = {
   lines: store.get('lines', {}),
   names: store.get('names', {}),
   collapsed: store.get('collapsed', {}),
+  sites: store.get('sites', {}),
 };
 /* Eenmalige updates van de lijst (ook voor wie de app al had) */
 const STOX = ['NVDA', 'AMAT', 'MU', 'MRVL', 'AVGO', 'TER', 'LRCX', 'ONTO', 'FORM',
@@ -60,7 +61,7 @@ function save() {
   store.set('watch', S.watch); store.set('layout', S.layout); store.set('panes', S.panes);
   store.set('active', S.active); store.set('alerts', S.alerts); store.set('lines', S.lines);
   store.set('names', S.names);
-  store.set('collapsed', S.collapsed); store.set('watch', S.watch);
+  store.set('collapsed', S.collapsed); store.set('sites', S.sites); store.set('watch', S.watch);
 }
 
 /* ================================================================ netwerk */
@@ -246,18 +247,85 @@ function syncTickerWS() {
 
 // Yahoo: elke 10 s (op de achtergrond 30 s)
 let yBusy = false;
+/* Voor-/nabeurs (zoals het 🌙/☀️-regeltje bij TradingView): EXT[key] = {price, chg, pct, kind:'pre'|'post'} */
+const EXT = {};
+function setExt(key, price, kind) {
+  const q = Q[key];
+  if (price == null || !q || !q.price) return;
+  const chg = price - q.price;
+  EXT[key] = { price, chg, pct: chg / q.price * 100, kind };
+  quoteListeners.forEach(fn => fn(key, q));
+}
+function clearExt(key) { if (EXT[key]) { delete EXT[key]; const q = Q[key]; if (q) quoteListeners.forEach(fn => fn(key, q)); } }
+const YH2 = YH.replace('query1', 'query2');
+let crumbP = null;
+function getCrumb() {
+  if (crumbP) return crumbP;
+  crumbP = (async () => {
+    try { await get('https://fc.yahoo.com/'); } catch (e) {}
+    let c = '';
+    try { c = await get(YH + '/v1/test/getcrumb'); } catch (e) { c = await get(YH.replace('query1', 'query2') + '/v1/test/getcrumb'); }
+    c = (c || '').trim();
+    if (!c || c.length > 30 || /[<{ ]/.test(c)) throw new Error('geen crumb');
+    return c;
+  })();
+  crumbP.catch(() => { crumbP = null; });
+  return crumbP;
+}
+
 async function pollYahoo() {
   if (yBusy) return; yBusy = true;
-  const keys = quoteKeys().filter(k => src(k) === 'Y' && !(yLive[k] && Date.now() - yLive[k] < 30000));
-  await Promise.all(keys.map(async k => {
-    try {
-      const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1d&range=1d`);
-      const m = j.chart.result[0].meta;
-      rememberName(k, m.longName || m.shortName, m.fullExchangeName || m.exchangeName);
-      setQuote(k, m.regularMarketPrice, m.chartPreviousClose != null ? m.chartPreviousClose : m.previousClose);
-    } catch (e) {}
-  }));
+  const all = quoteKeys().filter(k => src(k) === 'Y');
+  let done = false;
+  try {
+    const c = await getCrumb();
+    for (let i = 0; i < all.length; i += 40) {
+      const part = all.slice(i, i + 40);
+      const j = await getJSON(`${YH2}/v7/finance/quote?symbols=${encodeURIComponent(part.map(sym).join(','))}&crumb=${encodeURIComponent(c)}`);
+      for (const r of (j.quoteResponse && j.quoteResponse.result) || []) {
+        const k = 'Y:' + r.symbol;
+        rememberName(k, r.longName || r.shortName, r.fullExchangeName || r.exchange);
+        if (!(yLive[k] && Date.now() - yLive[k] < 30000)) setQuote(k, r.regularMarketPrice, r.regularMarketPreviousClose);
+        const st = r.marketState || '';
+        if (st === 'PRE' && r.preMarketPrice) setExt(k, r.preMarketPrice, 'pre');
+        else if (st !== 'REGULAR' && r.postMarketPrice) setExt(k, r.postMarketPrice, 'post');
+        else clearExt(k);
+      }
+    }
+    done = true;
+  } catch (e) { crumbP = null; }
+  if (!done) {
+    const keys = all.filter(k => !(yLive[k] && Date.now() - yLive[k] < 30000));
+    await Promise.all(keys.map(async k => {
+      try {
+        const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1d&range=1d`);
+        const m = j.chart.result[0].meta;
+        rememberName(k, m.longName || m.shortName, m.fullExchangeName || m.exchangeName);
+        setQuote(k, m.regularMarketPrice, m.chartPreviousClose != null ? m.chartPreviousClose : m.previousClose);
+      } catch (e) {}
+    }));
+  }
   yBusy = false;
+  fetchSites();
+}
+/* websites (voor de logo's) eenmalig per aandeel ophalen en onthouden */
+let sitesBusy = false;
+async function fetchSites() {
+  if (sitesBusy) return; sitesBusy = true;
+  try {
+    const todo = S.watch.filter(k => src(k) === 'Y' && !k.startsWith('Y:^') && S.sites[k] === undefined);
+    for (const k of todo) {
+      try {
+        const c = await getCrumb();
+        const j = await getJSON(`${YH2}/v10/finance/quoteSummary/${encodeURIComponent(sym(k))}?modules=assetProfile&crumb=${encodeURIComponent(c)}`);
+        const ap = j.quoteSummary.result[0].assetProfile || {};
+        S.sites[k] = ap.website || '';
+      } catch (e) { break; }
+      store.set('sites', S.sites);
+      await new Promise(r => setTimeout(r, 400));
+    }
+    if (todo.length && curView === 'watch' && !wlEdit) renderWatch();
+  } finally { sitesBusy = false; }
 }
 /* ---- Yahoo live-stream (echt realtime voor Amerikaanse aandelen) ----
  * De websocket zelf draait in Kotlin (MainActivity); hier pakken we de berichten uit.
@@ -285,10 +353,11 @@ function readPricing(b64) {
 window.__yq = b64 => {
   let d; try { d = readPricing(b64); } catch (e) { return; }
   if (!d.id || !d.price) return;
-  // alleen de gewone handelssessie (geen voor-/nabeurs), net als de standaard TradingView-grafiek
-  if (d.marketHours != null && d.marketHours !== 1) return;
-  if (d.marketHours == null && isUSsym(d.id) && !inUSSession()) return;
   const key = 'Y:' + d.id;
+  // voor-/nabeurs: alleen het 🌙/☀️-regeltje bijwerken, niet de gewone koers en grafiek
+  const outside = (d.marketHours != null && d.marketHours !== 1) || (d.marketHours == null && isUSsym(d.id) && !inUSSession());
+  if (outside) { setExt(key, d.price, d.marketHours === 0 || (d.marketHours == null && nyMinutes() < 570) ? 'pre' : 'post'); return; }
+  if (EXT[key]) clearExt(key);
   const first = !isYLive(key);
   yLive[key] = Date.now();
   if (first && curView === 'watch' && !wlEdit) setTimeout(renderWatch, 0);
@@ -298,6 +367,7 @@ window.__yq = b64 => {
 };
 function isUSsym(s) { return !/\.[A-Z]{1,3}$/.test(s) && !['^AEX', '^GDAXI', '^FTSE', '^N225', '^STOXX50E', '^FCHI'].includes(s); }
 const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+function nyMinutes() { const p = Object.fromEntries(nyFmt.formatToParts(new Date()).map(x => [x.type, x.value])); return (+p.hour % 24) * 60 + +p.minute; }
 function inUSSession() {
   const parts = Object.fromEntries(nyFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
   if (parts.weekday === 'Sat' || parts.weekday === 'Sun') return false;
@@ -468,6 +538,15 @@ class Pane {
     this.el.addEventListener('pointerdown', () => setActive(this.idx), true);
     this.data = []; this.chart = null; this.ws = null; this.timer = null; this.gen = 0;
     this.priceLines = [];
+    // opgebouwd terwijl verborgen (breedte 0)? Zodra hij zichtbaar wordt opnieuw goed inzoomen.
+    new ResizeObserver(() => {
+      if (!this.needFit || !this.cv.clientWidth || !this.chart || !this.data.length) return;
+      this.needFit = false;
+      setTimeout(() => {
+        const n = this.data.length, show = Math.min(n, S.layout === 1 ? 110 : 70);
+        this.chart.timeScale().setVisibleLogicalRange({ from: n - show, to: n + 5 });
+      }, 60);
+    }).observe(this.cv);
   }
   get st() { return S.panes[this.idx]; }
 
@@ -501,8 +580,8 @@ class Pane {
     if (this.chart) { if (!fresh) range = this.chart.timeScale().getVisibleLogicalRange(); this.chart.remove(); }
     const chart = this.chart = LW.createChart(this.cv, {
       autoSize: true,
-      layout: { background: { type: 'solid', color: '#131722' }, textColor: '#b2b5be', fontSize: 11, panes: { separatorColor: '#2a2e39', separatorHoverColor: 'rgba(41,98,255,.3)', enableResize: true } },
-      grid: { vertLines: { color: 'rgba(42,46,57,.6)' }, horzLines: { color: 'rgba(42,46,57,.6)' } },
+      layout: { background: { type: 'solid', color: '#000000' }, textColor: '#b2b5be', fontSize: 11, panes: { separatorColor: '#2a2e39', separatorHoverColor: 'rgba(41,98,255,.3)', enableResize: true } },
+      grid: { vertLines: { color: '#161616' }, horzLines: { color: '#161616' } },
       crosshair: { mode: LW.CrosshairMode.Normal, vertLine: { color: '#758696', labelBackgroundColor: '#2a2e39' }, horzLine: { color: '#758696', labelBackgroundColor: '#2a2e39' } },
       rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.12, bottom: 0.08 } },
       timeScale: { borderColor: '#2a2e39', timeVisible: iv.sec < 86400, secondsVisible: false, rightOffset: 6, barSpacing: 7 },
@@ -568,6 +647,7 @@ class Pane {
     // meer geschiedenis laden bij terugscrollen (Binance)
     chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 15) this.loadMore(); });
 
+    this.needFit = !this.cv.clientWidth;
     if (range) chart.timeScale().setVisibleLogicalRange(range);
     else {
       const n = this.data.length, show = Math.min(n, S.layout === 1 ? 110 : 70);
@@ -593,10 +673,11 @@ class Pane {
   }
 
   async loadMore() {
-    if (src(this.st.key) !== 'B' || this.loadingMore || this.noMore || !this.data.length) return;
+    if (src(this.st.key) !== 'B' || this.loadingMore || this.noMore || !this.data.length || this.needFit || !this.cv.clientWidth) return;
     this.loadingMore = true; const gen = this.gen;
     try {
-      const older = await loadCandles(this.st.key, this.st.iv, (this.data[0].time - TZ) * 1000 - 1);
+      const first = this.data[0].time;
+      const older = (await loadCandles(this.st.key, this.st.iv, (first - TZ) * 1000 - 1)).filter(c => c.time < first);
       if (gen !== this.gen) return;
       if (!older.length) { this.noMore = true; return; }
       const r = this.chart.timeScale().getVisibleLogicalRange();
@@ -723,7 +804,7 @@ class Pane {
     s.async = true;
     s.textContent = JSON.stringify({
       autosize: true, symbol: tvSymbol(st.key), interval: ivMap[st.iv] || 'D', timezone: 'Europe/Amsterdam',
-      theme: 'dark', style: '1', locale: 'nl_NL', backgroundColor: '#131722', gridColor: 'rgba(42,46,57,0.6)',
+      theme: 'dark', style: '1', locale: 'nl_NL', backgroundColor: '#000000', gridColor: 'rgba(30,30,30,1)',
       hide_side_toolbar: false, allow_symbol_change: true, save_image: false, calendar: false, support_host: 'https://www.tradingview.com',
     });
     this.tvw.firstChild.appendChild(s);
@@ -823,12 +904,13 @@ function renderWatch() {
       return;
     }
     if (hidden) return;
-    const q = Q[k], up = q && q.chg >= 0;
+    const q = Q[k], id = cssId(k);
     const badge = src(k) === 'B' || isYLive(k) ? '<span class="badge rt">LIVE</span>' : '';
+    const nm = esc((nameOf(k) || '').split(' · ')[0]);
     const right = wlEdit
-      ? `<button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button>`
-      : `<div class="p" id="p-${cssId(k)}">${q ? fmt(q.price) : '—'}</div><div class="c ${q && q.chgPct != null ? (up ? 'up' : 'down') : ''}" id="c-${cssId(k)}">${q && q.chgPct != null ? pct(q.chgPct) : ''}</div>`;
-    html += `<div class="row" data-k="${esc(k)}"><div style="min-width:0"><div class="s">${esc(displaySym(k))} ${badge}</div><div class="n">${esc(nameOf(k))}</div></div>${right}</div>`;
+      ? `<div class="ed"><button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button></div>`
+      : `<div class="rt"><div class="p" id="p-${id}">${q ? fmt(q.price) : '—'}</div><div class="c" id="c-${id}">${chgHtml(q)}</div></div><div class="ext" id="e-${id}">${extHtml(k)}</div>`;
+    html += `<div class="row" data-k="${esc(k)}">${avatar(k)}<div class="mid"><div class="s">${esc(displaySym(k))} ${badge}</div><div class="n">${nm}</div></div>${right}</div>`;
   });
   if (wlEdit) html += `<button class="btn ghost" id="sec-add" style="margin-bottom:16px">＋ Sectie toevoegen</button>`;
   box.innerHTML = html;
@@ -848,13 +930,24 @@ function sectionSheet(idx) {
   };
 }
 const cssId = k => k.replace(/[^a-zA-Z0-9]/g, '_');
+function chgHtml(q) {
+  if (!q || q.chgPct == null) return '';
+  const c = q.chg >= 0 ? 'up' : 'down';
+  return `<span class="${c}">${q.chg >= 0 ? '+' : ''}${fmt(q.chg, decimals(q.price))}&nbsp;&nbsp;${pct(q.chgPct)}</span>`;
+}
+function extHtml(k) {
+  const e = EXT[k]; if (!e) return '';
+  const c = e.chg >= 0 ? 'up' : 'down';
+  return `<span class="ico ${e.kind}" title="${e.kind === 'pre' ? 'Voorbeurs' : 'Nabeurs'}">${e.kind === 'pre' ? '☀' : '☾'}</span>${fmt(e.price)}&nbsp;&nbsp;<span class="${c}">${e.chg >= 0 ? '+' : ''}${fmt(e.chg, decimals(e.price))}&nbsp;&nbsp;${pct(e.pct)}</span>`;
+}
 function updateWatchRow(k, q) {
   if (curView !== 'watch' || wlEdit) return;
   const p = document.getElementById('p-' + cssId(k)), c = document.getElementById('c-' + cssId(k));
   if (!p) return;
   p.textContent = fmt(q.price);
   if (q.dir) { p.classList.remove('flash-up', 'flash-down'); void p.offsetWidth; p.classList.add(q.dir > 0 ? 'flash-up' : 'flash-down'); clearTimeout(p._t); p._t = setTimeout(() => p.classList.remove('flash-up', 'flash-down'), 700); }
-  if (q.chgPct != null) { c.textContent = pct(q.chgPct); c.className = 'c ' + (q.chg >= 0 ? 'up' : 'down'); }
+  c.innerHTML = chgHtml(q);
+  const e = document.getElementById('e-' + cssId(k)); if (e) e.innerHTML = extHtml(k);
 }
 $('#wl').addEventListener('click', e => {
   const del = e.target.closest('[data-del]'), mv = e.target.closest('[data-up]'), ren = e.target.closest('[data-ren]');
@@ -1068,7 +1161,10 @@ function showView(v) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'watch') renderWatch();
   if (v === 'alerts') renderAlerts();
-  if (v === 'chart') { if (!panes.length) buildPanes(); renderHeader(); }
+  if (v === 'chart') {
+    if (!panes.length) buildPanes();
+    renderHeader();
+  }
   else setDraw(false);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => showView(b.dataset.v));
@@ -1105,3 +1201,15 @@ syncTickerWS();
 yahooLoop();
 // grafieken alvast op de achtergrond klaarzetten
 buildPanes();
+
+function avatar(key, website) {
+  if (website === undefined) website = S.sites[key];
+  const s = displaySym(key).split('/')[0].replace('^', '');
+  let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const letter = `<span style="background:hsl(${h},55%,42%)">${esc(s.slice(0, 1))}</span>`;
+  if (src(key) === 'B') return `<div class="logo">${letter}<img class="ci" src="https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.18.1/svg/color/${s.toLowerCase()}.svg" onerror="this.remove()"></div>`;
+  if (!website) return `<div class="logo">${letter}</div>`;
+  const dom = website.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return `<div class="logo">${letter}<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=128" onerror="this.remove()" onload="if(this.naturalWidth<32)this.remove()"></div>`;
+}
+
