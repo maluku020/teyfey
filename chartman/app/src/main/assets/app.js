@@ -10,7 +10,7 @@ const TZ = -new Date().getTimezoneOffset() * 60; // seconden; grafiek toont loka
 
 /* ================================================================ opslag */
 const DEFAULT_WL = [
-  '#MARKT', 'B:BTCUSDT', 'B:ETHUSDT', 'B:SOLUSDT', 'B:XRPUSDT', 'B:DOGEUSDT', 'B:ADAUSDT', 'B:PEPEUSDT', 'B:TRUMPUSDT',
+  '#MARKT',
   'Y:^GSPC', 'Y:^IXIC', 'Y:^AEX', 'Y:AAPL', 'Y:NVDA', 'Y:TSLA', 'Y:MSFT', 'Y:ASML.AS',
 ];
 const store = {
@@ -38,6 +38,15 @@ if (store.get('mig', 0) < 1) {
     S.watch.push('#STOX', ...STOX);
   }
   store.set('mig', 1);
+}
+// v2: aparte uitklapbare sectie CRYPTO bovenaan, in Malukus volgorde
+const CRYPTO = ['BTC', 'PEPE', 'XRP', 'DOGE', 'SOL', 'ADA', 'TRUMP', 'ETH'].map(x => 'B:' + x + 'USDT');
+if (store.get('mig', 0) < 2) {
+  if (!S.watch.includes('#CRYPTO')) {
+    const extra = S.watch.filter(k => k.startsWith('B:') && !CRYPTO.includes(k));
+    S.watch = ['#CRYPTO', ...CRYPTO, ...extra, ...S.watch.filter(k => !k.startsWith('B:'))];
+  }
+  store.set('mig', 2);
 }
 function isSecKey(k) { return k.startsWith('#'); }
 const DEFAULT_INDS = () => [{ t: 'vol' }];
