@@ -78,17 +78,19 @@ function renderCal() {
   if (!CAL.events.length) { box.innerHTML = `<div class="empty">Kon de kalender niet laden.${CAL.err ? '<br><small>' + esc(CAL.err) + '</small>' : ''}<br><br><button class="btn ghost" id="cal-retry" style="width:auto;display:inline-block;padding:10px 20px">Opnieuw proberen</button></div>`; return; }
 
   const now = Date.now(), all = visibleEvents();
-  const days = calDays(), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
-  const list = all.filter(e => dayKey(e.date) === cur);
+  const days = calDays().concat('later'), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
+  const list = cur === 'later' ? [] : all.filter(e => dayKey(e.date) === cur);
   // dagenrij + pijltjes
   const di = days.indexOf(cur);
   $('#cal-days').innerHTML = `<button class="dnav" data-dstep="-1" ${di <= 0 ? 'disabled' : ''}>◀</button><div class="dstrip scroll-x" id="cal-dstrip">` +
     days.map(dk => {
+      if (dk === 'later') return `<button class="dchip later ${cur === 'later' ? 'on' : ''}" data-day="later"><span class="dw">Later</span><span class="dd">weken ▸</span></button>`;
       const d = new Date(dk + 'T12:00:00'), isT = dk === todayKey();
       const hasHigh = CAL.events.some(e => dayKey(e.date) === dk && e.impact === 'High');
       return `<button class="dchip ${dk === cur ? 'on' : ''} ${isT ? 'today' : ''}" data-day="${dk}"><span class="dw">${isT ? 'Vandaag' : d.toLocaleDateString('nl-NL', { weekday: 'short' })}</span><span class="dd">${d.getDate()} ${d.toLocaleDateString('nl-NL', { month: 'short' })}</span>${hasHigh ? '<i></i>' : ''}</button>`;
     }).join('') + `</div><button class="dnav" data-dstep="1" ${di >= days.length - 1 ? 'disabled' : ''}>▶</button>`;
   requestAnimationFrame(() => { const on = document.querySelector('#cal-dstrip .dchip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); });
+  if (cur === 'later') { $('#cal-next').innerHTML = ''; renderLater(box); return; }
   // volgende belangrijke gebeurtenis
   const next = all.find(e => new Date(e.date).getTime() > now && (e.impact === 'High' || e.impact === 'Medium'));
   let h = '', nx = '';
@@ -125,6 +127,24 @@ function renderCal() {
     box.dataset.day = cur; box.scrollTop = 0;
     const a = cur === todayKey() ? $('#cal-now') : null; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 40);
   } else box.scrollTop = keep;
+}
+
+/* Verder vooruit: de officiële gratis economische kalender van TradingView (widget) */
+function renderLater(box) {
+  const cmap = { USD: 'us', EUR: 'eu', GBP: 'gb', JPY: 'jp', CNY: 'cn', CAD: 'ca', AUD: 'au', NZD: 'nz', CHF: 'ch' };
+  const imap = { High: '1', Medium: '0', Low: '-1' };
+  const countries = (CAL.filt.cur.length ? CAL.filt.cur : CURS).map(c => cmap[c]).filter(Boolean).join(',');
+  const imp = CAL.filt.imp.map(i => imap[i]).filter(v => v != null).join(',') || '-1,0,1';
+  const sig = countries + '|' + imp;
+  if (box.dataset.day === 'later' && box.dataset.sig === sig) return;
+  box.dataset.day = 'later'; box.dataset.sig = sig; box.scrollTop = 0;
+  box.innerHTML = `<div class="note" style="padding:10px 16px 6px">Forex Factory geeft gratis alleen deze week. Voor later: de economische kalender van TradingView (hun eigen data). Tik op een regel voor details.</div>
+    <div class="tv-ev"><div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div></div></div>`;
+  const s = document.createElement('script');
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+  s.async = true;
+  s.textContent = JSON.stringify({ colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'nl_NL', importanceFilter: imp, countryFilter: countries });
+  box.querySelector('.tradingview-widget-container').appendChild(s);
 }
 
 /* meldingen: X minuten voor nieuws met de gekozen impact */
@@ -174,7 +194,7 @@ $('#v-cal').addEventListener('click', e => {
   }
   else if (e.target.closest('[data-day]')) { CAL.day = e.target.closest('[data-day]').dataset.day; renderCal(); return; }
   else if (e.target.closest('[data-dstep]')) {
-    const days = calDays(), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
+    const days = calDays().concat('later'), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
     const i = days.indexOf(cur) + +e.target.closest('[data-dstep]').dataset.dstep;
     if (i >= 0 && i < days.length) { CAL.day = days[i]; renderCal(); }
     return;

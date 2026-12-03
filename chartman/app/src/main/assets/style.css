@@ -315,3 +315,6 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .dchip.on { background: #fff; }
 .dchip.on .dw, .dchip.on .dd { color: #000; }
 .dchip i { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #f23645; }
+
+.dchip.later .dd { font-size: 12px; font-weight: 500; }
+.tv-ev { height: calc(100% - 50px); min-height: 520px; padding: 0 4px; }
