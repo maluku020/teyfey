@@ -138,13 +138,44 @@ function renderLater(box) {
   const sig = countries + '|' + imp;
   if (box.dataset.day === 'later' && box.dataset.sig === sig) return;
   box.dataset.day = 'later'; box.dataset.sig = sig; box.scrollTop = 0;
-  box.innerHTML = `<div class="note" style="padding:10px 16px 6px">Forex Factory geeft gratis alleen deze week. Voor later: de economische kalender van TradingView (hun eigen data). Tik op een regel voor details.</div>
+  box.innerHTML = `<div id="cal-pick"></div>
+    <div class="note" style="padding:14px 16px 6px">Wat er de komende weken aankomt (economische kalender van TradingView):</div>
     <div class="tv-ev"><div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div></div></div>`;
   const s = document.createElement('script');
   s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
   s.async = true;
   s.textContent = JSON.stringify({ colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'nl_NL', importanceFilter: imp, countryFilter: countries });
   box.querySelector('.tradingview-widget-container').appendChild(s);
+  renderPicker();
+}
+/* maandkalender om zelf een dag te kiezen (zoals op forexfactory.com) */
+let pickMonth = null; // eerste dag van de getoonde maand
+function renderPicker() {
+  const el = $('#cal-pick'); if (!el) return;
+  const now = new Date();
+  if (!pickMonth) pickMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = pickMonth.getFullYear(), m = pickMonth.getMonth();
+  const first = new Date(y, m, 1), startDow = (first.getDay() + 6) % 7; // maandag = 0
+  const nDays = new Date(y, m + 1, 0).getDate();
+  const feedDays = new Set(calDays());
+  let cells = '';
+  for (let i = 0; i < startDow; i++) cells += '<span></span>';
+  for (let d = 1; d <= nDays; d++) {
+    const dk = new Date(y, m, d).toLocaleDateString('sv-SE');
+    const cls = [dk === todayKey() ? 'today' : '', feedDays.has(dk) ? 'inapp' : ''].join(' ');
+    cells += `<button class="pd ${cls}" data-pick="${dk}">${d}</button>`;
+  }
+  el.innerHTML = `<div class="picker">
+    <div class="pk-head"><button data-pm="-1">‹</button><b>${first.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}</b><button data-pm="1">›</button></div>
+    <div class="pk-grid pk-dow">${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="pk-grid">${cells}</div>
+    <div class="pk-legend"><span class="pd inapp mini"></span> in de app &nbsp;·&nbsp; andere dagen openen op forexfactory.com</div>
+  </div>`;
+}
+function ffDayUrl(dk) {
+  const [yy, mm, dd] = dk.split('-').map(Number);
+  const mon = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][mm - 1];
+  return `https://www.forexfactory.com/calendar?day=${mon}${dd}.${yy}`;
 }
 
 /* meldingen: X minuten voor nieuws met de gekozen impact */
@@ -191,6 +222,13 @@ $('#v-cal').addEventListener('click', e => {
     const c = cu.dataset.cur;
     if (!c) CAL.filt.cur = [];
     else CAL.filt.cur = CAL.filt.cur.includes(c) ? CAL.filt.cur.filter(x => x !== c) : CAL.filt.cur.concat(c);
+  }
+  else if (e.target.closest('[data-pm]')) { pickMonth = new Date(pickMonth.getFullYear(), pickMonth.getMonth() + +e.target.closest('[data-pm]').dataset.pm, 1); renderPicker(); return; }
+  else if (e.target.closest('[data-pick]')) {
+    const dk = e.target.closest('[data-pick]').dataset.pick;
+    if (calDays().includes(dk)) { CAL.day = dk; renderCal(); }
+    else { const u = ffDayUrl(dk); if (window.Native && Native.openUrl) Native.openUrl(u); else window.open(u, '_blank'); }
+    return;
   }
   else if (e.target.closest('[data-day]')) { CAL.day = e.target.closest('[data-day]').dataset.day; renderCal(); return; }
   else if (e.target.closest('[data-dstep]')) {
