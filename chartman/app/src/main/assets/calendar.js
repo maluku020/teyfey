@@ -40,9 +40,13 @@ async function loadCalendar(force) {
   }
   CAL.loading = false;
   if (ok) {
-    const seen = new Set();
-    CAL.events = all.filter(e => e && e.date && !seen.has(evId(e)) && seen.add(evId(e)))
-      .map(e => ({ title: e.title, country: e.country, date: e.date, impact: e.impact, forecast: e.forecast || '', previous: e.previous || '', actual: e.actual || '' }))
+    // nieuwe lijst samenvoegen met wat we al hadden: zo blijven vorige weken bewaard
+    // (Forex Factory geeft alleen de lopende week; die springt op zondag om)
+    const fresh = all.filter(e => e && e.date).map(e => ({ title: e.title, country: e.country, date: e.date, impact: e.impact, forecast: e.forecast || '', previous: e.previous || '', actual: e.actual || '' }));
+    const byId = new Map(CAL.events.map(e => [evId(e), e]));
+    fresh.forEach(e => byId.set(evId(e), e));
+    const cutoff = Date.now() - 62 * 86400000; // ± 2 maanden bewaren
+    CAL.events = [...byId.values()].filter(e => new Date(e.date).getTime() >= cutoff)
       .sort((a, b) => new Date(a.date) - new Date(b.date));
     CAL.fetchedAt = Date.now();
     store.set('cal_events', CAL.events); store.set('cal_at', CAL.fetchedAt);
