@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const DET = { key: null, range: '1D', tab: 'ov', chart: null, series: null, gen: 0, base: null, pts: [], sum: null, sumKey: null };
+const DET = { mode: store.get('dmode', 'line'), ohlc: [], key: null, range: '1D', tab: 'ov', chart: null, series: null, gen: 0, base: null, pts: [], sum: null, sumKey: null };
 const RANGES = ['1D', '5D', '1M', '3M', 'YTD', '1Y', '5Y', 'All'];
 const RANGE_TXT = { '1D': '', '5D': 'afgelopen 5 dagen', '1M': 'afgelopen maand', '3M': 'afgelopen 3 maanden', 'YTD': 'dit jaar', '1Y': 'afgelopen jaar', '5Y': 'afgelopen 5 jaar', 'All': 'sinds begin' };
 const Y_RANGE = { '1D': ['5m', '1d'], '5D': ['15m', '5d'], '1M': ['60m', '1mo'], '3M': ['1d', '3mo'], 'YTD': ['1d', 'ytd'], '1Y': ['1d', '1y'], '5Y': ['1wk', '5y'], 'All': ['1mo', 'max'] };
@@ -48,7 +48,11 @@ function openDetail(key) {
   syncTickerWS(); if (src(key) === 'Y') pollYahoo();
   $('#d-close').onclick = closeDetail;
   $('#d-alert').onclick = () => { openSymbol(key); openAlertSheet(); };
-  $('#d-candle').onclick = () => { closeDetail(); openSymbol(key); showView('chart'); };
+  $('#d-candle').onclick = () => {
+    DET.mode = DET.mode === 'candle' ? 'line' : 'candle'; store.set('dmode', DET.mode);
+    makeDSeries(); fillDSeries(); setModeIcon();
+  };
+  setModeIcon();
   $('#d-ranges').onclick = e => {
     if (e.target.closest('[data-full]')) { closeDetail(); openSymbol(key); showView('chart'); return; }
     const b = e.target.closest('[data-r]'); if (!b) return;
@@ -124,18 +128,52 @@ function buildDChart() {
     localization: { locale: 'nl-NL', priceFormatter: v => fmt(v) },
   });
   DET.chart = c;
-  DET.series = c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
-    lastPriceAnimation: LW.LastPriceAnimationMode ? LW.LastPriceAnimationMode.Continuous : 1 });
+  makeDSeries();
   c.timeScale().subscribeSizeChange(() => requestAnimationFrame(drawDAxis));
   c.subscribeCrosshairMove(p => {
     if (!p || p.time == null) return renderDPrice();
-    const v = p.seriesData.get(DET.series); if (v) renderDPrice(v);
+    const v = p.seriesData.get(DET.series);
+    if (v) renderDPrice(v.value != null ? v : { time: v.time, value: v.close });
   });
+}
+/* lijn (vlak) of kaarsjes, zoals het knopje rechts bij TradingView */
+const CANDLE_ICON_HTML = () => $('#d-candle') && $('#d-candle').dataset.ci;
+function setModeIcon() {
+  const b = $('#d-candle'); if (!b) return;
+  if (!b.dataset.ci) b.dataset.ci = b.innerHTML;
+  b.innerHTML = DET.mode === 'candle' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8 3 3"/><path d="M3 21h18" opacity=".5"/></svg>' : b.dataset.ci;
+  b.title = DET.mode === 'candle' ? 'Lijn' : 'Kaarsjes';
+}
+function makeDSeries() {
+  const c = DET.chart; if (!c) return;
+  if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; }
+  DET.series = DET.mode === 'candle'
+    ? c.addSeries(LW.CandlestickSeries, { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, lastValueVisible: false, priceLineVisible: false })
+    : c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
+        lastPriceAnimation: LW.LastPriceAnimationMode ? LW.LastPriceAnimationMode.Continuous : 1 });
+}
+/* data in de serie zetten (+ lege rest van de handelsdag bij 1D, zoals TradingView) */
+function fillDSeries() {
+  if (!DET.series) return;
+  const pts = DET.pts, n = pts.length;
+  const data = DET.mode === 'candle' ? DET.ohlc.slice() : pts.slice();
+  const pad = [];
+  if (DET.sessionEnd && n && DET.range === '1D') {
+    for (let t = pts[n - 1].time + 300; t <= DET.sessionEnd; t += 300) pad.push({ time: t });
+  }
+  if (DET.mode !== 'candle') colorDChart();
+  DET.series.setData(data.concat(pad));
+  if (DET.baseLine) { try { DET.series.removePriceLine(DET.baseLine); } catch (e) {} DET.baseLine = null; }
+  if (DET.base != null) DET.baseLine = DET.series.createPriceLine({ price: DET.base, color: '#787b86', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
+  // hele breedte gebruiken, met een beetje ruimte rechts van het laatste punt (zoals TradingView)
+  const total = n + pad.length;
+  if (n) DET.chart.timeScale().setVisibleLogicalRange({ from: 0, to: pad.length ? total - 1 : n - 1 + Math.max(2, n * 0.06) });
+  requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
 }
 async function loadRange() {
   const k = DET.key, r = DET.range, gen = ++DET.gen;
   document.querySelectorAll('#d-ranges [data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === r));
-  let pts = [], base = null;
+  let pts = [], base = null, ohlc = [], sessionEnd = null;
   try {
     if (src(k) === 'B') {
       const [iv, lim] = B_RANGE[r];
@@ -143,27 +181,31 @@ async function loadRange() {
       if (r === 'YTD') url += '&startTime=' + Date.UTC(new Date().getUTCFullYear(), 0, 1);
       const rows = await getJSON(url);
       pts = rows.map(x => ({ time: x[0] / 1000 + TZ, value: +x[4] }));
+      ohlc = rows.map(x => ({ time: x[0] / 1000 + TZ, open: +x[1], high: +x[2], low: +x[3], close: +x[4] }));
       if (r === '1D') base = Q[k] && Q[k].prev ? Q[k].prev : rows.length ? +rows[0][1] : null;
     } else {
       const [iv, range] = Y_RANGE[r];
       const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=${iv}&range=${range}&includePrePost=false`);
-      const res = j.chart.result[0], ts = res.timestamp || [], cl = res.indicators.quote[0].close || [];
+      const res = j.chart.result[0], ts = res.timestamp || [], qq = res.indicators.quote[0] || {}, cl = qq.close || [];
       DET.meta = res.meta;
-      for (let i = 0; i < ts.length; i++) if (cl[i] != null) pts.push({ time: (['1D', '5D', '1M'].includes(r) ? ts[i] + TZ : barTime(ts[i], ivOf('1d'))), value: cl[i] });
-      const dd = []; for (const p of pts) { if (dd.length && dd[dd.length - 1].time >= p.time) dd[dd.length - 1] = p; else dd.push(p); } pts = dd;
+      for (let i = 0; i < ts.length; i++) {
+        if (cl[i] == null) continue;
+        const t = ['1D', '5D', '1M'].includes(r) ? ts[i] + TZ : barTime(ts[i], ivOf(Y_RANGE[r][0] === '1wk' ? '1w' : Y_RANGE[r][0] === '1mo' ? '1M' : '1d'));
+        pts.push({ time: t, value: cl[i] });
+        const o = qq.open && qq.open[i] != null ? qq.open[i] : cl[i];
+        ohlc.push({ time: t, open: o, high: qq.high && qq.high[i] != null ? qq.high[i] : Math.max(o, cl[i]), low: qq.low && qq.low[i] != null ? qq.low[i] : Math.min(o, cl[i]), close: cl[i] });
+      }
+      const dedup = a => { const out = []; for (const p of a) { if (out.length && out[out.length - 1].time >= p.time) out[out.length - 1] = p; else out.push(p); } return out; };
+      pts = dedup(pts); ohlc = dedup(ohlc);
+      // nog lopende handelsdag: lege ruimte tot het slot (zoals TradingView)
+      const reg = res.meta.currentTradingPeriod && res.meta.currentTradingPeriod.regular;
+      if (r === '1D' && reg && Date.now() / 1000 < reg.end && pts.length && pts[pts.length - 1].time - TZ >= reg.start) sessionEnd = reg.end + TZ;
       if (r === '1D') base = res.meta.chartPreviousClose != null ? res.meta.chartPreviousClose : res.meta.previousClose;
     }
   } catch (e) { if (gen === DET.gen) $('#d-cv').dataset.err = '1'; return; }
   if (gen !== DET.gen || !DET.chart) return;
-  DET.pts = pts; DET.base = base;
-  colorDChart();
-  DET.series.setData(pts);
-  if (DET.baseLine) { try { DET.series.removePriceLine(DET.baseLine); } catch (e) {} DET.baseLine = null; }
-  if (base != null) DET.baseLine = DET.series.createPriceLine({ price: base, color: '#787b86', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
-  // hele breedte gebruiken, met een beetje ruimte rechts van het laatste punt (zoals TradingView)
-  const n = pts.length;
-  if (n) DET.chart.timeScale().setVisibleLogicalRange({ from: 0, to: n - 1 + Math.max(2, n * 0.06) });
-  requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
+  DET.pts = pts; DET.ohlc = ohlc; DET.base = base; DET.sessionEnd = sessionEnd;
+  fillDSeries();
   renderDHead();
   DET.chart.applyOptions({ timeScale: { timeVisible: ['1D', '5D', '1M'].includes(r) } });
   renderDPrice();
@@ -171,7 +213,8 @@ async function loadRange() {
 /* prijslabels bovenop de grafiek, links, compact ("60 K") zoals TradingView */
 function drawDAxis() {
   const box = $('#d-axis'); if (!box || !DET.series || !DET.pts.length) return;
-  const vals = DET.pts.map(p => p.value); if (DET.base != null) vals.push(DET.base);
+  const vals = DET.mode === 'candle' && DET.ohlc.length ? DET.ohlc.flatMap(c => [c.high, c.low]) : DET.pts.map(p => p.value);
+  if (DET.base != null) vals.push(DET.base);
   const min = Math.min(...vals), max = Math.max(...vals);
   const raw = (max - min) / 4 || Math.abs(max) / 10 || 1, p10 = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(s => s >= raw) || 10 * p10;
@@ -190,7 +233,7 @@ function axisLabel(v, step) {
   return v.toLocaleString('nl-NL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 function colorDChart() {
-  const p = DET.pts; if (!p.length) return;
+  const p = DET.pts; if (!p.length || DET.mode === 'candle') return;
   const ref = DET.base != null ? DET.base : p[0].value, up = p[p.length - 1].value >= ref;
   const col = up ? '#089981' : '#f23645';
   DET.series.applyOptions({ lineColor: col, topColor: up ? 'rgba(8,153,129,.28)' : 'rgba(242,54,69,.28)', bottomColor: 'rgba(0,0,0,0)', crosshairMarkerBackgroundColor: col });
@@ -204,7 +247,15 @@ onQuote((k, q) => {
     const t = Math.floor(Date.now() / 1000 / step) * step + TZ;
     const pt = { time: Math.max(t, last.time), value: q.price };
     if (pt.time === last.time) DET.pts[DET.pts.length - 1] = pt; else DET.pts.push(pt);
-    try { DET.series.update(pt); colorDChart(); } catch (e) {}
+    const lc = DET.ohlc[DET.ohlc.length - 1];
+    let cd = null;
+    if (lc && pt.time === lc.time) cd = DET.ohlc[DET.ohlc.length - 1] = { time: lc.time, open: lc.open, high: Math.max(lc.high, q.price), low: Math.min(lc.low, q.price), close: q.price };
+    else if (lc) { cd = { time: pt.time, open: lc.close, high: Math.max(lc.close, q.price), low: Math.min(lc.close, q.price), close: q.price }; DET.ohlc.push(cd); }
+    try {
+      if (DET.sessionEnd) { if (!DET.fillT) DET.fillT = setTimeout(() => { DET.fillT = null; fillDSeries(); }, 500); }
+      else if (DET.mode === 'candle') { if (cd) DET.series.update(cd); }
+      else { DET.series.update(pt); colorDChart(); }
+    } catch (e) {}
     if (!DET.axT) DET.axT = setTimeout(() => { DET.axT = null; drawDAxis(); }, 1000);
   }
 });
