@@ -34,13 +34,15 @@ function openDetail(key) {
     <div class="d-scroll" id="d-scroll">
       <div class="d-head" id="d-head"></div>
       <div class="d-price" id="d-price"></div>
-      <div class="d-chart"><div id="d-cv"></div>
-        <button class="pill d-alert" id="d-alert" title="Alarm">⏰＋</button>
-        <button class="pill d-candle" id="d-candle" title="Grafiek">▮▯</button></div>
+      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div>
+        <button class="pill d-alert" id="d-alert" title="Alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2 1.5M4 5.5 6.5 3M18 5.5 15.5 3M18.5 15.5v5M16 18h5"/></svg></button>
+        <button class="pill d-candle" id="d-candle" title="Grafiek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v3M8 17v4M16 3v5M16 16v5"/><rect x="5.5" y="6" width="5" height="11" rx="1" fill="currentColor"/><rect x="13.5" y="8" width="5" height="8" rx="1"/></svg></button></div>
       <div class="d-ranges" id="d-ranges">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}<button data-full="1" class="full">⛶</button></div>
       <div class="d-tabs" id="d-tabs"><button data-t="ov" class="on">Overzicht</button><button data-t="news">Nieuws</button></div>
       <div id="d-body"></div>
+      <div class="d-credit">Grafieken: <a class="lnk" data-url="https://www.tradingview.com/">TradingView Lightweight Charts™</a></div>
     </div>`;
+  el.querySelector('.d-credit .lnk').onclick = e => { const u = e.target.dataset.url; if (window.Native && Native.openUrl) Native.openUrl(u); };
   el.classList.remove('hidden');
   renderDHead(); renderDPrice();
   syncTickerWS(); if (src(key) === 'Y') pollYahoo();
@@ -112,17 +114,19 @@ function marketOpenTxt() { return inUSSession() ? 'vertraagd' : 'bij slot'; }
 function buildDChart() {
   const c = LW.createChart($('#d-cv'), {
     autoSize: true,
-    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#787b86', fontSize: 11, attributionLogo: true },
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#787b86', fontSize: 11, attributionLogo: false },
     grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-    rightPriceScale: { visible: false },
-    leftPriceScale: { visible: true, borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } },
-    timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, timeVisible: true, secondsVisible: false },
+    rightPriceScale: { visible: false, scaleMargins: { top: 0.1, bottom: 0.12 } },
+    leftPriceScale: { visible: false },
+    timeScale: { borderVisible: false, fixLeftEdge: true, timeVisible: true, secondsVisible: false },
     crosshair: { mode: LW.CrosshairMode.Magnet, vertLine: { color: '#787b86', labelVisible: false, style: LW.LineStyle.Solid }, horzLine: { visible: false, labelVisible: false } },
     handleScroll: false, handleScale: false,
     localization: { locale: 'nl-NL', priceFormatter: v => fmt(v) },
   });
   DET.chart = c;
-  DET.series = c.addSeries(LW.AreaSeries, { priceScaleId: 'left', lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5 });
+  DET.series = c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
+    lastPriceAnimation: LW.LastPriceAnimationMode ? LW.LastPriceAnimationMode.Continuous : 1 });
+  c.timeScale().subscribeSizeChange(() => requestAnimationFrame(drawDAxis));
   c.subscribeCrosshairMove(p => {
     if (!p || p.time == null) return renderDPrice();
     const v = p.seriesData.get(DET.series); if (v) renderDPrice(v);
@@ -156,10 +160,34 @@ async function loadRange() {
   DET.series.setData(pts);
   if (DET.baseLine) { try { DET.series.removePriceLine(DET.baseLine); } catch (e) {} DET.baseLine = null; }
   if (base != null) DET.baseLine = DET.series.createPriceLine({ price: base, color: '#787b86', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
-  DET.chart.timeScale().fitContent();
+  // hele breedte gebruiken, met een beetje ruimte rechts van het laatste punt (zoals TradingView)
+  const n = pts.length;
+  if (n) DET.chart.timeScale().setVisibleLogicalRange({ from: 0, to: n - 1 + Math.max(2, n * 0.06) });
+  requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
   renderDHead();
   DET.chart.applyOptions({ timeScale: { timeVisible: ['1D', '5D', '1M'].includes(r) } });
   renderDPrice();
+}
+/* prijslabels bovenop de grafiek, links, compact ("60 K") zoals TradingView */
+function drawDAxis() {
+  const box = $('#d-axis'); if (!box || !DET.series || !DET.pts.length) return;
+  const vals = DET.pts.map(p => p.value); if (DET.base != null) vals.push(DET.base);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const raw = (max - min) / 4 || Math.abs(max) / 10 || 1, p10 = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(s => s >= raw) || 10 * p10;
+  const h = box.clientHeight, out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 0.01; v += step) {
+    const y = DET.series.priceToCoordinate(v);
+    if (y == null || y < 14 || y > h - 40) continue;
+    out.push(`<span style="top:${y.toFixed(0)}px">${axisLabel(v, step)}</span>`);
+  }
+  box.innerHTML = out.join('');
+}
+function axisLabel(v, step) {
+  if (Math.abs(v) >= 1e6 && step >= 1e4) return (v / 1e6).toLocaleString('nl-NL', { maximumFractionDigits: 2 }) + ' M';
+  if (Math.abs(v) >= 1e4 && step >= 100) return (v / 1e3).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' K';
+  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / 10 ** Math.floor(Math.log10(step)) === 2.5 ? 1 : 0));
+  return v.toLocaleString('nl-NL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 function colorDChart() {
   const p = DET.pts; if (!p.length) return;
@@ -177,6 +205,7 @@ onQuote((k, q) => {
     const pt = { time: Math.max(t, last.time), value: q.price };
     if (pt.time === last.time) DET.pts[DET.pts.length - 1] = pt; else DET.pts.push(pt);
     try { DET.series.update(pt); colorDChart(); } catch (e) {}
+    if (!DET.axT) DET.axT = setTimeout(() => { DET.axT = null; drawDAxis(); }, 1000);
   }
 });
 
