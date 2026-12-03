@@ -896,10 +896,10 @@ function renderWatch() {
   S.watch.forEach((k, i) => {
     if (isSec(k)) {
       const name = k.slice(1), shut = !!S.collapsed[name];
-      hidden = shut && !wlEdit;
+      hidden = shut;
       const count = countIn(i);
       html += wlEdit
-        ? `<div class="sec edit"><span class="sn" data-ren="${i}">${esc(name)} ✎</span><span class="grow"></span><button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button></div>`
+        ? `<div class="sec edit"><span class="arr ${shut ? '' : 'open'}" data-sec="${esc(name)}">›</span><span class="sn" data-ren="${i}">${esc(name)} ✎</span><span class="cnt">${count}</span><span class="grow"></span><button class="mv" data-sup="${i}" title="Hele sectie omhoog">▲</button><button class="mv" data-sdown="${i}" title="Hele sectie omlaag">▼</button><button class="del" data-del="${i}">✕</button></div>`
         : `<div class="sec" data-sec="${esc(name)}"><span class="arr ${shut ? '' : 'open'}">›</span><span class="sn">${esc(name)}</span><span class="cnt">${count}</span></div>`;
       return;
     }
@@ -914,6 +914,17 @@ function renderWatch() {
   });
   if (wlEdit) html += `<button class="btn ghost" id="sec-add" style="margin-bottom:16px">＋ Sectie toevoegen</button>`;
   box.innerHTML = html;
+}
+/* hele sectie (kop + alles eronder) verplaatsen */
+function moveSection(i, dir) {
+  const blocks = []; let cur = null;
+  S.watch.forEach((k, j) => { if (isSec(k) || j === 0) { cur = { start: j, items: [] }; blocks.push(cur); } cur.items.push(k); });
+  const bi = blocks.findIndex(b => b.start === i), to = bi + dir;
+  if (bi < 0 || to < 0 || to >= blocks.length) return;
+  if (!isSec(blocks[to].items[0])) return; // losse symbolen bovenaan blijven bovenaan
+  [blocks[bi], blocks[to]] = [blocks[to], blocks[bi]];
+  S.watch = blocks.flatMap(b => b.items);
+  save(); renderWatch();
 }
 function countIn(i) { let n = 0; for (let j = i + 1; j < S.watch.length && !isSec(S.watch[j]); j++) n++; return n; }
 function sectionSheet(idx) {
@@ -953,6 +964,9 @@ $('#wl').addEventListener('click', e => {
   const del = e.target.closest('[data-del]'), mv = e.target.closest('[data-up]'), ren = e.target.closest('[data-ren]');
   if (e.target.closest('#sec-add')) return sectionSheet(null);
   if (ren) return sectionSheet(+ren.dataset.ren);
+  const su = e.target.closest('[data-sup]'), sd = e.target.closest('[data-sdown]');
+  if (su) return moveSection(+su.dataset.sup, -1);
+  if (sd) return moveSection(+sd.dataset.sdown, 1);
   if (del) { S.watch.splice(+del.dataset.del, 1); save(); renderWatch(); syncTickerWS(); return; }
   if (mv) { const i = +mv.dataset.up; if (i > 0) { [S.watch[i - 1], S.watch[i]] = [S.watch[i], S.watch[i - 1]]; save(); renderWatch(); } return; }
   const sec = e.target.closest('[data-sec]');
