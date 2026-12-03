@@ -13,7 +13,14 @@ const CAL = {
   notify: store.get('cal_notify', { on: true, imp: ['High'], min: 15 }),
   done: store.get('cal_done', {}),
   loading: false, err: '',
+  day: null, // gekozen dag (YYYY-MM-DD, lokale tijd); null = vandaag
 };
+const dayKey = d => new Date(d).toLocaleDateString('sv-SE'); // 2026-12-03
+const todayKey = () => dayKey(Date.now());
+function calDays() {
+  const set = new Set(CAL.events.map(e => dayKey(e.date))); set.add(todayKey());
+  return [...set].sort();
+}
 const IMP = { High: { c: '#f23645', t: 'Hoog' }, Medium: { c: '#ff9800', t: 'Middel' }, Low: { c: '#f7d038', t: 'Laag' }, Holiday: { c: '#787b86', t: 'Feestdag' } };
 const CURS = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CAD', 'AUD', 'NZD', 'CHF'];
 const FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CNY: '🇨🇳', CAD: '🇨🇦', AUD: '🇦🇺', NZD: '🇳🇿', CHF: '🇨🇭', ALL: '🌍' };
@@ -70,9 +77,20 @@ function renderCal() {
   if (CAL.loading && !CAL.events.length) { box.innerHTML = '<div class="empty">Kalender laden…</div>'; return; }
   if (!CAL.events.length) { box.innerHTML = `<div class="empty">Kon de kalender niet laden.${CAL.err ? '<br><small>' + esc(CAL.err) + '</small>' : ''}<br><br><button class="btn ghost" id="cal-retry" style="width:auto;display:inline-block;padding:10px 20px">Opnieuw proberen</button></div>`; return; }
 
-  const now = Date.now(), list = visibleEvents();
+  const now = Date.now(), all = visibleEvents();
+  const days = calDays(), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
+  const list = all.filter(e => dayKey(e.date) === cur);
+  // dagenrij + pijltjes
+  const di = days.indexOf(cur);
+  $('#cal-days').innerHTML = `<button class="dnav" data-dstep="-1" ${di <= 0 ? 'disabled' : ''}>◀</button><div class="dstrip scroll-x" id="cal-dstrip">` +
+    days.map(dk => {
+      const d = new Date(dk + 'T12:00:00'), isT = dk === todayKey();
+      const hasHigh = CAL.events.some(e => dayKey(e.date) === dk && e.impact === 'High');
+      return `<button class="dchip ${dk === cur ? 'on' : ''} ${isT ? 'today' : ''}" data-day="${dk}"><span class="dw">${isT ? 'Vandaag' : d.toLocaleDateString('nl-NL', { weekday: 'short' })}</span><span class="dd">${d.getDate()} ${d.toLocaleDateString('nl-NL', { month: 'short' })}</span>${hasHigh ? '<i></i>' : ''}</button>`;
+    }).join('') + `</div><button class="dnav" data-dstep="1" ${di >= days.length - 1 ? 'disabled' : ''}>▶</button>`;
+  requestAnimationFrame(() => { const on = document.querySelector('#cal-dstrip .dchip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); });
   // volgende belangrijke gebeurtenis
-  const next = list.find(e => new Date(e.date).getTime() > now && (e.impact === 'High' || e.impact === 'Medium'));
+  const next = all.find(e => new Date(e.date).getTime() > now && (e.impact === 'High' || e.impact === 'Medium'));
   let h = '', nx = '';
   if (next) {
     const t = new Date(next.date).getTime();
@@ -98,13 +116,15 @@ function renderCal() {
         ${e.forecast || e.previous || e.actual ? `<div class="cr-nums">${e.actual ? `<span>Echt <b>${esc(e.actual)}</b></span>` : ''}${e.forecast ? `<span>Verw. <b>${esc(e.forecast)}</b></span>` : ''}${e.previous ? `<span>Vorige <b>${esc(e.previous)}</b></span>` : ''}</div>` : ''}
       </div></div>`;
   }
-  if (!list.length) h += '<div class="empty">Niets met deze filters.</div>';
+  if (!list.length) h += `<div class="empty">Geen nieuws op deze dag${CAL.filt.cur.length || CAL.filt.imp.length < 4 ? ' met deze filters' : ''}.</div>`;
   h += `<div class="note" style="padding:16px">Bron: Forex Factory-kalender (gratis feed van Fair Economy). Tijden in Nederlandse tijd. Het echte cijfer staat niet in de gratis feed; bekijk het op forexfactory.com.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
   $('#cal-next').innerHTML = nx;
-  const keep = box.scrollTop, first = !box.dataset.done;
+  const keep = box.scrollTop, first = box.dataset.day !== cur;
   box.innerHTML = h;
-  if (first) { box.dataset.done = '1'; const a = $('#cal-now'); if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 40); }
-  else box.scrollTop = keep;
+  if (first) {
+    box.dataset.day = cur; box.scrollTop = 0;
+    const a = cur === todayKey() ? $('#cal-now') : null; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 40);
+  } else box.scrollTop = keep;
 }
 
 /* meldingen: X minuten voor nieuws met de gekozen impact */
@@ -151,6 +171,13 @@ $('#v-cal').addEventListener('click', e => {
     const c = cu.dataset.cur;
     if (!c) CAL.filt.cur = [];
     else CAL.filt.cur = CAL.filt.cur.includes(c) ? CAL.filt.cur.filter(x => x !== c) : CAL.filt.cur.concat(c);
+  }
+  else if (e.target.closest('[data-day]')) { CAL.day = e.target.closest('[data-day]').dataset.day; renderCal(); return; }
+  else if (e.target.closest('[data-dstep]')) {
+    const days = calDays(), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
+    const i = days.indexOf(cur) + +e.target.closest('[data-dstep]').dataset.dstep;
+    if (i >= 0 && i < days.length) { CAL.day = days[i]; renderCal(); }
+    return;
   }
   else if (e.target.closest('#cal-retry') || e.target.closest('#cal-reload')) { loadCalendar(true); return; }
   else if (e.target.closest('#cal-bell')) { openCalSettings(); return; }
