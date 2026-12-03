@@ -54,10 +54,27 @@
   <div id="al-list" class="scroll"></div>
 </section>
 
+<!-- ============ KALENDER (Forex Factory) ============ -->
+<section id="v-cal" class="view hidden">
+  <header class="bar">
+    <div class="brand">Kalender</div>
+    <div class="grow"></div>
+    <button class="ibtn" id="cal-reload" title="Verversen">⟳</button>
+    <button class="ibtn" id="cal-bell" title="Meldingen">🔔</button>
+  </header>
+  <div class="cal-filters">
+    <div class="scroll-x chips" id="cal-imp"></div>
+    <div class="scroll-x chips" id="cal-cur"></div>
+  </div>
+  <div id="cal-next"></div>
+  <div id="cal-list" class="scroll"></div>
+</section>
+
 <!-- ============ ONDERBALK ============ -->
 <nav id="nav">
   <button data-v="watch" class="on"><span>☰</span>Watchlist</button>
   <button data-v="chart"><span>📈</span>Grafiek</button>
+  <button data-v="cal"><span>📅</span>Kalender</button>
   <button data-v="alerts"><span>🔔</span>Alarmen</button>
 </nav>
 
@@ -76,5 +93,6 @@
 <script src="lwc.js"></script>
 <script src="app.js"></script>
 <script src="detail.js"></script>
+<script src="calendar.js"></script>
 </body>
 </html>

@@ -278,3 +278,28 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .d-chart { height: 340px; }
 .d-credit { text-align: center; color: var(--muted); font-size: 12px; padding: 18px 16px 8px; }
 .sec.edit .arr { width: 28px; height: 40px; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- kalender ---------- */
+.cal-filters { flex: none; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.chips { display: flex; gap: 6px; padding: 4px 12px; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 16px; background: var(--panel); color: var(--muted); font-size: 13px; border: 1px solid transparent; }
+.chip.on { color: var(--text); border-color: #444; background: #262626; }
+.fold { display: inline-block; width: 12px; height: 15px; border-radius: 2px; flex: none; }
+.cal-next { margin: 12px; padding: 14px 16px; border-radius: 14px; background: var(--panel); border-left: 4px solid; }
+.cal-next .muted { font-size: 12px; }
+.cn-t { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; margin-top: 6px; }
+.cn-c { margin-top: 6px; color: var(--muted); }
+.cn-c b { color: var(--text); font-size: 16px; }
+.cal-day { position: sticky; top: 0; z-index: 2; background: #000; padding: 14px 16px 8px; font-weight: 600; font-size: 14px; text-transform: capitalize; border-bottom: 1px solid var(--line); color: var(--muted); }
+.cal-day.today { color: var(--text); }
+.cal-row { display: grid; grid-template-columns: 54px 52px 14px 1fr; gap: 8px; align-items: start; padding: 11px 16px; border-bottom: 1px solid #141414; }
+.cal-row.past { opacity: .45; }
+.cr-time { font-variant-numeric: tabular-nums; font-size: 14px; padding-top: 1px; }
+.cr-cur { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+.cal-row .fold { margin-top: 2px; }
+.cr-title { font-size: 14px; line-height: 1.35; }
+.cr-nums { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.cr-nums b { color: var(--text); font-weight: 600; }
+#nav button { font-size: 10.5px; }
+#cal-next { flex: none; }
+#cal-next .cal-next { margin: 10px 12px 6px; }

@@ -1171,10 +1171,11 @@ $('#t-tv').onclick = () => {
 let curView = 'watch';
 function showView(v) {
   curView = v;
-  ['watch', 'chart', 'alerts'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
+  ['watch', 'chart', 'cal', 'alerts'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'watch') renderWatch();
   if (v === 'alerts') renderAlerts();
+  if (v === 'cal' && typeof renderCal === 'function') { renderCal(); loadCalendar(); }
   if (v === 'chart') {
     if (!panes.length) buildPanes();
     renderHeader();

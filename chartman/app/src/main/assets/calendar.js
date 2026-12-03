@@ -1,0 +1,163 @@
+/* CHARTMAN: economische kalender (bron: de gratis Forex Factory-feed van Fair Economy).
+ * Feed: deze week (+ volgende week als die er is). Bevat titel, munt, tijd, impact, verwachting en vorige waarde.
+ * Het echte cijfer zit niet in de gratis feed.
+ * Zuinig ophalen: hooguit elke 30 minuten (de feed blokkeert wie te vaak vraagt).
+ */
+'use strict';
+
+const FF_FEEDS = ['https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'];
+const CAL = {
+  events: store.get('cal_events', []),
+  fetchedAt: store.get('cal_at', 0),
+  filt: store.get('cal_filt', { imp: ['High', 'Medium', 'Low', 'Holiday'], cur: [] }),
+  notify: store.get('cal_notify', { on: true, imp: ['High'], min: 15 }),
+  done: store.get('cal_done', {}),
+  loading: false, err: '',
+};
+const IMP = { High: { c: '#f23645', t: 'Hoog' }, Medium: { c: '#ff9800', t: 'Middel' }, Low: { c: '#f7d038', t: 'Laag' }, Holiday: { c: '#787b86', t: 'Feestdag' } };
+const CURS = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CAD', 'AUD', 'NZD', 'CHF'];
+const FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CNY: '🇨🇳', CAD: '🇨🇦', AUD: '🇦🇺', NZD: '🇳🇿', CHF: '🇨🇭', ALL: '🌍' };
+const evId = e => e.country + '|' + e.date + '|' + e.title;
+
+async function loadCalendar(force) {
+  if (CAL.loading) return;
+  if (!force && Date.now() - CAL.fetchedAt < 30 * 60000 && CAL.events.length) return;
+  if (force && Date.now() - CAL.fetchedAt < 2 * 60000 && CAL.events.length) { toast('Net ververst; de bron staat maar een paar keer per uur toe.'); return; }
+  CAL.loading = true; CAL.err = ''; if (curView === 'cal') renderCal();
+  const all = []; let ok = false;
+  for (const url of FF_FEEDS) {
+    try {
+      const arr = await getJSON(url);
+      if (Array.isArray(arr)) { all.push(...arr); ok = true; }
+    } catch (e) { if (url === FF_FEEDS[0]) CAL.err = e.message; }
+  }
+  CAL.loading = false;
+  if (ok) {
+    const seen = new Set();
+    CAL.events = all.filter(e => e && e.date && !seen.has(evId(e)) && seen.add(evId(e)))
+      .map(e => ({ title: e.title, country: e.country, date: e.date, impact: e.impact, forecast: e.forecast || '', previous: e.previous || '', actual: e.actual || '' }))
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+    CAL.fetchedAt = Date.now();
+    store.set('cal_events', CAL.events); store.set('cal_at', CAL.fetchedAt);
+    // oude meldingen opruimen
+    const keep = {}; CAL.events.forEach(e => { if (CAL.done[evId(e)]) keep[evId(e)] = 1; }); CAL.done = keep; store.set('cal_done', keep);
+  }
+  if (curView === 'cal') renderCal();
+}
+
+function visibleEvents() {
+  return CAL.events.filter(e => CAL.filt.imp.includes(e.impact) && (!CAL.filt.cur.length || CAL.filt.cur.includes(e.country)));
+}
+function untilTxt(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'nu';
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return h + 'u ' + (r ? r + 'm' : '');
+  const d = Math.floor(h / 24); return d + 'd ' + (h % 24) + 'u';
+}
+function isAllDay(e) { const d = new Date(e.date); return e.impact === 'Holiday' || (d.getUTCHours() === 4 && d.getUTCMinutes() === 0 && /Day|Holiday/i.test(e.title)); }
+
+function renderCal() {
+  const box = $('#cal-list'); if (!box) return;
+  // filters
+  $('#cal-imp').innerHTML = ['High', 'Medium', 'Low', 'Holiday'].map(i =>
+    `<button class="chip ${CAL.filt.imp.includes(i) ? 'on' : ''}" data-imp="${i}"><span class="fold" style="background:${IMP[i].c}"></span>${IMP[i].t}</button>`).join('');
+  $('#cal-cur').innerHTML = `<button class="chip ${!CAL.filt.cur.length ? 'on' : ''}" data-cur="">Alle</button>` +
+    CURS.map(c => `<button class="chip ${CAL.filt.cur.includes(c) ? 'on' : ''}" data-cur="${c}">${FLAG[c] || ''} ${c}</button>`).join('');
+  $('#cal-bell').classList.toggle('on', CAL.notify.on);
+
+  if (CAL.loading && !CAL.events.length) { box.innerHTML = '<div class="empty">Kalender laden…</div>'; return; }
+  if (!CAL.events.length) { box.innerHTML = `<div class="empty">Kon de kalender niet laden.${CAL.err ? '<br><small>' + esc(CAL.err) + '</small>' : ''}<br><br><button class="btn ghost" id="cal-retry" style="width:auto;display:inline-block;padding:10px 20px">Opnieuw proberen</button></div>`; return; }
+
+  const now = Date.now(), list = visibleEvents();
+  // volgende belangrijke gebeurtenis
+  const next = list.find(e => new Date(e.date).getTime() > now && (e.impact === 'High' || e.impact === 'Medium'));
+  let h = '', nx = '';
+  if (next) {
+    const t = new Date(next.date).getTime();
+    nx = `<div class="cal-next" style="border-color:${IMP[next.impact].c}">
+      <div class="muted">Volgende ${next.impact === 'High' ? 'groot' : 'belangrijk'} nieuws</div>
+      <div class="cn-t"><span class="fold" style="background:${IMP[next.impact].c}"></span>${FLAG[next.country] || ''} ${esc(next.country)} · ${esc(next.title)}</div>
+      <div class="cn-c">over <b id="cal-count" data-t="${t}">${untilTxt(t - now)}</b> · ${new Date(t).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>`;
+  }
+  // per dag
+  let day = '', firstUpcoming = true;
+  for (const e of list) {
+    const d = new Date(e.date), t = d.getTime();
+    const dk = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (dk !== day) { day = dk; const today = d.toDateString() === new Date().toDateString(); h += `<div class="cal-day ${today ? 'today' : ''}">${today ? 'Vandaag · ' : ''}${dk}</div>`; }
+    const past = t < now - 60000;
+    const anchor = !past && firstUpcoming ? ' id="cal-now"' : ''; if (!past) firstUpcoming = false;
+    const time = isAllDay(e) ? 'Hele dag' : d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    h += `<div class="cal-row ${past ? 'past' : ''}"${anchor}>
+      <div class="cr-time">${time}</div>
+      <div class="cr-cur">${FLAG[e.country] || ''}<span>${esc(e.country)}</span></div>
+      <span class="fold" style="background:${IMP[e.impact] ? IMP[e.impact].c : '#787b86'}" title="${IMP[e.impact] ? IMP[e.impact].t : ''}"></span>
+      <div class="cr-main"><div class="cr-title">${esc(e.title)}</div>
+        ${e.forecast || e.previous || e.actual ? `<div class="cr-nums">${e.actual ? `<span>Echt <b>${esc(e.actual)}</b></span>` : ''}${e.forecast ? `<span>Verw. <b>${esc(e.forecast)}</b></span>` : ''}${e.previous ? `<span>Vorige <b>${esc(e.previous)}</b></span>` : ''}</div>` : ''}
+      </div></div>`;
+  }
+  if (!list.length) h += '<div class="empty">Niets met deze filters.</div>';
+  h += `<div class="note" style="padding:16px">Bron: Forex Factory-kalender (gratis feed van Fair Economy). Tijden in Nederlandse tijd. Het echte cijfer staat niet in de gratis feed; bekijk het op forexfactory.com.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
+  $('#cal-next').innerHTML = nx;
+  const keep = box.scrollTop, first = !box.dataset.done;
+  box.innerHTML = h;
+  if (first) { box.dataset.done = '1'; const a = $('#cal-now'); if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 40); }
+  else box.scrollTop = keep;
+}
+
+/* meldingen: X minuten voor nieuws met de gekozen impact */
+function calTick() {
+  const c = $('#cal-count'); if (c && curView === 'cal') c.textContent = untilTxt(+c.dataset.t - Date.now());
+  if (!CAL.notify.on || !CAL.events.length) return;
+  const now = Date.now(), win = CAL.notify.min * 60000;
+  for (const e of CAL.events) {
+    if (!CAL.notify.imp.includes(e.impact)) continue;
+    if (CAL.filt.cur.length && !CAL.filt.cur.includes(e.country)) continue;
+    const t = new Date(e.date).getTime(), id = evId(e);
+    if (t - now <= win && t - now > -60000 && !CAL.done[id]) {
+      CAL.done[id] = 1; store.set('cal_done', CAL.done);
+      const title = `${IMP[e.impact].t === 'Hoog' ? '🔴' : '🟠'} ${e.country}: ${e.title}`;
+      const text = `Over ${untilTxt(t - now)} (${new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })})${e.forecast ? ' · verw. ' + e.forecast : ''}${e.previous ? ' · vorige ' + e.previous : ''}`;
+      try { Native.notify(title, text); Native.vibrate(300); } catch (er) {}
+      toast(title + ' · ' + text);
+    }
+  }
+}
+function openCalSettings() {
+  const n = CAL.notify;
+  sheet(`<div class="sh-title">Meldingen voor nieuws</div>
+    <button class="opt" id="cn-on"><span style="flex:1">Melding vóór nieuws</span><span class="sw ${n.on ? 'on' : ''}"></span></button>
+    <div class="sh-sub">Bij welke impact</div>
+    ${['High', 'Medium', 'Low'].map(i => `<button class="opt ${n.imp.includes(i) ? 'sel' : ''}" data-ni="${i}"><span class="fold" style="background:${IMP[i].c}"></span>${IMP[i].t}<span class="r">${n.imp.includes(i) ? '✓' : ''}</span></button>`).join('')}
+    <div class="sh-sub">Hoeveel minuten van tevoren</div>
+    <div class="grid-btns">${[5, 15, 30, 60].map(m => `<button data-nm="${m}" class="${n.min === m ? 'sel' : ''}">${m} min</button>`).join('')}</div>
+    <div class="note">Je krijgt alleen meldingen voor munten die in je filter staan (staat het filter op "Alle", dan voor alles). Werkt zolang CHARTMAN open is of op de achtergrond draait.</div>`);
+  $('#sheet-body').onclick = e => {
+    if (e.target.closest('#cn-on')) n.on = !n.on;
+    else if (e.target.closest('[data-ni]')) { const i = e.target.closest('[data-ni]').dataset.ni; n.imp = n.imp.includes(i) ? n.imp.filter(x => x !== i) : n.imp.concat(i); }
+    else if (e.target.closest('[data-nm]')) n.min = +e.target.closest('[data-nm]').dataset.nm;
+    else return;
+    store.set('cal_notify', n); openCalSettings(); renderCal();
+  };
+}
+
+/* ---------- koppelen ---------- */
+$('#v-cal').addEventListener('click', e => {
+  const im = e.target.closest('[data-imp]'), cu = e.target.closest('[data-cur]');
+  if (im) { const i = im.dataset.imp; CAL.filt.imp = CAL.filt.imp.includes(i) ? CAL.filt.imp.filter(x => x !== i) : CAL.filt.imp.concat(i); }
+  else if (cu) {
+    const c = cu.dataset.cur;
+    if (!c) CAL.filt.cur = [];
+    else CAL.filt.cur = CAL.filt.cur.includes(c) ? CAL.filt.cur.filter(x => x !== c) : CAL.filt.cur.concat(c);
+  }
+  else if (e.target.closest('#cal-retry') || e.target.closest('#cal-reload')) { loadCalendar(true); return; }
+  else if (e.target.closest('#cal-bell')) { openCalSettings(); return; }
+  else return;
+  store.set('cal_filt', CAL.filt); renderCal();
+});
+loadCalendar();
+setInterval(calTick, 20000);
+setInterval(() => loadCalendar(), 30 * 60000 + 5000);
+setTimeout(calTick, 3000);
