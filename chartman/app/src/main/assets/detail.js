@@ -34,7 +34,7 @@ function openDetail(key) {
     <div class="d-scroll" id="d-scroll">
       <div class="d-head" id="d-head"></div>
       <div class="d-price" id="d-price"></div>
-      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div>
+      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div>
         <button class="pill d-alert" id="d-alert" title="Alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2 1.5M4 5.5 6.5 3M18 5.5 15.5 3M18.5 15.5v5M16 18h5"/></svg></button>
         <button class="pill d-candle" id="d-candle" title="Grafiek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v3M8 17v4M16 3v5M16 16v5"/><rect x="5.5" y="6" width="5" height="11" rx="1" fill="currentColor"/><rect x="13.5" y="8" width="5" height="8" rx="1"/></svg></button></div>
       <div class="d-ranges" id="d-ranges">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}<button data-full="1" class="full">⛶</button></div>
@@ -125,10 +125,12 @@ function buildDChart() {
     timeScale: { borderVisible: false, fixLeftEdge: true, timeVisible: true, secondsVisible: false },
     crosshair: { mode: LW.CrosshairMode.Magnet, vertLine: { color: '#787b86', labelVisible: false, style: LW.LineStyle.Solid }, horzLine: { visible: false, labelVisible: false } },
     handleScroll: false, handleScale: false,
+    trackingMode: { exitMode: 0 },
     localization: { locale: 'nl-NL', priceFormatter: v => fmt(v) },
   });
   DET.chart = c;
   makeDSeries();
+  attachDTouch();
   c.timeScale().subscribeSizeChange(() => requestAnimationFrame(drawDAxis));
   c.subscribeCrosshairMove(p => {
     if (!p || p.time == null) return renderDPrice();
@@ -136,6 +138,34 @@ function buildDChart() {
     if (v) renderDPrice(v.value != null ? v : { time: v.time, value: v.close });
   });
 }
+/* Eigen vingerspoor: vinger opzij = prijs/tijd op dat punt, loslaten = terug naar nu.
+ * Omhoog/omlaag vegen laat de browser de pagina scrollen (touch-action: pan-y) en geeft
+ * pointercancel; zo kan het spoor nooit meer "vastlopen". */
+function attachDTouch() {
+  const el = $('#d-touch'); if (!el) return;
+  let active = false;
+  const show = ev => {
+    if (!DET.chart || !DET.series || !DET.pts.length) return;
+    const r = el.getBoundingClientRect(), x = ev.clientX - r.left;
+    const lg = DET.chart.timeScale().coordinateToLogical(x);
+    if (lg == null) return;
+    const src = DET.mode === 'candle' ? DET.ohlc : DET.pts;
+    const i = Math.max(0, Math.min(src.length - 1, Math.round(lg)));
+    const p = src[i]; if (!p) return;
+    const val = p.value != null ? p.value : p.close;
+    try { DET.chart.setCrosshairPosition(val, p.time, DET.series); } catch (e) {}
+    renderDPrice({ time: p.time, value: val });
+  };
+  const end = () => {
+    if (!active) return; active = false;
+    try { DET.chart && DET.chart.clearCrosshairPosition(); } catch (e) {}
+    renderDPrice();
+  };
+  el.addEventListener('pointerdown', ev => { active = true; show(ev); });
+  el.addEventListener('pointermove', ev => { if (active) show(ev); });
+  ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(t => el.addEventListener(t, end));
+}
+
 /* lijn (vlak) of kaarsjes, zoals het knopje rechts bij TradingView */
 const CANDLE_ICON_HTML = () => $('#d-candle') && $('#d-candle').dataset.ci;
 function setModeIcon() {
