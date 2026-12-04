@@ -5,14 +5,26 @@
  */
 'use strict';
 
-const FF_FEEDS = ['https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'];
+/* Twee bronnen van hetzelfde bedrijf (Fair Economy): Forex Factory en Crypto Craft (impact voor crypto). */
+const SOURCES = {
+  ff: { name: 'Forex Factory', site: 'https://www.forexfactory.com', ev: 'cal_events', at: 'cal_at',
+        urls: ['https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'] },
+  cc: { name: 'Crypto Craft', site: 'https://www.cryptocraft.com', ev: 'cal_events_cc', at: 'cal_at_cc',
+        urls: ['https://nfs.faireconomy.media/cc_calendar_thisweek.json'] },
+};
 const CAL = {
-  events: store.get('cal_events', []),
-  fetchedAt: store.get('cal_at', 0),
+  src: store.get('cal_src', 'ff'),
+  data: {
+    ff: { events: store.get('cal_events', []), at: store.get('cal_at', 0), loading: false, err: '' },
+    cc: { events: store.get('cal_events_cc', []), at: store.get('cal_at_cc', 0), loading: false, err: '' },
+  },
+  get events() { return this.data[this.src].events; },
+  get fetchedAt() { return this.data[this.src].at; },
+  get loading() { return this.data[this.src].loading; },
+  get err() { return this.data[this.src].err; },
   filt: store.get('cal_filt', { imp: ['High', 'Medium', 'Low', 'Holiday'], cur: [] }),
   notify: store.get('cal_notify', { on: true, imp: ['High'], min: 15 }),
   done: store.get('cal_done', {}),
-  loading: false, err: '',
   day: null, // gekozen dag (YYYY-MM-DD, lokale tijd); null = vandaag
 };
 const dayKey = d => new Date(d).toLocaleDateString('sv-SE'); // 2026-12-03
@@ -26,35 +38,35 @@ const CURS = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CAD', 'AUD', 'NZD', 'CHF'];
 const FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CNY: '🇨🇳', CAD: '🇨🇦', AUD: '🇦🇺', NZD: '🇳🇿', CHF: '🇨🇭', ALL: '🌍' };
 const evId = e => e.country + '|' + e.date + '|' + e.title;
 
-async function loadCalendar(force) {
-  if (CAL.loading) return;
-  if (!force && Date.now() - CAL.fetchedAt < 30 * 60000 && CAL.events.length) return;
-  if (force && Date.now() - CAL.fetchedAt < 2 * 60000 && CAL.events.length) { toast('Net ververst; de bron staat maar een paar keer per uur toe.'); return; }
-  CAL.loading = true; CAL.err = ''; if (curView === 'cal') renderCal();
+async function loadCalendar(force, srcKey) {
+  const sk = srcKey || CAL.src, S_ = SOURCES[sk], D = CAL.data[sk];
+  if (D.loading) return;
+  if (!force && Date.now() - D.at < 30 * 60000 && D.events.length) return;
+  if (force && Date.now() - D.at < 2 * 60000 && D.events.length) { toast('Net ververst; de bron staat maar een paar keer per uur toe.'); return; }
+  D.loading = true; D.err = ''; if (curView === 'cal' && sk === CAL.src) renderCal();
   const all = []; let ok = false;
-  for (const url of FF_FEEDS) {
+  for (const url of S_.urls) {
     try {
       const arr = await getJSON(url);
       if (Array.isArray(arr)) { all.push(...arr); ok = true; }
-    } catch (e) { if (url === FF_FEEDS[0]) CAL.err = e.message; }
+    } catch (e) { if (url === S_.urls[0]) D.err = e.message; }
   }
-  CAL.loading = false;
+  D.loading = false;
   if (ok) {
     // nieuwe lijst samenvoegen met wat we al hadden: zo blijven vorige weken bewaard
-    // (Forex Factory geeft alleen de lopende week; die springt op zondag om)
+    // (de feed geeft alleen de lopende week; die springt op zondag om)
     const fresh = all.filter(e => e && e.date).map(e => ({ title: e.title, country: e.country, date: e.date, impact: e.impact, forecast: e.forecast || '', previous: e.previous || '', actual: e.actual || '' }));
-    const byId = new Map(CAL.events.map(e => [evId(e), e]));
+    const byId = new Map(D.events.map(e => [evId(e), e]));
     fresh.forEach(e => byId.set(evId(e), e));
     const cutoff = Date.now() - 62 * 86400000; // ± 2 maanden bewaren
-    CAL.events = [...byId.values()].filter(e => new Date(e.date).getTime() >= cutoff)
+    D.events = [...byId.values()].filter(e => new Date(e.date).getTime() >= cutoff)
       .sort((a, b) => new Date(a.date) - new Date(b.date));
-    CAL.fetchedAt = Date.now();
-    store.set('cal_events', CAL.events); store.set('cal_at', CAL.fetchedAt);
-    // oude meldingen opruimen
-    const keep = {}; CAL.events.forEach(e => { if (CAL.done[evId(e)]) keep[evId(e)] = 1; }); CAL.done = keep; store.set('cal_done', keep);
+    D.at = Date.now();
+    store.set(S_.ev, D.events); store.set(S_.at, D.at);
   }
-  if (curView === 'cal') renderCal();
+  if (curView === 'cal' && sk === CAL.src) renderCal();
 }
+function loadAllCalendars() { loadCalendar(false, 'ff'); loadCalendar(false, 'cc'); }
 
 function visibleEvents() {
   return CAL.events.filter(e => CAL.filt.imp.includes(e.impact) && (!CAL.filt.cur.length || CAL.filt.cur.includes(e.country)));
@@ -74,8 +86,10 @@ function renderCal() {
   // filters
   $('#cal-imp').innerHTML = ['High', 'Medium', 'Low', 'Holiday'].map(i =>
     `<button class="chip ${CAL.filt.imp.includes(i) ? 'on' : ''}" data-imp="${i}"><span class="fold" style="background:${IMP[i].c}"></span>${IMP[i].t}</button>`).join('');
+  const curList = [...new Set(CURS.concat(CAL.events.map(e => e.country).filter(Boolean)))];
+  $('#cal-src').innerHTML = Object.entries(SOURCES).map(([key, s]) => `<button class="${CAL.src === key ? 'on' : ''}" data-src="${key}">${key === 'ff' ? 'Forex' : 'Crypto'}</button>`).join('');
   $('#cal-cur').innerHTML = `<button class="chip ${!CAL.filt.cur.length ? 'on' : ''}" data-cur="">Alle</button>` +
-    CURS.map(c => `<button class="chip ${CAL.filt.cur.includes(c) ? 'on' : ''}" data-cur="${c}">${FLAG[c] || ''} ${c}</button>`).join('');
+    curList.map(c => `<button class="chip ${CAL.filt.cur.includes(c) ? 'on' : ''}" data-cur="${c}">${FLAG[c] || ''} ${c}</button>`).join('');
   $('#cal-bell').classList.toggle('on', CAL.notify.on);
 
   if (CAL.loading && !CAL.events.length) { box.innerHTML = '<div class="empty">Kalender laden…</div>'; return; }
@@ -123,7 +137,7 @@ function renderCal() {
       </div></div>`;
   }
   if (!list.length) h += `<div class="empty">Geen nieuws op deze dag${CAL.filt.cur.length || CAL.filt.imp.length < 4 ? ' met deze filters' : ''}.</div>`;
-  h += `<div class="note" style="padding:16px">Bron: Forex Factory-kalender (gratis feed van Fair Economy). Tijden in Nederlandse tijd. Het echte cijfer staat niet in de gratis feed; bekijk het op forexfactory.com.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
+  h += `<div class="note" style="padding:16px">Bron: ${SOURCES[CAL.src].name}-kalender (gratis feed van Fair Economy)${CAL.src === 'cc' ? ', impact beoordeeld voor crypto' : ''}. Tijden in Nederlandse tijd. Het echte cijfer staat niet in de gratis feed; bekijk het op ${SOURCES[CAL.src].site.replace('https://www.', '')}.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
   $('#cal-next').innerHTML = nx;
   const keep = box.scrollTop, first = box.dataset.day !== cur;
   box.innerHTML = h;
@@ -139,7 +153,7 @@ function renderLater(box) {
   const imap = { High: '1', Medium: '0', Low: '-1' };
   const countries = (CAL.filt.cur.length ? CAL.filt.cur : CURS).map(c => cmap[c]).filter(Boolean).join(',');
   const imp = CAL.filt.imp.map(i => imap[i]).filter(v => v != null).join(',') || '-1,0,1';
-  const sig = countries + '|' + imp;
+  const sig = countries + '|' + imp + '|' + CAL.src;
   if (box.dataset.day === 'later' && box.dataset.sig === sig) return;
   box.dataset.day = 'later'; box.dataset.sig = sig; box.scrollTop = 0;
   box.innerHTML = `<div id="cal-pick"></div>
@@ -173,21 +187,22 @@ function renderPicker() {
     <div class="pk-head"><button data-pm="-1">‹</button><b>${first.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}</b><button data-pm="1">›</button></div>
     <div class="pk-grid pk-dow">${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(x => `<span>${x}</span>`).join('')}</div>
     <div class="pk-grid">${cells}</div>
-    <div class="pk-legend"><span class="pd inapp mini"></span> in de app &nbsp;·&nbsp; andere dagen openen op forexfactory.com</div>
+    <div class="pk-legend"><span class="pd inapp mini"></span> in de app &nbsp;·&nbsp; andere dagen openen op ${SOURCES[CAL.src].site.replace('https://www.', '')}</div>
   </div>`;
 }
 function ffDayUrl(dk) {
   const [yy, mm, dd] = dk.split('-').map(Number);
   const mon = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][mm - 1];
-  return `https://www.forexfactory.com/calendar?day=${mon}${dd}.${yy}`;
+  return `${SOURCES[CAL.src].site}/calendar?day=${mon}${dd}.${yy}`;
 }
 
 /* meldingen: X minuten voor nieuws met de gekozen impact */
 function calTick() {
   const c = $('#cal-count'); if (c && curView === 'cal') c.textContent = untilTxt(+c.dataset.t - Date.now());
-  if (!CAL.notify.on || !CAL.events.length) return;
+  const both = new Map(); CAL.data.ff.events.concat(CAL.data.cc.events).forEach(e => { if (!both.has(evId(e)) || CAL.notify.imp.includes(e.impact)) both.set(evId(e), e); });
+  if (!CAL.notify.on || !both.size) return;
   const now = Date.now(), win = CAL.notify.min * 60000;
-  for (const e of CAL.events) {
+  for (const e of both.values()) {
     if (!CAL.notify.imp.includes(e.impact)) continue;
     if (CAL.filt.cur.length && !CAL.filt.cur.includes(e.country)) continue;
     const t = new Date(e.date).getTime(), id = evId(e);
@@ -234,6 +249,11 @@ $('#v-cal').addEventListener('click', e => {
     else { const u = ffDayUrl(dk); if (window.Native && Native.openUrl) Native.openUrl(u); else window.open(u, '_blank'); }
     return;
   }
+  else if (e.target.closest('[data-src]')) {
+    CAL.src = e.target.closest('[data-src]').dataset.src; store.set('cal_src', CAL.src);
+    const b = $('#cal-list'); b.dataset.day = ''; b.dataset.sig = '';
+    renderCal(); loadCalendar(); return;
+  }
   else if (e.target.closest('[data-day]')) { CAL.day = e.target.closest('[data-day]').dataset.day; renderCal(); return; }
   else if (e.target.closest('[data-dstep]')) {
     const days = calDays().concat('later'), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
@@ -246,7 +266,7 @@ $('#v-cal').addEventListener('click', e => {
   else return;
   store.set('cal_filt', CAL.filt); renderCal();
 });
-loadCalendar();
+loadAllCalendars();
 setInterval(calTick, 20000);
-setInterval(() => loadCalendar(), 30 * 60000 + 5000);
+setInterval(loadAllCalendars, 30 * 60000 + 5000);
 setTimeout(calTick, 3000);

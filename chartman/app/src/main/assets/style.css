@@ -341,3 +341,7 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .sl-hint { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; color: var(--muted); font-size: 14px; z-index: 3; pointer-events: none; }
 .pill.on { border-color: #ff9800; color: #ff9800; }
 .d-chart.sliding .pill { display: none; }
+
+.seg2 { display: inline-flex; background: var(--panel); border-radius: 10px; padding: 3px; }
+.seg2 button { padding: 8px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg2 button.on { background: #fff; color: #000; }
