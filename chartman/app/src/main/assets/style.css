@@ -331,3 +331,13 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .pd.mini { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; }
 .pk-legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
 #d-touch { position: absolute; inset: 0 0 34px 0; z-index: 2; touch-action: pan-y; }
+
+/* alarm-schuifje */
+#d-slider { position: absolute; left: 0; right: 0; height: 0; z-index: 4; pointer-events: none; }
+.sl-handle { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); width: 76px; height: 38px; border-radius: 19px; border: 1.5px solid #555; background: #000; display: grid; grid-template-columns: repeat(2, 6px); grid-template-rows: repeat(3, 6px); gap: 4px; align-content: center; justify-content: center; pointer-events: auto; touch-action: none; }
+.sl-handle i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.sl-label { position: absolute; left: 50%; top: -62px; transform: translateX(-50%); background: #e0e0e0; color: #000; font-size: 16px; padding: 6px 12px; border-radius: 4px; pointer-events: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl-label span { margin-left: 8px; }
+.sl-hint { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; color: var(--muted); font-size: 14px; z-index: 3; pointer-events: none; }
+.pill.on { border-color: #ff9800; color: #ff9800; }
+.d-chart.sliding .pill { display: none; }

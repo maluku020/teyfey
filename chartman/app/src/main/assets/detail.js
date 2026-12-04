@@ -34,7 +34,7 @@ function openDetail(key) {
     <div class="d-scroll" id="d-scroll">
       <div class="d-head" id="d-head"></div>
       <div class="d-price" id="d-price"></div>
-      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div>
+      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div><div id="d-slider" class="hidden"><div class="sl-label" id="sl-label"></div><div class="sl-handle" id="sl-handle"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sl-hint hidden" id="sl-hint">Tik buiten het schuifje om te annuleren</div>
         <button class="pill d-alert" id="d-alert" title="Alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2 1.5M4 5.5 6.5 3M18 5.5 15.5 3M18.5 15.5v5M16 18h5"/></svg></button>
         <button class="pill d-candle" id="d-candle" title="Grafiek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v3M8 17v4M16 3v5M16 16v5"/><rect x="5.5" y="6" width="5" height="11" rx="1" fill="currentColor"/><rect x="13.5" y="8" width="5" height="8" rx="1"/></svg></button></div>
       <div class="d-ranges" id="d-ranges">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}<button data-full="1" class="full">⛶</button></div>
@@ -47,7 +47,7 @@ function openDetail(key) {
   renderDHead(); renderDPrice();
   syncTickerWS(); if (src(key) === 'Y') pollYahoo();
   $('#d-close').onclick = closeDetail;
-  $('#d-alert').onclick = () => { openSymbol(key); openAlertSheet(); };
+  $('#d-alert').onclick = () => (DET.slider ? stopSlider() : startSlider());
   $('#d-candle').onclick = () => {
     DET.mode = DET.mode === 'candle' ? 'line' : 'candle'; store.set('dmode', DET.mode);
     makeDSeries(); fillDSeries(); setModeIcon();
@@ -69,6 +69,7 @@ function openDetail(key) {
   if (src(key) === 'Y') loadSummary(key);
 }
 function closeDetail() {
+  DET.slider = null;
   DET.gen++; DET.key = null; DET.meta = null; DET.pts = []; DET.base = null;
   syncTickerWS();
   if (DET.chart) { DET.chart.remove(); DET.chart = null; }
@@ -141,8 +142,62 @@ function buildDChart() {
 /* Eigen vingerspoor: vinger opzij = prijs/tijd op dat punt, loslaten = terug naar nu.
  * Omhoog/omlaag vegen laat de browser de pagina scrollen (touch-action: pan-y) en geeft
  * pointercancel; zo kan het spoor nooit meer "vastlopen". */
+/* ---------- alarm-schuifje (zoals TradingView) ---------- */
+function sliderPrice(p) { const d = decimals(p); return +p.toFixed(d); }
+function startSlider() {
+  if (!DET.series || !DET.pts.length) return;
+  const q = Q[DET.key], now = q ? q.price : DET.pts[DET.pts.length - 1].value;
+  DET.slider = { price: sliderPrice(now * 1.01) };
+  $('#d-slider').classList.remove('hidden'); $('#sl-hint').classList.remove('hidden');
+  $('.d-chart').classList.add('sliding');
+  placeSlider();
+}
+function stopSlider() {
+  if (!DET.slider) return;
+  if (DET.slider.line) { try { DET.series.removePriceLine(DET.slider.line); } catch (e) {} }
+  DET.slider = null;
+  const s = $('#d-slider'); if (s) s.classList.add('hidden');
+  const h = $('#sl-hint'); if (h) h.classList.add('hidden');
+  const c = $('.d-chart'); if (c) c.classList.remove('sliding');
+}
+function placeSlider() {
+  const sl = DET.slider; if (!sl || !DET.series) return;
+  if (sl.line) { try { DET.series.removePriceLine(sl.line); } catch (e) {} }
+  sl.line = DET.series.createPriceLine({ price: sl.price, color: '#d1d4dc', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
+  const y = DET.series.priceToCoordinate(sl.price);
+  const box = $('#d-slider');
+  if (y == null) return;
+  box.style.top = y.toFixed(0) + 'px';
+  $('#sl-label').innerHTML = `${fmt(sl.price)} <span>✎</span>`;
+}
+function attachSlider() {
+  const handle = $('#sl-handle'), label = $('#sl-label'), cv = $('#d-cv');
+  let drag = false;
+  handle.addEventListener('pointerdown', ev => { drag = true; handle.setPointerCapture(ev.pointerId); ev.stopPropagation(); });
+  handle.addEventListener('pointermove', ev => {
+    if (!drag || !DET.slider) return;
+    const r = cv.getBoundingClientRect();
+    const y = Math.max(8, Math.min(r.height - 40, ev.clientY - r.top));
+    const p = DET.series.coordinateToPrice(y);
+    if (p != null && p > 0) { DET.slider.price = sliderPrice(p); placeSlider(); }
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => handle.addEventListener(t, () => { drag = false; }));
+  label.addEventListener('click', ev => {
+    ev.stopPropagation(); if (!DET.slider) return;
+    const price = DET.slider.price; stopSlider();
+    openSymbol(DET.key); openAlertSheet(price);
+  });
+}
+/* bestaande alarmen als oranje stippellijn op de grafiek */
+function drawDAlerts() {
+  if (!DET.series || !DET.key) return;
+  (DET.alertLines || []).forEach(l => { try { DET.series.removePriceLine(l); } catch (e) {} });
+  DET.alertLines = S.alerts.filter(a => a.key === DET.key && a.on).map(a => DET.series.createPriceLine({ price: a.price, color: '#ff9800', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false, title: '🔔 ' + fmt(a.price) }));
+}
+
 function attachDTouch() {
   const el = $('#d-touch'); if (!el) return;
+  attachSlider();
   let active = false;
   const show = ev => {
     if (!DET.chart || !DET.series || !DET.pts.length) return;
@@ -161,7 +216,7 @@ function attachDTouch() {
     try { DET.chart && DET.chart.clearCrosshairPosition(); } catch (e) {}
     renderDPrice();
   };
-  el.addEventListener('pointerdown', ev => { active = true; show(ev); });
+  el.addEventListener('pointerdown', ev => { if (DET.slider) { stopSlider(); return; } active = true; show(ev); });
   el.addEventListener('pointermove', ev => { if (active) show(ev); });
   ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(t => el.addEventListener(t, end));
 }
@@ -176,7 +231,7 @@ function setModeIcon() {
 }
 function makeDSeries() {
   const c = DET.chart; if (!c) return;
-  if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; }
+  if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; DET.alertLines = []; if (DET.slider) DET.slider.line = null; }
   DET.series = DET.mode === 'candle'
     ? c.addSeries(LW.CandlestickSeries, { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, lastValueVisible: false, priceLineVisible: false })
     : c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
@@ -198,6 +253,8 @@ function fillDSeries() {
   // hele breedte gebruiken, met een beetje ruimte rechts van het laatste punt (zoals TradingView)
   const total = n + pad.length;
   if (n) DET.chart.timeScale().setVisibleLogicalRange({ from: 0, to: pad.length ? total - 1 : n - 1 + Math.max(2, n * 0.06) });
+  DET.alertLines = []; drawDAlerts();
+  if (DET.slider) { DET.slider.line = null; requestAnimationFrame(placeSlider); }
   requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
 }
 async function loadRange() {
