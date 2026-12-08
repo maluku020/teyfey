@@ -29,9 +29,9 @@ jobs:
       - name: Make PC zip
         run: |
           rm -rf /tmp/pc && mkdir -p /tmp/pc/CHARTMAN-PC/www
-          cp desktop/server.py desktop/pc-bridge.js desktop/pc.css desktop/start.command desktop/start.bat desktop/LEESMIJ.txt /tmp/pc/CHARTMAN-PC/
+          cp desktop/server.py desktop/pc-bridge.js desktop/pc.css desktop/start.command desktop/start.bat desktop/LEESMIJ.txt desktop/stax-naar-github.command desktop/stax-elke-avond-aanzetten.command /tmp/pc/CHARTMAN-PC/
           cp -r app/src/main/assets/. /tmp/pc/CHARTMAN-PC/www/
-          chmod +x /tmp/pc/CHARTMAN-PC/start.command
+          chmod +x /tmp/pc/CHARTMAN-PC/*.command
           (cd /tmp/pc && zip -qr "$GITHUB_WORKSPACE/CHARTMAN-PC.zip" CHARTMAN-PC)
       # Fixed release "chartman" (not "latest", so the Teyfey link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/chartman/Chartman.apk

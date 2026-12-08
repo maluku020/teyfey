@@ -387,3 +387,16 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 #d-axis em.buytag { color: #7a9cff; }
 #d-axis em.etag { position: absolute; transform: translateX(-50%); font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #f7d038; color: #000; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 #d-axis em.edate { position: absolute; white-space: nowrap; transform: translateX(-50%); font-style: normal; font-size: 10px; color: #f7d038; }
+
+/* angstmeter */
+#fg { padding: 10px 16px 8px; border-bottom: 1px solid #1f1f1f; font-size: 13px; }
+#fg.hidden { display: none; }
+#fg .fg-top { display: flex; align-items: baseline; gap: 8px; }
+#fg .fg-t { font-weight: 600; }
+#fg .fg-top > b { font-size: 18px; }
+#fg .fg-l { font-weight: 600; }
+#fg .muted b { color: var(--text, #fff); font-weight: 600; }
+#fg .fg-bar { position: relative; height: 6px; border-radius: 3px; margin: 8px 0 5px; background: linear-gradient(90deg, #f23645 0%, #ff7b52 30%, #b2b5be 50%, #4caf50 70%, #089981 100%); }
+#fg .fg-bar i, #fg .fg-bar s { position: absolute; top: -4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px #000; }
+#fg .fg-bar s { background: #777; height: 10px; top: -2px; }
+#fg .fg-src { font-size: 11px; color: var(--muted); }

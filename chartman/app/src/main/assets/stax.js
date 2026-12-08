@@ -49,12 +49,14 @@ function staxInfo(key, price) {
   const it = S.stax.items[key]; if (!it) return null;
   const z = Array.isArray(it.z) && it.z.length === 4 && it.z.every(v => v > 0) ? it.z.slice() : ZONE_PCT.map(p => +(it.iw * p).toFixed(2));
   const warnUnder = it.warnUnder != null ? it.warnUnder : +(it.iw * 2 / 3).toFixed(2);
-  const out = { ...it, z, warnUnder, zone: 0, near: false, warn: false, dist: null };
+  const warnOver = it.warnOver != null ? it.warnOver : +(it.iw * 2).toFixed(2);
+  const out = { ...it, z, warnUnder, warnOver, zone: 0, near: false, warn: false, warnHigh: false, dist: null };
   if (price == null || !(price > 0)) return out;
   for (let i = 3; i >= 0; i--) if (price <= z[i]) { out.zone = i + 1; break; }
   out.dist = (price / z[0] - 1) * 100;
   out.near = out.zone === 0 && out.dist < 5;
-  out.warn = price < warnUnder;
+  out.warnHigh = price > warnOver;
+  out.warn = price < warnUnder || out.warnHigh;
   return out;
 }
 const priceOf = k => (Q[k] && Q[k].price) || null;
@@ -161,11 +163,13 @@ function staxBlock(k) {
       <div><span>STAX-score</span><b>${info.score != null ? fmt(info.score, 1) : '—'}${info.moat ? ' 🏰' : ''}</b></div>
       <div><span>Intrinsieke waarde</span><b>$${fmt(info.iw)}</b></div>
       <div><span>Betrouwbaarheid</span><b class="${relCls}">${esc(dash(info.rel))}</b></div>
-      <div><span>⚠-grens (eerst controleren onder)</span><b>$${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
+      <div><span>⚠-grens onder</span><b>$${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
+      <div><span>⚠-grens boven</span><b>$${fmt(info.warnOver)}${p ? ` <span class="muted" style="font-weight:400">(${fmt((p / info.warnOver - 1) * 100, 1)}%)</span>` : ''}</b></div>
+      <div><span>Waardering van</span><b>${info.waardDatum && ymdToMs(info.waardDatum) ? new Date(ymdToMs(info.waardDatum)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b></div>
       <div><span>Kwartaalcijfers</span><b>${em ? new Date(em).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) + (daysUntil(em) >= 0 ? ` <span class="muted" style="font-weight:400">(over ${daysUntil(em)} d)</span>` : '') : '—'}</b></div>
     </div>
     <div class="zones">${zrows}</div>
-    ${info.warn ? '<div class="sx-warn">⚠ Koers ligt onder de ⚠-grens. Volgens STAX: eerst controleren.</div>' : ''}
+    ${info.warn ? `<div class="sx-warn">⚠ Koers ligt ${info.warnHigh ? 'boven de bovenste ⚠-grens (meer dan 2× de intrinsieke waarde)' : 'onder de ⚠-grens (meer dan een derde onder de intrinsieke waarde)'}. Volgens STAX: eerst controleren.</div>` : ''}
     ${warns}
     <div class="note" style="padding:8px 0 0">Bron: ${info.fromFile ? 'STAX-bestand van ' + esc(S.stax.updated) : info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(S.stax.updated)}. Percentages = afstand van de koers nu.</div>
     <button class="btn ghost" data-stax-edit="${esc(k)}" style="width:100%;margin:10px 0 0">Cijfers aanpassen</button>
@@ -304,6 +308,8 @@ function parseStaxJson(text) {
       score: num(a.score), moat: a.moat === true, iw,
       z: zs.every(v => v > 0) ? zs : null,
       warnUnder: num(a.waarschuwing_onder),
+      warnOver: num(a.waarschuwing_boven),
+      waardDatum: a.waarderingsdatum || null,
       rel: a.betrouwbaarheid || null,
       oordeel: a.oordeel ? String(a.oordeel).toUpperCase() : null,
       oordeelDatum: a.oordeel_datum || null,
@@ -314,50 +320,116 @@ function parseStaxJson(text) {
     order[map].push(key);
   }
   if (!Object.keys(items).length) return { error: 'Ik vond geen aandelen met een intrinsieke waarde.' };
-  return { items, order, datum: j.datum || new Date().toISOString().slice(0, 10) };
+  return { items, order, datum: j.datum || new Date().toISOString().slice(0, 10), markt: j.markt && typeof j.markt === 'object' ? j.markt : null };
 }
+/* lijst toepassen (plakken én automatisch laden) */
+function applyStax(items, maps, datum, order, markt) {
+  // zelf ingevulde extra's die niet in de nieuwe lijst staan blijven bewaard
+  const keep = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !v.fromFile && !items[key]));
+  S.stax = { updated: datum, items: Object.assign({}, items, keep), markt: markt === undefined ? S.stax.markt : markt };
+  store.set('stax', S.stax);
+  S.staxZone = {}; store.set('stax_zone', S.staxZone);
+  if (order) {
+    for (const [sec, keys] of Object.entries(maps)) {
+      if (!keys) continue;
+      const extraKeep = sec === 'XTRA' ? Object.keys(keep).filter(k => S.watch.includes(k)) : [];
+      const all = keys.concat(extraKeep.filter(k => !keys.includes(k)));
+      if (!all.length && !S.watch.includes('#' + sec)) continue;
+      const out = []; let inSec = false;
+      for (const k of S.watch) {
+        if (isSec(k)) { inSec = k === '#' + sec; out.push(k); if (inSec) out.push(...all); continue; }
+        if (inSec || all.includes(k)) continue;
+        out.push(k);
+      }
+      if (!out.includes('#' + sec)) out.push('#' + sec, ...all);
+      S.watch = out;
+    }
+    save(); syncTickerWS(); pollYahoo();
+  }
+  renderWatch();
+  if (typeof DET !== 'undefined' && DET.key) { renderTabs(); drawDZones(); drawDAxis(); }
+}
+
+/* ================================================================ automatisch laden (bij openen + elk uur) */
+const STAX_URL = 'https://raw.githubusercontent.com/maluku020/stax-data/main/stax_chartman.json';
+const IS_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
+S.staxAuto = store.get('stax_auto', { on: true, order: true, hash: '', at: 0, from: '', err: '' });
+const hashStr = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
+async function staxLoadText() {
+  if (IS_PC) { // PC: eerst het bestand op de Mac (via server.py, alleen lezen)
+    try { const r = await fetch('/staxfile', { cache: 'no-store' }); if (r.ok) return { text: await r.text(), from: 'bestand op de Mac' }; } catch (e) {}
+  }
+  return { text: await get(STAX_URL + '?t=' + Math.floor(Date.now() / 60000)), from: 'GitHub stax-data' };
+}
+async function staxAutoLoad(manual) {
+  if (!S.staxAuto.on && !manual) return;
+  try {
+    const { text, from } = await staxLoadText();
+    const r = parseStaxJson(text);
+    if (r.error) throw new Error(r.error);
+    const h = hashStr(text);
+    S.staxAuto.at = Date.now(); S.staxAuto.from = from; S.staxAuto.err = '';
+    if (h !== S.staxAuto.hash) {
+      const newList = r.datum !== S.stax.updated;
+      S.staxAuto.hash = h;
+      applyStax(r.items, r.order, r.datum, S.staxAuto.order && newList, r.markt);
+      if (manual) toast(`STAX geladen: ${Object.keys(r.items).length} aandelen (${r.datum})`);
+    } else if (manual) toast('STAX is al bijgewerkt (' + S.stax.updated + ')');
+  } catch (e) {
+    S.staxAuto.err = String(e && e.message || e).slice(0, 120); // laatste lijst blijft gewoon staan
+    if (manual) toast('STAX-lijst ophalen lukte niet; de laatste lijst blijft staan');
+  }
+  store.set('stax_auto', S.staxAuto);
+}
+setTimeout(() => staxAutoLoad(false), 1500);
+setInterval(() => staxAutoLoad(false), 3600 * 1000);
+
+/* ================================================================ angstmeter (CNN Fear & Greed + VIX uit het STAX-bestand) */
+function renderFearGreed() {
+  const box = document.getElementById('fg'); if (!box) return;
+  const m = S.stax.markt;
+  if (!m || m.fear_greed == null) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const v = Math.max(0, Math.min(100, +m.fear_greed));
+  const lbl = { 'extreme fear': 'Extreme angst', fear: 'Angst', neutral: 'Neutraal', greed: 'Hebzucht', 'extreme greed': 'Extreme hebzucht' }[String(m.label || '').toLowerCase()] || (m.label ? esc(m.label) : '—');
+  const col = v < 25 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 75 ? '#4caf50' : '#089981';
+  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b style="color:${col}">${fmt(v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+      <span class="muted">week eerder <b>${m.week_eerder != null ? fmt(+m.week_eerder, 0) : '—'}</b></span><span class="muted">VIX <b>${m.vix != null ? fmt(+m.vix, 2) : '—'}</b></span></div>
+    <div class="fg-bar"><i style="left:${v}%"></i>${m.week_eerder != null ? `<s style="left:${Math.max(0, Math.min(100, +m.week_eerder))}%"></s>` : ''}</div>
+    <div class="fg-src">${esc(m.tijdstip || '—')} · ${esc(m.bron || '—')}</div>`;
+}
+const _renderWatch0 = renderWatch;
+renderWatch = function () { _renderWatch0(); renderFearGreed(); };
+
 function openStaxImport() {
   sheet(`<div class="sh-title">STAX-lijst plakken</div>
     <div class="note" style="padding:0 16px 8px">Plak het STAX-bestand (JSON, begint met <b>{</b>) of je top 30 als tekst (zoals: <i>1 Nvidia (NVDA) 8,0 $268,13 $241,32 Hoog</i>).</div>
     <div class="pad"><textarea id="sx-in" rows="10" placeholder="Plak hier…"></textarea></div>
     <button class="opt" id="sx-order"><span style="flex:1">Mapjes STOX (en XTRA) ook in deze volgorde zetten</span><span class="sw on"></span></button>
     <button class="btn" id="sx-go">Bijwerken</button>
-    <div class="note" id="sx-msg"></div>`, true);
+    <div class="note" id="sx-msg"></div>
+    <div class="sh-sub">Automatisch laden</div>
+    <div class="note" style="padding:0 16px 6px">Bij openen en elk uur: ${IS_PC ? 'eerst het bestand op je Mac (~/STAXMAN/uitvoer/chartman/stax_chartman.json), anders ' : ''}GitHub <i>maluku020/stax-data</i>.<br>
+      ${S.staxAuto.at ? `Laatst gelukt: ${new Date(S.staxAuto.at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (${esc(S.staxAuto.from)})` : 'Nog niet gelukt'}${S.staxAuto.err ? `<br><span class="down">Laatste poging mislukt: ${esc(S.staxAuto.err)}</span>` : ''}<br>Lijst nu: ${esc(S.stax.updated)}</div>
+    <button class="opt" id="sx-auto"><span style="flex:1">Automatisch laden aan</span><span class="sw ${S.staxAuto.on ? 'on' : ''}"></span></button>
+    <button class="btn ghost" id="sx-now">Nu ophalen</button>`, true);
+  $('#sx-auto').onclick = () => { S.staxAuto.on = !S.staxAuto.on; store.set('stax_auto', S.staxAuto); $('#sx-auto .sw').classList.toggle('on', S.staxAuto.on); };
+  $('#sx-now').onclick = () => { closeSheet(); staxAutoLoad(true); };
   let order = true;
   $('#sx-order').onclick = () => { order = !order; $('#sx-order .sw').classList.toggle('on', order); };
   $('#sx-go').onclick = () => {
     const txt = $('#sx-in').value;
-    let items, maps, datum, n;
+    let items, maps, datum, n, markt = null;
     if (/^\s*(```)?\s*(json)?\s*\{/.test(txt)) {
       const r = parseStaxJson(txt);
       if (r.error) { $('#sx-msg').textContent = r.error; return; }
-      items = r.items; maps = r.order; datum = r.datum; n = Object.keys(items).length;
+      items = r.items; maps = r.order; datum = r.datum; markt = r.markt; n = Object.keys(items).length;
     } else {
       const rows = parseStax(txt);
       if (rows.length < 3) { $('#sx-msg').textContent = 'Ik vond maar ' + rows.length + ' aandelen. Staan de tickers tussen haakjes, zoals (NVDA)?'; return; }
       items = staxFromRows(rows, '').items; maps = { STOX: rows.map(r => 'Y:' + r[0]), XTRA: null }; datum = new Date().toISOString().slice(0, 10); n = rows.length;
     }
-    // zelf ingevulde extra's die niet in de nieuwe lijst staan blijven bewaard
-    const keep = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !v.fromFile && !items[key]));
-    S.stax = { updated: datum, items: Object.assign({}, items, keep) }; store.set('stax', S.stax);
-    S.staxZone = {}; store.set('stax_zone', S.staxZone);
-    if (order) {
-      for (const [sec, keys] of Object.entries(maps)) {
-        if (!keys) continue;
-        const extraKeep = sec === 'XTRA' ? Object.keys(keep).filter(k => S.watch.includes(k)) : [];
-        const all = keys.concat(extraKeep.filter(k => !keys.includes(k)));
-        if (!all.length && !S.watch.includes('#' + sec)) continue;
-        const out = []; let inSec = false;
-        for (const k of S.watch) {
-          if (isSec(k)) { inSec = k === '#' + sec; out.push(k); if (inSec) out.push(...all); continue; }
-          if (inSec || all.includes(k)) continue;
-          out.push(k);
-        }
-        if (!out.includes('#' + sec)) out.push('#' + sec, ...all);
-        S.watch = out;
-      }
-      save(); syncTickerWS(); pollYahoo();
-    }
+    applyStax(items, maps, datum, order, markt);
     closeSheet(); renderWatch();
     toast(`STAX bijgewerkt: ${n} aandelen${order ? ', mapjes in nieuwe volgorde' : ''}`);
   };

@@ -35,8 +35,10 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, li
 # alleen deze sites mag de proxy ophalen (veiligheid)
 ALLOWED = {
     "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com",
-    "data-api.binance.vision", "nfs.faireconomy.media",
+    "data-api.binance.vision", "nfs.faireconomy.media", "raw.githubusercontent.com",
 }
+# STAX-lijst op de Mac (alleen lezen, nooit schrijven); andere plek via CHARTMAN_STAX_FILE
+STAX_FILE = os.environ.get("CHARTMAN_STAX_FILE") or os.path.expanduser("~/STAXMAN/uitvoer/chartman/stax_chartman.json")
 
 jar = http.cookiejar.CookieJar()  # Yahoo-cookie voor de "crumb" (bedrijfsdata, voor-/nabeurs)
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -164,6 +166,12 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/ystream":
             syms = [s for s in urllib.parse.parse_qs(u.query).get("symbols", [""])[0].split(",") if s]
             return self.ystream(syms)
+        if u.path == "/staxfile":
+            try:
+                with open(STAX_FILE, "rb") as f:
+                    return self.send_body(200, f.read(), "application/json; charset=utf-8")
+            except OSError:
+                return self.send_body(404, "geen STAX-bestand op " + STAX_FILE)
         if u.path in ("/pc-bridge.js", "/pc.css"):
             f = os.path.join(HERE, u.path.lstrip("/"))
             return self.send_body(200, open(f, "rb").read(), TYPES[os.path.splitext(f)[1]])
