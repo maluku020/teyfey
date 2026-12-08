@@ -137,7 +137,47 @@ function staxUpdateRow(k) {
 
 /* ================================================================ symboolpagina */
 function staxCard(k) {
-  return buyCard(k) + staxBlock(k);
+  return '<div id="d-rsi"></div>' + buyCard(k) + staxBlock(k);
+}
+
+/* ================================================================ angstmeter per aandeel (RSI 14, dagbasis) */
+function rsiSeries(closes, n = 14) {
+  if (closes.length < n + 2) return [];
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = closes[i] - closes[i - 1]; if (d > 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  const out = new Array(n).fill(null);
+  out.push(l === 0 ? 100 : 100 - 100 / (1 + g / l));
+  for (let i = n + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n;
+    out.push(l === 0 ? 100 : 100 - 100 / (1 + g / l));
+  }
+  return out;
+}
+const rsiShown = {};
+function renderRsiMeter(k, rows) {
+  const box = document.getElementById('d-rsi'); if (!box || !rows || rows.length < 20) return;
+  const closes = rows.map(r => r.close).filter(v => v != null);
+  const p = priceOf(k); if (p) closes[closes.length - 1] = p; // laatste koers live meenemen
+  const rs = rsiSeries(closes); if (!rs.length) return;
+  const v = rs[rs.length - 1], weekAgo = rs[rs.length - 1 - (src(k) === 'B' ? 7 : 5)];
+  const lbl = v < 30 ? 'Veel angst' : v < 45 ? 'Angst' : v <= 55 ? 'Neutraal' : v <= 70 ? 'Hebzucht' : 'Veel hebzucht';
+  const col = v < 30 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 70 ? '#4caf50' : '#089981';
+  const sig = k + '|' + Math.round(v), anim = rsiShown[k] !== Math.round(v); rsiShown[k] = Math.round(v);
+  const hot = v < 30 || v > 70;
+  box.innerHTML = `<div class="card fgm rsim">
+    <div class="fg-top"><span class="fg-t">Angstmeter ${esc(displaySym(k).split('/')[0])}</span><b id="rsi-num" style="color:${col}">${fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+      <span class="muted">week eerder <b>${weekAgo != null ? fmt(weekAgo, 0) : '—'}</b></span></div>
+    <div class="fg-bar">${weekAgo != null ? `<s style="left:${Math.max(0, Math.min(100, weekAgo))}%"></s>` : ''}<span class="fg-fire ${hot ? 'hot' : ''}" id="rsi-fire" style="left:${anim ? 0 : v}%"><em>🔥</em></span></div>
+    <div class="fg-src">RSI 14 dagen, berekend uit de koersen · onder 30 = hard gezakt, boven 70 = hard gestegen · geen advies</div>
+  </div>`;
+  if (anim) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById('rsi-fire'); if (f) f.style.left = v + '%'; }));
+    const t0 = performance.now(), num = document.getElementById('rsi-num');
+    const step = t => { const q = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - q, 3); if (num && num.isConnected) num.textContent = fmt(Math.round(v * e), 0); if (q < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 }
 function staxBlock(k) {
   if (src(k) !== 'Y' || k.startsWith('Y:^')) return '';

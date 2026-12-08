@@ -544,6 +544,8 @@ async function techAndSeasonals(body, only) {
     }
   } catch (e) { return; }
   if (DET.key !== k || DET.tab !== 'ov') return;
+  DET.dayRows = rows;
+  if (typeof renderRsiMeter === 'function') renderRsiMeter(k, rows);
   const box = $('#d-extra'); if (!box) return;
   let h = '';
   const sea = seasonalsSvg(rows); if (sea) h += card('Seizoenspatroon', sea);
