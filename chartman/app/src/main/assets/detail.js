@@ -231,7 +231,7 @@ function setModeIcon() {
 }
 function makeDSeries() {
   const c = DET.chart; if (!c) return;
-  if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; DET.alertLines = []; if (DET.slider) DET.slider.line = null; }
+  if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; DET.alertLines = []; DET.zoneLines = []; if (DET.slider) DET.slider.line = null; }
   DET.series = DET.mode === 'candle'
     ? c.addSeries(LW.CandlestickSeries, { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, lastValueVisible: false, priceLineVisible: false })
     : c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
@@ -254,6 +254,7 @@ function fillDSeries() {
   const total = n + pad.length;
   if (n) DET.chart.timeScale().setVisibleLogicalRange({ from: 0, to: pad.length ? total - 1 : n - 1 + Math.max(2, n * 0.06) });
   DET.alertLines = []; drawDAlerts();
+  DET.zoneLines = []; if (typeof drawDZones === 'function') drawDZones();
   if (DET.slider) { DET.slider.line = null; requestAnimationFrame(placeSlider); }
   requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
 }
@@ -310,6 +311,13 @@ function drawDAxis() {
     const y = DET.series.priceToCoordinate(v);
     if (y == null || y < 14 || y > h - 40) continue;
     out.push(`<span style="top:${y.toFixed(0)}px">${axisLabel(v, step)}</span>`);
+  }
+  if (typeof staxInfo === 'function') {
+    const info = staxInfo(DET.key, null);
+    if (info) info.z.forEach((v, i) => {
+      const y = DET.series.priceToCoordinate(v);
+      if (y != null && y > 10 && y < h - 36) out.push(`<em class="ztag" style="top:${y.toFixed(0)}px">Z${i + 1}</em>`);
+    });
   }
   box.innerHTML = out.join('');
 }
@@ -405,13 +413,14 @@ async function renderNews(body) {
 }
 
 /* ---------- Overzicht ---------- */
+const staxPre = () => (typeof staxCard === 'function' && DET.key ? staxCard(DET.key) : '');
 async function renderOverview(body) {
   const k = DET.key;
   if (src(k) === 'B') return renderCryptoOverview(body);
   const s = DET.sum;
-  if (s === null) { body.innerHTML = '<div class="card"><div class="empty">Bedrijfsgegevens laden…</div></div>'; techAndSeasonals(body, true); return; }
+  if (s === null) { body.innerHTML = staxPre() + '<div class="card"><div class="empty">Bedrijfsgegevens laden…</div></div>'; techAndSeasonals(body, true); return; }
   if (s === false) {
-    body.innerHTML = keyStatsFromMeta() + '<div class="card"><div class="note" style="padding:0">Uitgebreide bedrijfsgegevens (dividend, resultaten, analisten) konden niet bij Yahoo worden opgehaald. Probeer het later nog eens.</div></div>' + '<div id="d-extra"></div>';
+    body.innerHTML = staxPre() + keyStatsFromMeta() + '<div class="card"><div class="note" style="padding:0">Uitgebreide bedrijfsgegevens (dividend, resultaten, analisten) konden niet bij Yahoo worden opgehaald. Probeer het later nog eens.</div></div>' + '<div id="d-extra"></div>';
     techAndSeasonals(body); return;
   }
   const sd = s.summaryDetail || {}, ks = s.defaultKeyStatistics || {}, fd = s.financialData || {}, pr = s.price || {}, ap = s.assetProfile || {}, ce = s.calendarEvents || {}, ea = s.earnings || {};
@@ -493,7 +502,7 @@ async function renderOverview(body) {
       ['Hoofdkantoor', esc([ap.city, ap.country].filter(Boolean).join(', ') || '—')],
     ]) + (ap.longBusinessSummary ? `<div class="about clamp" id="about">${esc(ap.longBusinessSummary)}</div><button class="more" id="about-more">⌄</button>` : ''));
   }
-  body.innerHTML = h + analyst + emp + about;
+  body.innerHTML = staxPre() + h + analyst + emp + about;
   // interactie
   const seg = $('#inc-seg');
   if (seg) seg.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#inc-chart').innerHTML = incomeSvg(fc[b.dataset.p] || []); };

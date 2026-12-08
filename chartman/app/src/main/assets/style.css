@@ -345,3 +345,25 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .seg2 { display: inline-flex; background: var(--panel); border-radius: 10px; padding: 3px; }
 .seg2 button { padding: 8px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .seg2 button.on { background: #fff; color: #000; }
+
+/* ---------- STAX ---------- */
+.zb { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; letter-spacing: .3px; }
+.zb.z1 { background: rgba(38,166,154,.22); color: #4dd0b6; }
+.zb.z2 { background: rgba(38,166,154,.38); color: #7fe7d1; }
+.zb.z3 { background: rgba(8,153,129,.6); color: #fff; }
+.zb.z4 { background: #089981; color: #fff; }
+.zb.near { background: rgba(247,208,56,.2); color: #f7d038; }
+.zb.warn { background: rgba(255,152,0,.25); color: #ffb74d; }
+.row .sx { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sx .sx-score { color: #b2b5be; font-weight: 600; }
+.stax-card .card-t { display: flex; align-items: center; gap: 8px; }
+.stax-state { font-size: 14px; font-weight: 600; }
+.stax-state.near { color: #f7d038; }
+.zones { margin-top: 10px; border-top: 1px solid #2a2a2a; padding-top: 6px; }
+.zr { display: grid; grid-template-columns: 44px 1fr auto 70px; gap: 8px; align-items: center; padding: 8px 6px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.zr.here { background: rgba(8,153,129,.15); outline: 1px solid rgba(8,153,129,.5); }
+.zr .zb { margin: 0; text-align: center; }
+.zr .zd { text-align: right; color: var(--muted); font-size: 13px; }
+.sx-warn { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255,152,0,.12); color: #ffb74d; font-size: 14px; }
+#d-axis em.ztag { position: absolute; right: 8px; transform: translateY(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: #4dd0b6; background: rgba(0,0,0,.7); padding: 1px 5px; border-radius: 3px; }
+textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--panel2); border-radius: 6px; padding: 10px 12px; width: 100%; resize: vertical; font-size: 13px; }

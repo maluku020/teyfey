@@ -925,9 +925,10 @@ function renderWatch() {
     const right = wlEdit
       ? `<div class="ed"><button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button></div>`
       : `<div class="rt"><div class="p" id="p-${id}">${q ? fmt(q.price) : '—'}</div><div class="c" id="c-${id}">${chgHtml(q)}</div></div><div class="ext" id="e-${id}">${extHtml(k)}</div>`;
-    html += `<div class="row" data-k="${esc(k)}">${avatar(k)}<div class="mid"><div class="s">${esc(displaySym(k))} ${badge}</div><div class="n">${nm}</div></div>${right}</div>`;
+    const sx = typeof staxRowExtras === 'function' && !wlEdit ? staxRowExtras(k) : { badge: '', line: '' };
+    html += `<div class="row" data-k="${esc(k)}">${avatar(k)}<div class="mid"><div class="s">${esc(displaySym(k))} ${badge}${sx.badge}</div><div class="n">${nm}</div>${sx.line}</div>${right}</div>`;
   });
-  if (wlEdit) html += `<button class="btn ghost" id="sec-add" style="margin-bottom:16px">＋ Sectie toevoegen</button>`;
+  if (wlEdit) html += `<button class="btn ghost" id="sec-add">＋ Sectie toevoegen</button><button class="btn ghost" id="stax-import" style="margin-bottom:16px">📋 STAX-lijst plakken (nieuwe top 30)</button>`;
   box.innerHTML = html;
 }
 /* hele sectie (kop + alles eronder) verplaatsen */
@@ -978,6 +979,7 @@ function updateWatchRow(k, q) {
 $('#wl').addEventListener('click', e => {
   const del = e.target.closest('[data-del]'), mv = e.target.closest('[data-up]'), ren = e.target.closest('[data-ren]');
   if (e.target.closest('#sec-add')) return sectionSheet(null);
+  if (e.target.closest('#stax-import')) return openStaxImport();
   if (ren) return sectionSheet(+ren.dataset.ren);
   const su = e.target.closest('[data-sup]'), sd = e.target.closest('[data-sdown]');
   if (su) return moveSection(+su.dataset.sup, -1);
