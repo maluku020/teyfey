@@ -61,6 +61,10 @@ public class MainActivity extends Activity {
                 + "🐢 🚶 🐇 = hoe snel hij tikt.\n"
                 + "🔍1 🔍2 🔍3 = hoe kieskeurig hij is. 1 = alleen precies die kleur. "
                 + "3 = lijkt erop is ook goed.\n"
+                + "🚫 ⬆️ ⬇️ ⬅️ ➡️ 🔀 = vegen (scrollen). De pijl is de kant waar de vinger heen gaat. "
+                + "🔀 = elke keer een andere kant. 🚫 = niet vegen. "
+                + "Als hij zijn kleur niet ziet, gaat hij vegen om te zoeken. "
+                + "Zonder kleur gekozen veegt hij alleen.\n"
                 + "✥ = vasthouden en slepen om het paneel te verplaatsen.\n"
                 + "✖ = alles uit.\n\n"
                 + "⚠️ Alleen voor spelletjes. Niet gebruiken in bank- of aandelen-apps.");

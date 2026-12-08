@@ -49,6 +49,14 @@ public class HunterService extends Service {
     private static final int[][] DELAY = {{900, 1600}, {350, 800}, {120, 300}};
     private static final String[] SPEED_TEXT = {"🐢", "🚶", "🐇"};
     private static final String[] SPEED_NAME = {"Langzaam", "Normaal", "Snel"};
+    private static final String[] SCROLL_TEXT = {"🚫", "⬆️", "⬇️", "⬅️", "➡️", "🔀"};
+    private static final String[] SCROLL_NAME = {
+            "Vegen uit: alleen tikken",
+            "Vegen: vinger gaat omhoog",
+            "Vegen: vinger gaat omlaag",
+            "Vegen: vinger gaat naar links",
+            "Vegen: vinger gaat naar rechts",
+            "Vegen: elke keer een andere kant"};
 
     private final Random rnd = new Random();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -65,7 +73,8 @@ public class HunterService extends Service {
     private LinearLayout panel;
     private WindowManager.LayoutParams panelParams;
     private View picker;
-    private TextView swatch, playBtn, speedBtn, tolBtn;
+    private TextView swatch, playBtn, speedBtn, tolBtn, scrollBtn;
+    private volatile int scrollMode = 0;
 
     private volatile boolean hunting = false;
     private volatile boolean hasTarget = false;
@@ -195,8 +204,6 @@ public class HunterService extends Service {
 
     private void huntOnce() {
         ensureSize();
-        Image img = latest;
-        if (img == null || !hasTarget) return;
         if (!TapService.isOn()) {
             main.post(() -> {
                 toast("Robotvinger staat uit bij Toegankelijkheid");
@@ -204,7 +211,39 @@ public class HunterService extends Service {
             });
             return;
         }
+        boolean canScroll = scrollMode != 0;
+        float[] pos = hasTarget ? findTarget(latest) : null;
 
+        // Niks gevonden? Dan vegen (als dat aan staat). Soms ook gewoon zomaar even vegen.
+        if (canScroll && (pos == null || rnd.nextInt(100) < 20)) {
+            doScroll();
+            return;
+        }
+        if (pos != null) TapService.tap(pos[0], pos[1]);
+    }
+
+    private void doScroll() {
+        int w = capW, h = capH;
+        int dir = scrollMode == 5 ? 1 + rnd.nextInt(4) : scrollMode;
+        float cx = w / 2f + rnd.nextInt(Math.max(1, w / 3)) - w / 6f;
+        float cy = h / 2f + rnd.nextInt(Math.max(1, h / 4)) - h / 8f;
+        float distV = h * (0.25f + rnd.nextFloat() * 0.2f);
+        float distH = w * (0.30f + rnd.nextFloat() * 0.2f);
+        float x1 = cx, y1 = cy, x2 = cx, y2 = cy;
+        switch (dir) {
+            case 1: y1 = cy + distV / 2; y2 = cy - distV / 2; break; // omhoog
+            case 2: y1 = cy - distV / 2; y2 = cy + distV / 2; break; // omlaag
+            case 3: x1 = cx + distH / 2; x2 = cx - distH / 2; break; // links
+            case 4: x1 = cx - distH / 2; x2 = cx + distH / 2; break; // rechts
+        }
+        x2 += rnd.nextInt(31) - 15;
+        y2 += rnd.nextInt(31) - 15;
+        TapService.swipe(x1, y1, x2, y2);
+    }
+
+    /** Zoekt de gekozen kleur. Geeft de plek terug, of null als hij niks ziet. */
+    private float[] findTarget(Image img) {
+        if (img == null) return null;
         Image.Plane p = img.getPlanes()[0];
         ByteBuffer buf = p.getBuffer();
         int ps = p.getPixelStride();
@@ -232,7 +271,7 @@ public class HunterService extends Service {
                 }
             }
         }
-        if (hits.isEmpty()) return;
+        if (hits.isEmpty()) return null;
 
         // 2. Kies er willekeurig eentje en tik in het midden van dat ding
         int[] seed = hits.get(rnd.nextInt(hits.size()));
@@ -248,7 +287,7 @@ public class HunterService extends Service {
         }
         float tx = sx / (float) n + rnd.nextInt(7) - 3;
         float ty = sy / (float) n + rnd.nextInt(7) - 3;
-        TapService.tap(tx, ty);
+        return new float[]{tx, ty};
     }
 
     private void pickColorAt(int x, int y) {
@@ -305,7 +344,14 @@ public class HunterService extends Service {
         speedBtn = button(SPEED_TEXT[speed]);
         tolBtn = button(TOL_TEXT[tolLevel]);
         tolBtn.setTextSize(16);
+        scrollBtn = button(SCROLL_TEXT[scrollMode]);
         TextView closeBtn = button("✖");
+
+        scrollBtn.setOnClickListener(v -> {
+            scrollMode = (scrollMode + 1) % SCROLL_TEXT.length;
+            scrollBtn.setText(SCROLL_TEXT[scrollMode]);
+            toast(SCROLL_NAME[scrollMode]);
+        });
 
         swatch.setOnClickListener(v -> startPick());
         playBtn.setOnClickListener(v -> setHunting(!hunting));
@@ -397,8 +443,8 @@ public class HunterService extends Service {
     }
 
     private void setHunting(boolean on) {
-        if (on && !hasTarget) {
-            toast("Kies eerst een kleur met 🎯");
+        if (on && !hasTarget && scrollMode == 0) {
+            toast("Kies eerst een kleur met 🎯 of zet vegen aan");
             return;
         }
         if (on && !TapService.isOn()) {

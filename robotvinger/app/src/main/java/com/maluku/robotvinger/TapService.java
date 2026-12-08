@@ -53,4 +53,20 @@ public class TapService extends AccessibilityService {
                 .build();
         s.dispatchGesture(gesture, null, null);
     }
+
+    /** Vegen: vinger van (x1,y1) naar (x2,y2), met een klein bochtje zoals een echte duim. */
+    static void swipe(float x1, float y1, float x2, float y2) {
+        TapService s = instance;
+        if (s == null) return;
+        Path path = new Path();
+        path.moveTo(Math.max(0, x1), Math.max(0, y1));
+        float midX = (x1 + x2) / 2f + s.rnd.nextInt(41) - 20;
+        float midY = (y1 + y2) / 2f + s.rnd.nextInt(41) - 20;
+        path.quadTo(Math.max(0, midX), Math.max(0, midY), Math.max(0, x2), Math.max(0, y2));
+        long duration = 250 + s.rnd.nextInt(250);
+        GestureDescription gesture = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(path, 0, duration))
+                .build();
+        s.dispatchGesture(gesture, null, null);
+    }
 }
