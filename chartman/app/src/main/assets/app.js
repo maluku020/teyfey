@@ -50,6 +50,21 @@ if (store.get('mig', 0) < 2) {
   store.set('mig', 2);
 }
 function isSecKey(k) { return k.startsWith('#'); }
+// v3: nieuwe STOX top 30 (8 dec 2026), in Malukus volgorde; staat een aandeel ook elders, dan alleen nog in STOX
+const STOX3 = ['NVDA', 'AMAT', 'TER', 'LRCX', 'CARG', 'AVGO', 'CRDO', 'STX', 'WDC', 'SMTC', 'ANET', 'RDDT', 'MU', 'APP', 'ONTO',
+  'FORM', 'GRND', 'CDNS', 'OPRA', 'FTNT', 'VEEV', 'SAP', 'ADBE', 'TEL', 'QLYS', 'MITK', 'MANH', 'AAPL', 'NICE', 'FFIV'].map(x => 'Y:' + x);
+if (store.get('mig', 0) < 3) {
+  const out = []; let inStox = false;
+  for (const k of S.watch) {
+    if (isSecKey(k)) { inStox = k === '#STOX'; out.push(k); if (inStox) out.push(...STOX3); continue; }
+    if (inStox || STOX3.includes(k)) continue; // oude STOX-inhoud weg, dubbele elders weg
+    out.push(k);
+  }
+  if (!out.includes('#STOX')) out.push('#STOX', ...STOX3);
+  S.watch = out;
+  store.set('watch', S.watch);
+  store.set('mig', 3);
+}
 const DEFAULT_INDS = () => [{ t: 'vol' }];
 if (!S.panes) S.panes = [
   { key: 'B:BTCUSDT', iv: '1h', type: 'candle', inds: DEFAULT_INDS(), tv: false },
