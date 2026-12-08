@@ -6,7 +6,9 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
@@ -75,6 +77,9 @@ public class HunterService extends Service {
     private View picker;
     private TextView swatch, playBtn, speedBtn, tolBtn, scrollBtn;
     private volatile int scrollMode = 0;
+    private TextView boxBtn;
+    private volatile boolean hasBox = false;
+    private volatile int boxL, boxT, boxR, boxB;
 
     private volatile boolean hunting = false;
     private volatile boolean hasTarget = false;
@@ -212,7 +217,7 @@ public class HunterService extends Service {
             return;
         }
         boolean canScroll = scrollMode != 0;
-        float[] pos = hasTarget ? findTarget(latest) : null;
+        float[] pos = hasTarget ? findTarget(latest) : (hasBox ? randomInBox() : null);
 
         // Niks gevonden? Dan vegen (als dat aan staat). Soms ook gewoon zomaar even vegen.
         if (canScroll && (pos == null || rnd.nextInt(100) < 20)) {
@@ -241,6 +246,15 @@ public class HunterService extends Service {
         TapService.swipe(x1, y1, x2, y2);
     }
 
+    /** Een willekeurige plek binnen het vakje, nooit steeds dezelfde. */
+    private float[] randomInBox() {
+        int w = boxR - boxL, h = boxB - boxT;
+        float mx = w * 0.06f, my = h * 0.06f;
+        float x = boxL + mx + rnd.nextFloat() * Math.max(1, w - 2 * mx);
+        float y = boxT + my + rnd.nextFloat() * Math.max(1, h - 2 * my);
+        return new float[]{x, y};
+    }
+
     /** Zoekt de gekozen kleur. Geeft de plek terug, of null als hij niks ziet. */
     private float[] findTarget(Image img) {
         if (img == null) return null;
@@ -256,10 +270,18 @@ public class HunterService extends Service {
         int pl = panelL, pt = panelT, pr = panelR, pb = panelB;
 
         // 1. Zoek overal op het scherm naar de kleur (elke 6 pixels kijken)
+        // Is er een vakje? Dan alleen binnen het vakje zoeken.
+        int x0 = 0, x1 = w, y0 = 0, y1 = h;
+        if (hasBox) {
+            x0 = Math.max(0, boxL);
+            x1 = Math.min(w, boxR);
+            y0 = Math.max(0, boxT);
+            y1 = Math.min(h, boxB);
+        }
         ArrayList<int[]> hits = new ArrayList<>();
-        for (int y = 0; y < h; y += 6) {
+        for (int y = y0; y < y1; y += 6) {
             int row = y * rs;
-            for (int x = 0; x < w; x += 6) {
+            for (int x = x0; x < x1; x += 6) {
                 if (x >= pl && x <= pr && y >= pt && y <= pb) continue; // niet op het paneel
                 int i = row + x * ps;
                 if (i + 2 >= limit) continue;
@@ -344,8 +366,24 @@ public class HunterService extends Service {
         speedBtn = button(SPEED_TEXT[speed]);
         tolBtn = button(TOL_TEXT[tolLevel]);
         tolBtn.setTextSize(16);
+        boxBtn = button("▭");
         scrollBtn = button(SCROLL_TEXT[scrollMode]);
         TextView closeBtn = button("✖");
+
+        boxBtn.setOnClickListener(v -> startBox());
+        boxBtn.setOnLongClickListener(v -> {
+            hasBox = false;
+            boxBtn.setText("▭");
+            toast("Vakje weg");
+            return true;
+        });
+        swatch.setOnLongClickListener(v -> {
+            hasTarget = false;
+            swatch.setBackground(null);
+            swatch.setText("🎯");
+            toast("Kleur weg");
+            return true;
+        });
 
         scrollBtn.setOnClickListener(v -> {
             scrollMode = (scrollMode + 1) % SCROLL_TEXT.length;
@@ -443,8 +481,8 @@ public class HunterService extends Service {
     }
 
     private void setHunting(boolean on) {
-        if (on && !hasTarget && scrollMode == 0) {
-            toast("Kies eerst een kleur met 🎯 of zet vegen aan");
+        if (on && !hasTarget && !hasBox && scrollMode == 0) {
+            toast("Kies eerst een kleur 🎯, een vakje ▭ of vegen");
             return;
         }
         if (on && !TapService.isOn()) {
@@ -482,6 +520,91 @@ public class HunterService extends Service {
             return true;
         });
         wm.addView(picker, lp);
+    }
+
+    private void startBox() {
+        if (picker != null) return;
+        setHunting(false);
+        toast("Trek met je vinger een vakje");
+        picker = new BoxPicker();
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        wm.addView(picker, lp);
+    }
+
+    /** Scherm waarop je met je vinger een vakje trekt. */
+    private class BoxPicker extends View {
+        private float sx, sy, ex, ey;
+        private boolean drawing = false;
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint();
+
+        BoxPicker() {
+            super(HunterService.this);
+            setBackgroundColor(0x33000000);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(dp(3));
+            stroke.setColor(0xFF00E5FF);
+            fill.setColor(0x4400E5FF);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            if (!drawing) return;
+            float l = Math.min(sx, ex), t = Math.min(sy, ey);
+            float r = Math.max(sx, ex), b = Math.max(sy, ey);
+            c.drawRect(l, t, r, b, fill);
+            c.drawRect(l, t, r, b, stroke);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    sx = ex = e.getX();
+                    sy = ey = e.getY();
+                    drawing = true;
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    ex = e.getX();
+                    ey = e.getY();
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    ex = e.getX();
+                    ey = e.getY();
+                    // van "plek in dit scherm" naar "plek op de telefoon"
+                    float offX = e.getRawX() - e.getX();
+                    float offY = e.getRawY() - e.getY();
+                    int l = (int) (Math.min(sx, ex) + offX);
+                    int t = (int) (Math.min(sy, ey) + offY);
+                    int r = (int) (Math.max(sx, ex) + offX);
+                    int b = (int) (Math.max(sy, ey) + offY);
+                    removePicker();
+                    if (r - l < dp(20) || b - t < dp(20)) {
+                        toast("Vakje te klein. Druk op ▭ en probeer opnieuw");
+                    } else {
+                        boxL = l;
+                        boxT = t;
+                        boxR = r;
+                        boxB = b;
+                        hasBox = true;
+                        boxBtn.setText("▣");
+                        toast("Vakje onthouden! Druk op ▶");
+                    }
+                    return true;
+            }
+            return super.onTouchEvent(e);
+        }
     }
 
     private void removePicker() {
