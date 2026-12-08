@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
                 + "Lang drukken op 🎯 = kleur weg.\n"
                 + "🚫 ⬆️ ⬇️ ⬅️ ➡️ 🔀 = vegen (scrollen). De pijl is de kant waar de vinger heen gaat. "
                 + "🔀 = elke keer een andere kant. 🚫 = niet vegen. "
-                + "Als hij zijn kleur niet ziet, gaat hij vegen om te zoeken. "
-                + "Zonder kleur gekozen veegt hij alleen.\n"
+                + "Met vegen aan doet hij: tik-tik (snel) -> veeg -> wachten -> opnieuw. "
+                + "Het wachten is elke keer anders: 🐢 10-40 sec, 🚶 5-25 sec, 🐇 2-10 sec.\n"
                 + "✥ = vasthouden en slepen om het paneel te verplaatsen.\n"
                 + "✖ = alles uit.\n\n"
                 + "⚠️ Alleen voor spelletjes. Niet gebruiken in bank- of aandelen-apps.");

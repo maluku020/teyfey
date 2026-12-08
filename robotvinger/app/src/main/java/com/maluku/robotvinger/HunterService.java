@@ -51,6 +51,9 @@ public class HunterService extends Service {
     private static final int[][] DELAY = {{900, 1600}, {350, 800}, {120, 300}};
     private static final String[] SPEED_TEXT = {"🐢", "🚶", "🐇"};
     private static final String[] SPEED_NAME = {"Langzaam", "Normaal", "Snel"};
+    // Ritme met vegen aan: wachttijd na elke veeg (milliseconden)
+    private static final int[][] PAUSE = {{10000, 40000}, {5000, 25000}, {2000, 10000}};
+    private static final String[] PAUSE_NAME = {"10 tot 40 sec", "5 tot 25 sec", "2 tot 10 sec"};
     private static final String[] SCROLL_TEXT = {"🚫", "⬆️", "⬇️", "⬅️", "➡️", "🔀"};
     private static final String[] SCROLL_NAME = {
             "Vegen uit: alleen tikken",
@@ -77,6 +80,8 @@ public class HunterService extends Service {
     private View picker;
     private TextView swatch, playBtn, speedBtn, tolBtn, scrollBtn;
     private volatile int scrollMode = 0;
+    private int phase = 0;          // hoeveel tikjes al gedaan in deze ronde
+    private int tapsThisRound = 2;  // 1 of 2 tikjes, dan vegen
     private TextView boxBtn;
     private volatile boolean hasBox = false;
     private volatile int boxL, boxT, boxR, boxB;
@@ -198,33 +203,55 @@ public class HunterService extends Service {
         @Override
         public void run() {
             if (!hunting) return;
+            long next;
             try {
-                huntOnce();
-            } catch (Exception ignored) {
+                next = scrollMode != 0 ? rhythmStep() : simpleStep();
+            } catch (Exception e) {
+                next = 1000;
             }
-            int[] d = DELAY[speed];
-            bg.postDelayed(this, d[0] + rnd.nextInt(d[1] - d[0] + 1));
+            if (hunting) bg.postDelayed(this, next);
         }
     };
 
-    private void huntOnce() {
-        ensureSize();
-        if (!TapService.isOn()) {
-            main.post(() -> {
-                toast("Robotvinger staat uit bij Toegankelijkheid");
-                setHunting(false);
-            });
-            return;
-        }
-        boolean canScroll = scrollMode != 0;
-        float[] pos = hasTarget ? findTarget(latest) : (hasBox ? randomInBox() : null);
+    private boolean fingerReady() {
+        if (TapService.isOn()) return true;
+        main.post(() -> {
+            toast("Robotvinger staat uit bij Toegankelijkheid");
+            setHunting(false);
+        });
+        return false;
+    }
 
-        // Niks gevonden? Dan vegen (als dat aan staat). Soms ook gewoon zomaar even vegen.
-        if (canScroll && (pos == null || rnd.nextInt(100) < 20)) {
-            doScroll();
-            return;
-        }
+    private float[] nextSpot() {
+        return hasTarget ? findTarget(latest) : (hasBox ? randomInBox() : null);
+    }
+
+    /** Zonder vegen: gewoon tikken, tikken, tikken. Geeft terug hoe lang te wachten. */
+    private long simpleStep() {
+        ensureSize();
+        if (!fingerReady()) return 1000;
+        float[] pos = nextSpot();
         if (pos != null) TapService.tap(pos[0], pos[1]);
+        int[] d = DELAY[speed];
+        return d[0] + rnd.nextInt(d[1] - d[0] + 1);
+    }
+
+    /** Met vegen aan: tik-tik (snel) -> veeg -> lang wachten (elke keer anders). */
+    private long rhythmStep() {
+        ensureSize();
+        if (!fingerReady()) return 1000;
+        if (phase < tapsThisRound) {
+            float[] pos = nextSpot();
+            if (pos != null) TapService.tap(pos[0], pos[1]);
+            phase++;
+            if (phase < tapsThisRound) return 120 + rnd.nextInt(230); // snel het 2e tikje
+            return 350 + rnd.nextInt(450);                            // heel kort, dan vegen
+        }
+        doScroll();
+        phase = 0;
+        tapsThisRound = rnd.nextInt(100) < 75 ? 2 : 1; // meestal 2, soms 1
+        int[] p = PAUSE[speed];
+        return p[0] + rnd.nextInt(p[1] - p[0] + 1);
     }
 
     private void doScroll() {
@@ -396,7 +423,8 @@ public class HunterService extends Service {
         speedBtn.setOnClickListener(v -> {
             speed = (speed + 1) % 3;
             speedBtn.setText(SPEED_TEXT[speed]);
-            toast("Snelheid: " + SPEED_NAME[speed]);
+            toast("Snelheid: " + SPEED_NAME[speed]
+                    + (scrollMode != 0 ? " (wachten na vegen: " + PAUSE_NAME[speed] + ")" : ""));
         });
         tolBtn.setOnClickListener(v -> {
             tolLevel = (tolLevel + 1) % 3;
@@ -490,6 +518,8 @@ public class HunterService extends Service {
             return;
         }
         hunting = on;
+        phase = 0;
+        tapsThisRound = 2;
         playBtn.setText(on ? "⏸" : "▶");
         bg.removeCallbacks(step);
         if (on) bg.postDelayed(step, 600);
