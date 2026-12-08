@@ -249,7 +249,7 @@ public class HunterService extends Service {
         }
         doScroll();
         phase = 0;
-        tapsThisRound = rnd.nextInt(100) < 75 ? 2 : 1; // meestal 2, soms 1
+        tapsThisRound = 2; // altijd precies 2 tikjes
         int[] p = PAUSE[speed];
         return p[0] + rnd.nextInt(p[1] - p[0] + 1);
     }
