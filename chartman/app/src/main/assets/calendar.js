@@ -114,7 +114,7 @@ function renderCal() {
   let h = '', nx = '';
   if (next) {
     const t = new Date(next.date).getTime();
-    nx = `<div class="cal-next" style="border-color:${IMP[next.impact].c}">
+    nx = `<div class="cal-next" style="border-color:${IMP[next.impact].c};cursor:pointer" data-ev="${esc(evId(next))}">
       <div class="muted">Volgende ${next.impact === 'High' ? 'groot' : 'belangrijk'} nieuws</div>
       <div class="cn-t"><span class="fold" style="background:${IMP[next.impact].c}"></span>${FLAG[next.country] || ''} ${esc(next.country)} · ${esc(next.title)}</div>
       <div class="cn-c">over <b id="cal-count" data-t="${t}">${untilTxt(t - now)}</b> · ${new Date(t).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>`;
@@ -128,7 +128,7 @@ function renderCal() {
     const past = t < now - 60000;
     const anchor = !past && firstUpcoming ? ' id="cal-now"' : ''; if (!past) firstUpcoming = false;
     const time = isAllDay(e) ? 'Hele dag' : d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-    h += `<div class="cal-row ${past ? 'past' : ''}"${anchor}>
+    h += `<div class="cal-row ${past ? 'past' : ''}"${anchor} data-ev="${esc(evId(e))}">
       <div class="cr-time">${time}</div>
       <div class="cr-cur">${FLAG[e.country] || ''}<span>${esc(e.country)}</span></div>
       <span class="fold" style="background:${IMP[e.impact] ? IMP[e.impact].c : '#787b86'}" title="${IMP[e.impact] ? IMP[e.impact].t : ''}"></span>
@@ -200,15 +200,18 @@ function ffDayUrl(dk) {
 function calTick() {
   const c = $('#cal-count'); if (c && curView === 'cal') c.textContent = untilTxt(+c.dataset.t - Date.now());
   const both = new Map(); CAL.data.ff.events.concat(CAL.data.cc.events).forEach(e => { if (!both.has(evId(e)) || CAL.notify.imp.includes(e.impact)) both.set(evId(e), e); });
-  if (!CAL.notify.on || !both.size) return;
+  if (!both.size) return;
   const now = Date.now(), win = CAL.notify.min * 60000;
   for (const e of both.values()) {
-    if (!CAL.notify.imp.includes(e.impact)) continue;
-    if (CAL.filt.cur.length && !CAL.filt.cur.includes(e.country)) continue;
-    const t = new Date(e.date).getTime(), id = evId(e);
+    const id = evId(e), mine = !!CAL.remind[id];
+    if (!mine) {
+      if (!CAL.notify.on || !CAL.notify.imp.includes(e.impact)) continue;
+      if (CAL.filt.cur.length && !CAL.filt.cur.includes(e.country)) continue;
+    }
+    const t = new Date(e.date).getTime();
     if (t - now <= win && t - now > -60000 && !CAL.done[id]) {
       CAL.done[id] = 1; store.set('cal_done', CAL.done);
-      const title = `${IMP[e.impact].t === 'Hoog' ? '🔴' : '🟠'} ${e.country}: ${e.title}`;
+      const title = `${mine ? '🔔' : IMP[e.impact] && IMP[e.impact].t === 'Hoog' ? '🔴' : '🟠'} ${e.country}: ${e.title}`;
       const text = `Over ${untilTxt(t - now)} (${new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })})${e.forecast ? ' · verw. ' + e.forecast : ''}${e.previous ? ' · vorige ' + e.previous : ''}`;
       try { Native.notify(title, text); Native.vibrate(300); } catch (er) {}
       toast(title + ' · ' + text);
@@ -234,7 +237,57 @@ function openCalSettings() {
 }
 
 /* ---------- koppelen ---------- */
+/* ---------------------------------------------------------------- een nieuwsbericht aantikken */
+CAL.remind = store.get('cal_remind', {}); // eigen herinneringen per bericht
+const EV_UITLEG = [
+  [/non-farm|nfp/i, 'Hoeveel banen er in Amerika bij kwamen (zonder boeren). Een van de grootste cijfers van de maand: de dollar en aandelen kunnen hard bewegen.'],
+  [/unemployment|claimant|jobless/i, 'Hoeveel mensen geen werk hebben of een uitkering aanvragen. Zegt iets over hoe goed het met de economie gaat.'],
+  [/\bcpi\b|consumer price|inflation/i, 'Inflatie: hoeveel duurder de boodschappen en spullen werden. Hoger dan verwacht = rente blijft vaak langer hoog.'],
+  [/\bppi\b|producer price/i, 'Hoeveel duurder het voor bedrijven werd om spullen te maken. Komt vaak later terug in de winkelprijzen (CPI).'],
+  [/\bpce\b/i, 'De inflatiemaat waar de Amerikaanse centrale bank (Fed) zelf het meest naar kijkt.'],
+  [/cash rate|rate decision|interest rate|bank rate|refinancing|federal funds|policy rate|main refinancing/i, 'Rentebesluit van de centrale bank. Hogere rente = lenen wordt duurder; de munt van dat land beweegt hier vaak flink op.'],
+  [/fomc|press conference|speaks|testifies|minutes/i, 'Een bankbaas praat of er komen notulen uit. Hun woorden kunnen markten laten schrikken of juist geruststellen.'],
+  [/\bgdp\b/i, 'Bbp: hoe hard de hele economie van een land groeide. Lager dan verwacht = economie gaat minder goed.'],
+  [/retail sales/i, 'Hoeveel mensen in winkels kochten. Mensen die veel kopen = economie draait goed.'],
+  [/\bpmi\b|ism/i, 'Enquête onder inkopers van bedrijven. Boven de 50 = het gaat beter, onder de 50 = het gaat slechter.'],
+  [/trade balance|current account/i, 'Verschil tussen wat een land verkoopt aan het buitenland en wat het koopt.'],
+  [/earnings|wage|average hourly/i, 'Hoeveel lonen stegen. Snel stijgende lonen kunnen de inflatie omhoog duwen.'],
+  [/confidence|sentiment/i, 'Hoe positief mensen of bedrijven zich voelen over de economie.'],
+  [/housing|home sales|building permits|housing starts/i, 'Cijfers over de huizenmarkt: hoeveel huizen gebouwd of verkocht worden.'],
+  [/bank holiday|holiday/i, 'Feestdag: de beurzen in dat land zijn dicht of rustiger.'],
+];
+function openEvent(id) {
+  const e = CAL.events.find(x => evId(x) === id); if (!e) return;
+  const t = new Date(e.date).getTime(), now = Date.now(), past = t < now - 60000;
+  const imp = IMP[e.impact] || { t: e.impact || '—', c: '#787b86' };
+  const uitleg = (EV_UITLEG.find(([re]) => re.test(e.title)) || [])[1];
+  const dk = new Date(t).toLocaleDateString('sv-SE');
+  const when = new Date(t).toLocaleString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', hour: isAllDay(e) ? undefined : '2-digit', minute: isAllDay(e) ? undefined : '2-digit' });
+  const site = SOURCES[CAL.src].site.replace('https://www.', '');
+  sheet(`<div class="sh-title">${FLAG[e.country] || ''} ${esc(e.country)} · ${esc(e.title)}</div>
+    <div class="ev-imp"><span class="fold" style="background:${imp.c}"></span>${esc(imp.t)}${past ? ' · <span class="muted">geweest</span>' : ` · <b>over ${untilTxt(t - now)}</b>`}</div>
+    <div class="kv" style="padding:0 16px">
+      <div><span>Wanneer</span><b>${isAllDay(e) ? 'Hele dag · ' : ''}${when}</b></div>
+      <div><span>Echt</span><b>${e.actual ? esc(e.actual) : '—'}</b></div>
+      <div><span>Verwacht</span><b>${e.forecast ? esc(e.forecast) : '—'}</b></div>
+      <div><span>Vorige keer</span><b>${e.previous ? esc(e.previous) : '—'}</b></div>
+    </div>
+    ${uitleg ? `<div class="sh-sub">Wat is dit?</div><div class="note" style="padding:0 16px 6px">${uitleg}</div>` : ''}
+    ${!past ? `<button class="opt" id="ev-rem"><span style="flex:1">🔔 Herinner mij ${CAL.notify.min} min van tevoren</span><span class="sw ${CAL.remind[id] ? 'on' : ''}"></span></button>` : ''}
+    <button class="btn" id="ev-open">Bekijk op ${site}</button>
+    <div class="note">Het echte cijfer staat niet altijd in de gratis feed; op ${site} zie je het meteen na de bekendmaking.</div>`);
+  $('#sheet-body').onclick = ev => {
+    if (ev.target.closest('#ev-rem')) {
+      if (CAL.remind[id]) delete CAL.remind[id]; else { CAL.remind[id] = 1; delete CAL.done[id]; store.set('cal_done', CAL.done); }
+      store.set('cal_remind', CAL.remind); $('#ev-rem .sw').classList.toggle('on', !!CAL.remind[id]);
+      toast(CAL.remind[id] ? 'Herinnering aan' : 'Herinnering uit'); return;
+    }
+    if (ev.target.closest('#ev-open')) { const u = ffDayUrl(dk); if (window.Native && Native.openUrl) Native.openUrl(u); else window.open(u, '_blank'); }
+  };
+}
+
 $('#v-cal').addEventListener('click', e => {
+  const evEl = e.target.closest('[data-ev]'); if (evEl) { openEvent(evEl.dataset.ev); return; }
   const im = e.target.closest('[data-imp]'), cu = e.target.closest('[data-cur]');
   if (im) { const i = im.dataset.imp; CAL.filt.imp = CAL.filt.imp.includes(i) ? CAL.filt.imp.filter(x => x !== i) : CAL.filt.imp.concat(i); }
   else if (cu) {

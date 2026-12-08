@@ -387,22 +387,51 @@ setTimeout(() => staxAutoLoad(false), 1500);
 setInterval(() => staxAutoLoad(false), 3600 * 1000);
 
 /* ================================================================ angstmeter (CNN Fear & Greed + VIX uit het STAX-bestand) */
+let fgShown = null; // laatst getoonde stand (alleen bij een nieuwe stand opnieuw animeren)
+function fgShort(m) {
+  const t = String(m.tijdstip || ''), d = /(\d{4})-(\d{2})-(\d{2})/.exec(t), nl = /(\d{1,2}:\d{2})\s*NL/.exec(t);
+  const when = [d ? (+d[3]) + ' ' + ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][+d[2] - 1] : '', nl ? nl[1] + ' NL' : (!d && t ? t : '')].filter(Boolean).join(' · ');
+  const src = String(m.bron || '').replace(/\s*\([^)]*\)/g, '').trim();
+  return [when || '—', src || '—'].join(' · ');
+}
 function renderFearGreed() {
   const box = document.getElementById('fg'); if (!box) return;
   const m = S.stax.markt;
   const has = m && typeof m === 'object' && ['fear_greed', 'label', 'week_eerder', 'vix'].some(f => m[f] != null && m[f] !== '');
-  if (!has) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  if (!has) { box.innerHTML = ''; box.classList.add('hidden'); fgShown = null; return; }
   box.classList.remove('hidden');
   const n = x => (x == null || x === '' || isNaN(+x) ? null : +x);
   const fg = n(m.fear_greed), we = n(m.week_eerder), vix = n(m.vix);
   const v = fg == null ? null : Math.max(0, Math.min(100, fg));
   const lbl = { 'extreme fear': 'Extreme angst', fear: 'Angst', neutral: 'Neutraal', greed: 'Hebzucht', 'extreme greed': 'Extreme hebzucht' }[String(m.label || '').toLowerCase()] || (m.label ? esc(m.label) : '—');
   const col = v == null ? '#b2b5be' : v < 25 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 75 ? '#4caf50' : '#089981';
-  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b style="color:${col}">${v == null ? '—' : fmt(v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+  const sig = JSON.stringify(m), anim = sig !== fgShown; fgShown = sig;
+  const start = anim ? 0 : v;
+  const hot = v != null && (v < 25 || v > 75); // extreem = grotere vlam
+  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b id="fg-num" style="color:${col}">${v == null ? '—' : fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
       <span class="muted">week eerder <b>${we == null ? '—' : fmt(we, 0)}</b></span><span class="muted">VIX <b>${vix == null ? '—' : fmt(vix, 2)}</b></span></div>
-    <div class="fg-bar">${v != null ? `<i style="left:${v}%"></i>` : ''}${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}</div>
-    <div class="fg-src">${esc(m.tijdstip || '—')} · ${esc(m.bron || '—')}</div>`;
+    <div class="fg-bar">${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}${v != null ? `<span class="fg-fire ${hot ? 'hot' : ''}" id="fg-fire" style="left:${start}%"><em>🔥</em></span>` : ''}</div>
+    <div class="fg-src">${esc(fgShort(m))} <span class="fg-more">ⓘ</span></div>`;
+  if (anim && v != null) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById('fg-fire'); if (f) f.style.left = v + '%'; }));
+    const t0 = performance.now(), num = document.getElementById('fg-num');
+    const step = t => { const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); if (num && num.isConnected) num.textContent = fmt(Math.round(v * e), 0); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#fg') || wlEdit) return;
+  const m = S.stax.markt; if (!m) return;
+  sheet(`<div class="sh-title">Angstmeter</div>
+    <div class="note" style="padding:0 16px 10px">De CNN Fear &amp; Greed-index (0 = extreme angst, 100 = extreme hebzucht) en de VIX, uit je STAX-bestand. Alleen informatie, geen advies.</div>
+    <div class="kv" style="padding:0 16px">
+      <div><span>Stand</span><b>${m.fear_greed != null ? esc(m.fear_greed) : '—'} ${m.label ? '(' + esc(m.label) + ')' : ''}</b></div>
+      <div><span>Week eerder</span><b>${m.week_eerder != null ? esc(m.week_eerder) : '—'}</b></div>
+      <div><span>VIX</span><b>${m.vix != null ? esc(m.vix) : '—'}</b></div>
+    </div>
+    <div class="sh-sub">Tijdstip</div><div class="note" style="padding:0 16px;word-break:break-word">${esc(m.tijdstip || '—')}</div>
+    <div class="sh-sub">Bron</div><div class="note" style="padding:0 16px 16px;word-break:break-word">${esc(m.bron || '—')}</div>`);
+});
 const _renderWatch0 = renderWatch;
 renderWatch = function () { _renderWatch0(); renderFearGreed(); };
 

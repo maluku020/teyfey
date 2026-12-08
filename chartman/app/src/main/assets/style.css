@@ -389,14 +389,27 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 #d-axis em.edate { position: absolute; white-space: nowrap; transform: translateX(-50%); font-style: normal; font-size: 10px; color: #f7d038; }
 
 /* angstmeter */
-#fg { padding: 10px 16px 8px; border-bottom: 1px solid #1f1f1f; font-size: 13px; }
+#fg { cursor: pointer; padding: 10px 16px 8px; border-bottom: 1px solid #1f1f1f; font-size: 13px; }
 #fg.hidden { display: none; }
 #fg .fg-top { display: flex; align-items: baseline; gap: 8px; }
 #fg .fg-t { font-weight: 600; }
 #fg .fg-top > b { font-size: 18px; }
 #fg .fg-l { font-weight: 600; }
 #fg .muted b { color: var(--text, #fff); font-weight: 600; }
-#fg .fg-bar { position: relative; height: 6px; border-radius: 3px; margin: 8px 0 5px; background: linear-gradient(90deg, #f23645 0%, #ff7b52 30%, #b2b5be 50%, #4caf50 70%, #089981 100%); }
+#fg .fg-bar { position: relative; height: 6px; border-radius: 3px; margin: 22px 0 5px; background: linear-gradient(90deg, #f23645 0%, #ff7b52 30%, #b2b5be 50%, #4caf50 70%, #089981 100%); }
+#fg .fg-bar::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%); background-size: 30% 100%; background-repeat: no-repeat; animation: fgShine 3.2s linear infinite; }
+@keyframes fgShine { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 #fg .fg-bar i, #fg .fg-bar s { position: absolute; top: -4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px #000; }
 #fg .fg-bar s { background: #777; height: 10px; top: -2px; }
 #fg .fg-src { font-size: 11px; color: var(--muted); }
+
+#fg .fg-fire { position: absolute; bottom: -4px; width: 0; transition: left 1.4s cubic-bezier(.2,.8,.2,1); z-index: 2; }
+#fg .fg-fire em { position: absolute; left: -11px; bottom: 0; font-style: normal; font-size: 22px; line-height: 1; transform-origin: 50% 100%; animation: fgFlame .7s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px rgba(255,120,0,.9)); }
+#fg .fg-fire.hot em { font-size: 28px; left: -14px; animation-duration: .45s; filter: drop-shadow(0 0 10px rgba(255,80,0,1)); }
+#fg .fg-fire::before { content: ''; position: absolute; left: -9px; bottom: 2px; width: 18px; height: 10px; border-radius: 50%; background: radial-gradient(rgba(255,140,0,.8), transparent 70%); animation: fgGlow 1s ease-in-out infinite alternate; }
+@keyframes fgFlame { 0% { transform: scale(1, 1) rotate(-4deg); } 50% { transform: scale(1.08, .94) rotate(3deg); } 100% { transform: scale(.94, 1.1) rotate(-2deg); } }
+@keyframes fgGlow { from { opacity: .5; transform: scale(.9); } to { opacity: 1; transform: scale(1.25); } }
+#fg .fg-more { opacity: .6; }
+.cal-row { cursor: pointer; }
+.cal-row:active { background: #151515; }
+.ev-imp { display: flex; align-items: center; gap: 8px; padding: 0 16px 12px; font-size: 14px; }
