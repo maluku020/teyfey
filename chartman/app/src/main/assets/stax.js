@@ -1,8 +1,13 @@
-/* CHARTMAN × STAX: Malukus eigen analyse (score, intrinsieke waarde, betrouwbaarheid) in de app.
- * Zones = percentage van de intrinsieke waarde (IW): Z1 90%, Z2 80%, Z3 70%, Z4 60%.
- * ⚠ "Eerst controleren" = koers meer dan een derde onder de IW (< 2/3 × IW).
- * "Dichtbij" = minder dan 5% boven Z1.
- * Bijwerken: in de bewerkmodus van de watchlist → "STAX-lijst plakken".
+/* CHARTMAN × STAX: Malukus eigen analyse in de app, plus eigen aankopen en kwartaalcijfers-vlag.
+ *
+ * STAX-gegevens per aandeel (S.stax.items['Y:TICKER']):
+ *   rank, naam, map ('STOX'|'XTRA'), score, moat, iw, z [Z1..Z4] (uit het bestand, of berekend),
+ *   warnUnder (⚠-grens), rel (betrouwbaarheid), oordeel, oordeelDatum, waarschuwingen[], cijfers, star, extra
+ * Zones zonder bestand: Z1 90%, Z2 80%, Z3 70%, Z4 60% van de IW; ⚠-grens 2/3 × IW.
+ * HET OORDEEL REKENT DE APP NOOIT ZELF UIT: het komt uit het STAX-bestand (of is "—").
+ *
+ * Plakken (watchlist ✎ → "STAX-lijst plakken"): het oude tekstformaat ("1 Nvidia (NVDA) 8,0 $268,13 …")
+ * of het JSON-formaat { "stax_chartman": 1, "datum", "lijst", "aandelen": [...] }.
  */
 'use strict';
 
@@ -22,113 +27,249 @@ const STAX_DEFAULT = {
 };
 function staxFromRows(rows, updated) {
   const items = {};
-  rows.forEach(([t, score, iw, rel, star], i) => { items['Y:' + t] = { rank: i + 1, score, iw, rel, star: !!star }; });
+  rows.forEach(([t, score, iw, rel, star], i) => { items['Y:' + t] = { rank: i + 1, map: 'STOX', score, iw, rel, star: !!star }; });
   return { updated, items };
 }
 S.stax = store.get('stax', null) || staxFromRows(STAX_DEFAULT.rows, STAX_DEFAULT.updated);
 // extra aandelen buiten de top 30 (zelf ingevuld; blijven bewaard bij een nieuwe lijst)
 if (!S.stax.items['Y:FRSH'] && !store.get('stax_frsh', 0)) {
-  S.stax.items['Y:FRSH'] = { rank: 0, score: 2.7, iw: 9.96, rel: '—', star: false, extra: true, note: 'waardering 7 nov' };
+  S.stax.items['Y:FRSH'] = { rank: 0, map: 'XTRA', score: 2.7, iw: 9.96, rel: '—', star: false, extra: true };
   store.set('stax_frsh', 1);
 }
 store.set('stax', S.stax);
 S.staxZone = store.get('stax_zone', {}); // laatst gemelde zone per aandeel
+S.buys = store.get('buys', {});          // eigen aankopen: { key: {price, qty, date} }
+S.earn = store.get('earn', {});          // volgende kwartaalcijfers uit Yahoo: { key: ms }
 
-/* ---------------- rekenen ---------------- */
+/* ================================================================ rekenen */
+const dash = v => (v == null || v === '' ? '—' : v);
+const ymdToMs = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 12) : null; };
+const shortDate = ms => { const d = new Date(ms); return d.getDate() + '-' + (d.getMonth() + 1); };
 function staxInfo(key, price) {
   const it = S.stax.items[key]; if (!it) return null;
-  const z = ZONE_PCT.map(p => +(it.iw * p).toFixed(2));
-  const out = { ...it, z, zone: 0, near: false, warn: false, dist: null };
+  const z = Array.isArray(it.z) && it.z.length === 4 && it.z.every(v => v > 0) ? it.z.slice() : ZONE_PCT.map(p => +(it.iw * p).toFixed(2));
+  const warnUnder = it.warnUnder != null ? it.warnUnder : +(it.iw * 2 / 3).toFixed(2);
+  const out = { ...it, z, warnUnder, zone: 0, near: false, warn: false, dist: null };
   if (price == null || !(price > 0)) return out;
   for (let i = 3; i >= 0; i--) if (price <= z[i]) { out.zone = i + 1; break; }
   out.dist = (price / z[0] - 1) * 100;
   out.near = out.zone === 0 && out.dist < 5;
-  out.warn = price < it.iw * 2 / 3;
+  out.warn = price < warnUnder;
   return out;
 }
 const priceOf = k => (Q[k] && Q[k].price) || null;
+
+/* volgende kwartaalcijfers: eerst uit het STAX-bestand, anders uit Yahoo */
+function earnMs(k) {
+  const it = S.stax.items[k];
+  const f = it && ymdToMs(it.cijfers);
+  if (f) return f;
+  const y = S.earn[k];
+  return y && y > Date.now() - 86400000 ? y : null;
+}
+function setEarn(k, sec) {
+  if (!sec) return;
+  const ms = sec * 1000;
+  if (S.earn[k] !== ms) { S.earn[k] = ms; store.set('earn', S.earn); }
+}
+const daysUntil = ms => Math.ceil((ms - Date.now()) / 86400000);
+
+/* ================================================================ labels */
+const OORDEEL_CLS = { 'KOPEN': 'buy', 'WACHTEN': 'wait', 'EERST CONTROLEREN': 'check', 'CONTROLEREN': 'check' };
 function zoneBadge(info) {
   if (!info) return '';
-  if (info.warn) return `<span class="zb warn" title="Meer dan een derde onder de IW: eerst controleren">Z${info.zone} ⚠</span>`;
-  if (info.zone) return `<span class="zb z${info.zone}">Z${info.zone}</span>`;
+  if (info.zone) return `<span class="zb z${info.zone}">Z${info.zone}${info.warn ? ' ⚠' : ''}</span>`;
+  if (info.warn) return `<span class="zb warn">⚠</span>`;
   if (info.near) return `<span class="zb near">dichtbij</span>`;
   return '';
 }
-function staxLine(k) {
-  const info = staxInfo(k, priceOf(k)); if (!info) return '';
-  const d = info.dist == null ? '' : info.zone ? '' : ` · ${info.dist >= 0 ? '+' : ''}${fmt(info.dist, 0)}% tot Z1`;
-  return `<span class="sx-score">STAX ${fmt(info.score, 1)}</span> · Z1 $${fmt(info.z[0])}${d}`;
+function oordeelBadge(it, long) {
+  if (!it || !it.oordeel) return '';
+  const o = String(it.oordeel).toUpperCase(), cls = OORDEEL_CLS[o] || 'wait';
+  const txt = !long && o === 'EERST CONTROLEREN' ? 'CONTROLEREN' : o;
+  return `<span class="ob ${cls}">${esc(txt)}</span>`;
 }
-/* in de watchlist-rij: badge naast de ticker en een regeltje onder de naam */
+function relSmall(it) { return it && it.rel === 'Laag' ? '<span class="rel-low">Laag</span>' : ''; }
+function earnBadge(k) {
+  const ms = earnMs(k); if (!ms) return '';
+  const d = daysUntil(ms);
+  return d >= 0 && d <= 7 ? `<span class="eb" title="Kwartaalcijfers ${shortDate(ms)}">E</span>` : '';
+}
+function buyResult(k) {
+  const b = S.buys[k], p = priceOf(k);
+  if (!b || !(b.price > 0) || !p) return null;
+  return (p / b.price - 1) * 100;
+}
+
+/* ================================================================ watchlist */
 function staxRowExtras(k) {
-  if (!S.stax.items[k]) return { badge: '', line: '' };
-  const info = staxInfo(k, priceOf(k));
-  return { badge: `<span id="zb-${cssId(k)}">${zoneBadge(info)}</span>`, line: `<div class="sx" id="sx-${cssId(k)}">${staxLine(k)}</div>` };
+  const id = cssId(k);
+  return { badge: `<span id="zb-${id}">${rowBadges(k)}</span>`, line: `<div class="sx" id="sx-${id}">${rowLine(k)}</div>` };
+}
+function rowBadges(k) {
+  const it = S.stax.items[k];
+  const info = it ? staxInfo(k, priceOf(k)) : null;
+  return zoneBadge(info) + oordeelBadge(it) + relSmall(it) + earnBadge(k);
+}
+function rowLine(k) {
+  const parts = [];
+  const it = S.stax.items[k];
+  if (it) {
+    const info = staxInfo(k, priceOf(k));
+    let s = `<span class="sx-score">STAX ${info.score != null ? fmt(info.score, 1) : '—'}</span> · Z1 $${fmt(info.z[0])}`;
+    if (!info.zone && info.dist != null) s += ` · ${info.dist >= 0 ? '+' : ''}${fmt(info.dist, 0)}% tot Z1`;
+    if (it.oordeelDatum && ymdToMs(it.oordeelDatum)) s += ` · oordeel ${shortDate(ymdToMs(it.oordeelDatum))}`;
+    parts.push(s);
+  }
+  const r = buyResult(k);
+  if (r != null) parts.push(`<span class="${r >= 0 ? 'up' : 'down'}">Aankoop ${r >= 0 ? '+' : ''}${fmt(r, 1)}%</span>`);
+  return parts.join(' · ');
 }
 function staxUpdateRow(k) {
   const b = document.getElementById('zb-' + cssId(k)), l = document.getElementById('sx-' + cssId(k));
-  if (!b && !l) return;
-  const info = staxInfo(k, priceOf(k));
-  if (b) b.innerHTML = zoneBadge(info);
-  if (l) l.innerHTML = staxLine(k);
+  if (b) b.innerHTML = rowBadges(k);
+  if (l) l.innerHTML = rowLine(k);
 }
 
-/* ---------------- symboolpagina: STAX-kaart ---------------- */
+/* ================================================================ symboolpagina */
 function staxCard(k) {
+  return buyCard(k) + staxBlock(k);
+}
+function staxBlock(k) {
   if (src(k) !== 'Y' || k.startsWith('Y:^')) return '';
   const p = priceOf(k), info = staxInfo(k, p);
   if (!info) return `<div class="card stax-card"><div class="card-t">STAX</div>
-    <div class="note" style="padding:0 0 10px">Dit aandeel staat niet in je STAX top 30. Vul zelf de cijfers in, dan rekent de app de koopzones Z1–Z4 uit.</div>
+    <div class="note" style="padding:0 0 10px">Dit aandeel staat niet in je STAX-lijst. Vul zelf de cijfers in, dan rekent de app de koopzones Z1–Z4 uit.</div>
     <button class="btn" data-stax-edit="${esc(k)}" style="width:100%;margin:0">STAX-cijfers invullen</button></div>`;
   const relCls = info.rel === 'Hoog' ? 'up' : info.rel === 'Laag' ? 'down' : '';
-  const rowsHtml = info.z.map((v, i) => {
+  const zrows = info.z.map((v, i) => {
     const here = info.zone === i + 1, d = p ? (p / v - 1) * 100 : null;
-    return `<div class="zr ${here ? 'here' : ''}"><span class="zb z${i + 1}">Z${i + 1}</span><span class="muted">${Math.round(ZONE_PCT[i] * 100)}% IW</span><b>$${fmt(v)}</b><span class="zd">${d == null ? '' : (d >= 0 ? '+' : '') + fmt(d, 1) + '%'}</span></div>`;
+    return `<div class="zr ${here ? 'here' : ''}"><span class="zb z${i + 1}">Z${i + 1}</span><span class="muted">zone ${i + 1}</span><b>$${fmt(v)}</b><span class="zd">${d == null ? '' : (d >= 0 ? '+' : '') + fmt(d, 1) + '%'}</span></div>`;
   }).join('');
+  const wd = p ? (p / info.warnUnder - 1) * 100 : null;
   let state = 'Boven zone 1';
-  if (info.zone) state = `In zone ${info.zone}`;
-  else if (info.near) state = 'Dichtbij zone 1';
+  if (info.zone) state = `In zone ${info.zone}`; else if (info.near) state = 'Dichtbij zone 1';
+  const od = info.oordeelDatum && ymdToMs(info.oordeelDatum) ? new Date(ymdToMs(info.oordeelDatum)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
+  const em = earnMs(k);
+  const warns = Array.isArray(info.waarschuwingen) && info.waarschuwingen.length
+    ? `<div class="sh-sub" style="padding:12px 0 4px">Waarschuwingen</div><ul class="sx-list">${info.waarschuwingen.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
   return `<div class="card stax-card">
-    <div class="card-t">STAX ${info.star ? '<span class="muted" style="font-size:14px">★ nieuw</span>' : ''}<span class="grow"></span><span class="stax-state ${info.zone ? 'up' : info.near ? 'near' : 'muted'}">${state}</span></div>
+    <div class="card-t">STAX ${info.moat ? '<span title="Moat (duurzaam voordeel)">🏰</span>' : ''}${info.star ? '<span class="muted" style="font-size:14px">★ nieuw</span>' : ''}<span class="grow"></span><span class="stax-state ${info.zone ? 'up' : info.near ? 'near' : 'muted'}">${state}</span></div>
+    <div class="sx-oordeel">${info.oordeel ? oordeelBadge(info, true) : '<span class="ob none">oordeel —</span>'}${od ? `<span class="muted">oordeel van ${od}</span>` : ''}</div>
     <div class="kv">
-      <div><span>Positie in top 30</span><b>${info.extra ? 'Extra' : '#' + info.rank}</b></div>
-      <div><span>Score</span><b>${fmt(info.score, 1)}</b></div>
+      <div><span>Positie</span><b>${info.map === 'XTRA' || (info.extra && !info.rank) ? 'XTRA' : info.rank ? '#' + info.rank : '—'}</b></div>
+      <div><span>STAX-score</span><b>${info.score != null ? fmt(info.score, 1) : '—'}${info.moat ? ' 🏰' : ''}</b></div>
       <div><span>Intrinsieke waarde</span><b>$${fmt(info.iw)}</b></div>
-      <div><span>Betrouwbaarheid</span><b class="${relCls}">${esc(info.rel)}</b></div>
+      <div><span>Betrouwbaarheid</span><b class="${relCls}">${esc(dash(info.rel))}</b></div>
+      <div><span>⚠-grens (eerst controleren onder)</span><b>$${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
+      <div><span>Kwartaalcijfers</span><b>${em ? new Date(em).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) + (daysUntil(em) >= 0 ? ` <span class="muted" style="font-weight:400">(over ${daysUntil(em)} d)</span>` : '') : '—'}</b></div>
     </div>
-    <div class="zones">${rowsHtml}</div>
-    ${info.warn ? '<div class="sx-warn">⚠ Koers ligt meer dan een derde onder de intrinsieke waarde. Volgens STAX: eerst controleren.</div>' : ''}
-    <div class="note" style="padding:8px 0 0">Bron: ${info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(S.stax.updated)}. Percentages = afstand van de koers nu tot elke zone.</div>
+    <div class="zones">${zrows}</div>
+    ${info.warn ? '<div class="sx-warn">⚠ Koers ligt onder de ⚠-grens. Volgens STAX: eerst controleren.</div>' : ''}
+    ${warns}
+    <div class="note" style="padding:8px 0 0">Bron: ${info.fromFile ? 'STAX-bestand van ' + esc(S.stax.updated) : info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(S.stax.updated)}. Percentages = afstand van de koers nu.</div>
     <button class="btn ghost" data-stax-edit="${esc(k)}" style="width:100%;margin:10px 0 0">Cijfers aanpassen</button>
   </div>`;
 }
-/* zone-lijntjes in de grafiek van de symboolpagina */
+/* eigen aankoop */
+function buyCard(k) {
+  const b = S.buys[k];
+  if (!b) return `<div class="card buy-card"><button class="btn ghost" data-buy-edit="${esc(k)}" style="width:100%;margin:0">＋ Mijn aankoop</button></div>`;
+  const p = priceOf(k), r = buyResult(k), cur = src(k) === 'B' ? 'USDT' : 'USD';
+  const value = p && b.qty ? p * b.qty : null, cost = b.price * (b.qty || 0);
+  return `<div class="card buy-card"><div class="card-t">Mijn aankoop</div>
+    <div class="kv">
+      <div><span>Aankoopprijs</span><b>${fmt(b.price)} <small>${cur}</small></b></div>
+      <div><span>Aantal</span><b>${b.qty ? fmt(b.qty, b.qty % 1 ? 4 : 0) : '—'}</b></div>
+      <div><span>Datum</span><b>${b.date && ymdToMs(b.date) ? new Date(ymdToMs(b.date)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b></div>
+      <div><span>Resultaat</span><b class="${r == null ? '' : r >= 0 ? 'up' : 'down'}">${r == null ? '—' : (r >= 0 ? '+' : '') + fmt(r, 2) + '%'}${value != null && cost ? ` · ${value - cost >= 0 ? '+' : ''}${fmt(value - cost, 2)} <small>${cur}</small>` : ''}</b></div>
+      ${value != null ? `<div><span>Waarde nu</span><b>${fmt(value, 2)} <small>${cur}</small></b></div>` : ''}
+    </div>
+    <button class="btn ghost" data-buy-edit="${esc(k)}" style="width:100%;margin:10px 0 0">Aanpassen</button>
+  </div>`;
+}
+function openBuyEdit(k) {
+  const b = S.buys[k] || {};
+  const today = new Date().toLocaleDateString('sv-SE');
+  sheet(`<div class="sh-title">Mijn aankoop · ${esc(displaySym(k))}</div>
+    <div class="pad"><label class="lbl">Aankoopprijs</label><input id="bu-price" type="number" inputmode="decimal" step="any" value="${b.price != null ? b.price : ''}" placeholder="bijv. 95,15"></div>
+    <div class="pad" style="margin-top:10px"><label class="lbl">Aantal (stuks)</label><input id="bu-qty" type="number" inputmode="decimal" step="any" value="${b.qty != null ? b.qty : ''}" placeholder="bijv. 2"></div>
+    <div class="pad" style="margin-top:10px"><label class="lbl">Datum</label><input id="bu-date" type="date" value="${b.date || today}"></div>
+    <div class="note">Alleen voor jezelf: bewaard op dit toestel, geen advies.</div>
+    <button class="btn" id="bu-save">Opslaan</button>
+    ${S.buys[k] ? '<button class="btn ghost" id="bu-del">Aankoop weghalen</button>' : ''}`);
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  $('#sheet-body').onclick = e => {
+    if (e.target.closest('#bu-del')) { delete S.buys[k]; store.set('buys', S.buys); closeSheet(); afterStaxChange(k); return; }
+    if (!e.target.closest('#bu-save')) return;
+    const price = num($('#bu-price').value), qty = num($('#bu-qty').value);
+    if (!(price > 0)) { toast('Vul de aankoopprijs in'); return; }
+    S.buys[k] = { price, qty: qty > 0 ? qty : null, date: $('#bu-date').value || null };
+    store.set('buys', S.buys); closeSheet(); afterStaxChange(k); toast('Aankoop opgeslagen');
+  };
+}
+
+/* lijnen in de grafiek van de symboolpagina: zones (groen gestippeld) en aankoop (blauw gestreept) */
 function drawDZones() {
   if (typeof DET === 'undefined' || !DET.series || !DET.key) return;
   (DET.zoneLines || []).forEach(l => { try { DET.series.removePriceLine(l); } catch (e) {} });
   const info = staxInfo(DET.key, priceOf(DET.key));
   DET.zoneLines = info ? info.z.map((v, i) => DET.series.createPriceLine({ price: v, color: ['#26a69a', '#1e8c7e', '#16705f', '#0e5444'][i], lineWidth: 1, lineStyle: LW.LineStyle.SparseDotted, axisLabelVisible: false })) : [];
+  const b = S.buys[DET.key];
+  if (b && b.price > 0) DET.zoneLines.push(DET.series.createPriceLine({ price: b.price, color: '#2962ff', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false }));
+}
+/* tags rechts in de grafiek + "E" voor kwartaalcijfers onderaan (via drawDAxis in detail.js) */
+function detailOverlayTags(h, w) {
+  const out = [];
+  if (typeof DET === 'undefined' || !DET.series || !DET.key) return out;
+  const info = staxInfo(DET.key, null);
+  if (info) info.z.forEach((v, i) => {
+    const y = DET.series.priceToCoordinate(v);
+    if (y != null && y > 10 && y < h - 36) out.push(`<em class="ztag" style="top:${y.toFixed(0)}px">Z${i + 1}</em>`);
+  });
+  const b = S.buys[DET.key];
+  if (b && b.price > 0) {
+    const y = DET.series.priceToCoordinate(b.price);
+    if (y != null && y > 10 && y < h - 36) out.push(`<em class="ztag buytag" style="top:${y.toFixed(0)}px">Aankoop</em>`);
+  }
+  const ms = earnMs(DET.key), pts = DET.pts;
+  if (ms && pts && pts.length > 1) {
+    const intraday = ['1D', '5D', '1M'].includes(DET.range);
+    const target = ms / 1000 + (intraday ? TZ : 0);
+    const n = pts.length, first = pts[0].time, last = pts[n - 1].time;
+    let logical;
+    if (target <= last) { logical = pts.findIndex(p => p.time >= target); if (logical < 0) logical = n - 1; }
+    else logical = (n - 1) + (target - last) / ((last - first) / (n - 1));
+    const ts = DET.chart.timeScale(), xa = ts.logicalToCoordinate(n - 1), xb = ts.logicalToCoordinate(n - 2);
+    let x = logical <= n - 1 ? ts.logicalToCoordinate(Math.round(logical)) : (xa != null && xb != null ? xa + (logical - (n - 1)) * (xa - xb) : null);
+    if (target >= first && x != null) {
+      const off = x > w - 14;
+      x = Math.min(Math.max(x, 16), w - 22);
+      out.push(`<em class="etag" style="left:${x.toFixed(0)}px;top:${h - 52}px" title="Kwartaalcijfers">E${off ? '›' : ''}</em><em class="edate" style="left:${x.toFixed(0)}px;top:${h - 30}px">${shortDate(ms)}</em>`);
+    }
+  }
+  return out;
 }
 
-/* ---------------- meldingen: een zone dieper ---------------- */
+/* ================================================================ meldingen: een zone dieper */
 onQuote((k, q) => {
-  if (!S.stax.items[k]) return;
   staxUpdateRow(k);
+  if (!S.stax.items[k]) return;
   const info = staxInfo(k, q.price); if (!info) return;
   const prev = S.staxZone[k] || 0;
   if (info.zone !== prev) {
     S.staxZone[k] = info.zone; store.set('stax_zone', S.staxZone);
     if (info.zone > prev && info.zone > 0) {
       const name = displaySym(k), title = `🟢 ${name} in zone ${info.zone}${info.warn ? ' ⚠' : ''}`;
-      const text = `Koers $${fmt(q.price)} · Z${info.zone} = $${fmt(info.z[info.zone - 1])} · STAX ${fmt(info.score, 1)}${info.warn ? ' · eerst controleren' : ''}`;
+      const text = `Koers $${fmt(q.price)} · Z${info.zone} = $${fmt(info.z[info.zone - 1])} · STAX ${info.score != null ? fmt(info.score, 1) : '—'}${info.oordeel ? ' · oordeel ' + info.oordeel : ''}${info.warn ? ' · onder ⚠-grens' : ''}`;
       try { Native.notify(title, text); Native.vibrate(300); } catch (e) {}
       toast(title + ' · ' + text);
     }
   }
 });
 
-/* ---------------- STAX-lijst plakken (nieuwe top 30) ---------------- */
-function parseStax(text) {
+/* ================================================================ STAX-lijst plakken */
+function parseStax(text) { // oud tekstformaat
   const rows = [];
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/\(([A-Z][A-Z0-9.\-]{0,9})\)/); if (!m) continue;
@@ -143,39 +284,86 @@ function parseStax(text) {
   }
   return rows;
 }
+/* nieuw JSON-formaat; ontbrekende velden blijven leeg ("—"), niets verzinnen */
+function parseStaxJson(text) {
+  let j;
+  try { j = JSON.parse(text.trim().replace(/^```(?:json)?/, '').replace(/```$/, '').trim()); } catch (e) { return { error: 'Dit is geen geldige JSON. Kopieer het hele bestand, van { tot }.' }; }
+  if (!j || !Array.isArray(j.aandelen)) return { error: 'Ik mis de lijst "aandelen".' };
+  const num = v => (typeof v === 'number' ? v : v == null || v === '' ? null : parseFloat(String(v).replace(',', '.')));
+  const items = {}, order = { STOX: [], XTRA: [] };
+  let stoxRank = 0;
+  for (const a of j.aandelen) {
+    if (!a || !a.ticker) continue;
+    const t = String(a.ticker).trim().toUpperCase(), key = 'Y:' + t;
+    const map = String(a.map || 'STOX').toUpperCase() === 'XTRA' ? 'XTRA' : 'STOX';
+    const iw = num(a.iw);
+    if (!(iw > 0)) continue;
+    const zs = [a.z1, a.z2, a.z3, a.z4].map(num);
+    items[key] = {
+      rank: map === 'STOX' ? ++stoxRank : 0, map, naam: a.naam || null,
+      score: num(a.score), moat: a.moat === true, iw,
+      z: zs.every(v => v > 0) ? zs : null,
+      warnUnder: num(a.waarschuwing_onder),
+      rel: a.betrouwbaarheid || null,
+      oordeel: a.oordeel ? String(a.oordeel).toUpperCase() : null,
+      oordeelDatum: a.oordeel_datum || null,
+      waarschuwingen: Array.isArray(a.waarschuwingen) ? a.waarschuwingen.map(String) : [],
+      cijfers: a.cijfers || null,
+      star: false, extra: map === 'XTRA', fromFile: true,
+    };
+    order[map].push(key);
+  }
+  if (!Object.keys(items).length) return { error: 'Ik vond geen aandelen met een intrinsieke waarde.' };
+  return { items, order, datum: j.datum || new Date().toISOString().slice(0, 10) };
+}
 function openStaxImport() {
   sheet(`<div class="sh-title">STAX-lijst plakken</div>
-    <div class="note" style="padding:0 16px 8px">Plak je nieuwe top 30 (zoals: <i>1 Nvidia (NVDA) 8,0 $268,13 $241,32 Hoog</i>). De app pakt per regel de ticker, score, intrinsieke waarde en betrouwbaarheid. Zones worden 90/80/70/60% van de IW.</div>
-    <div class="pad"><textarea id="sx-in" rows="10" placeholder="Plak hier je lijst…"></textarea></div>
-    <button class="opt" id="sx-order"><span style="flex:1">STOX-lijst ook in deze volgorde zetten</span><span class="sw on"></span></button>
+    <div class="note" style="padding:0 16px 8px">Plak het STAX-bestand (JSON, begint met <b>{</b>) of je top 30 als tekst (zoals: <i>1 Nvidia (NVDA) 8,0 $268,13 $241,32 Hoog</i>).</div>
+    <div class="pad"><textarea id="sx-in" rows="10" placeholder="Plak hier…"></textarea></div>
+    <button class="opt" id="sx-order"><span style="flex:1">Mapjes STOX (en XTRA) ook in deze volgorde zetten</span><span class="sw on"></span></button>
     <button class="btn" id="sx-go">Bijwerken</button>
     <div class="note" id="sx-msg"></div>`, true);
   let order = true;
   $('#sx-order').onclick = () => { order = !order; $('#sx-order .sw').classList.toggle('on', order); };
   $('#sx-go').onclick = () => {
-    const rows = parseStax($('#sx-in').value);
-    if (rows.length < 3) { $('#sx-msg').textContent = 'Ik vond maar ' + rows.length + ' aandelen. Staan de tickers tussen haakjes, zoals (NVDA)?'; return; }
-    const extras = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !rows.some(r => 'Y:' + r[0] === key)));
-    S.stax = staxFromRows(rows, new Date().toISOString().slice(0, 10)); Object.assign(S.stax.items, extras); store.set('stax', S.stax);
+    const txt = $('#sx-in').value;
+    let items, maps, datum, n;
+    if (/^\s*(```)?\s*(json)?\s*\{/.test(txt)) {
+      const r = parseStaxJson(txt);
+      if (r.error) { $('#sx-msg').textContent = r.error; return; }
+      items = r.items; maps = r.order; datum = r.datum; n = Object.keys(items).length;
+    } else {
+      const rows = parseStax(txt);
+      if (rows.length < 3) { $('#sx-msg').textContent = 'Ik vond maar ' + rows.length + ' aandelen. Staan de tickers tussen haakjes, zoals (NVDA)?'; return; }
+      items = staxFromRows(rows, '').items; maps = { STOX: rows.map(r => 'Y:' + r[0]), XTRA: null }; datum = new Date().toISOString().slice(0, 10); n = rows.length;
+    }
+    // zelf ingevulde extra's die niet in de nieuwe lijst staan blijven bewaard
+    const keep = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !v.fromFile && !items[key]));
+    S.stax = { updated: datum, items: Object.assign({}, items, keep) }; store.set('stax', S.stax);
     S.staxZone = {}; store.set('stax_zone', S.staxZone);
     if (order) {
-      const keys = rows.map(r => 'Y:' + r[0]); const out = []; let inStox = false;
-      for (const k of S.watch) {
-        if (isSec(k)) { inStox = k === '#STOX'; out.push(k); if (inStox) out.push(...keys); continue; }
-        if (inStox || keys.includes(k)) continue;
-        out.push(k);
+      for (const [sec, keys] of Object.entries(maps)) {
+        if (!keys) continue;
+        const extraKeep = sec === 'XTRA' ? Object.keys(keep).filter(k => S.watch.includes(k)) : [];
+        const all = keys.concat(extraKeep.filter(k => !keys.includes(k)));
+        if (!all.length && !S.watch.includes('#' + sec)) continue;
+        const out = []; let inSec = false;
+        for (const k of S.watch) {
+          if (isSec(k)) { inSec = k === '#' + sec; out.push(k); if (inSec) out.push(...all); continue; }
+          if (inSec || all.includes(k)) continue;
+          out.push(k);
+        }
+        if (!out.includes('#' + sec)) out.push('#' + sec, ...all);
+        S.watch = out;
       }
-      if (!out.includes('#STOX')) out.push('#STOX', ...keys);
-      S.watch = out; save(); syncTickerWS(); pollYahoo();
+      save(); syncTickerWS(); pollYahoo();
     }
     closeSheet(); renderWatch();
-    toast(`STAX bijgewerkt: ${rows.length} aandelen${order ? ', STOX in nieuwe volgorde' : ''}`);
+    toast(`STAX bijgewerkt: ${n} aandelen${order ? ', mapjes in nieuwe volgorde' : ''}`);
   };
 }
 
-renderWatch();
-
-/* ---------------- cijfers zelf invullen (extra aandelen) ---------------- */
+/* ================================================================ cijfers zelf invullen */
 function openStaxEdit(k) {
   const it = S.stax.items[k] || {};
   sheet(`<div class="sh-title">STAX-cijfers · ${esc(displaySym(k))}</div>
@@ -186,7 +374,7 @@ function openStaxEdit(k) {
     <div class="note" id="se-prev"></div>
     <button class="btn" id="se-save">Opslaan</button>
     ${S.stax.items[k] ? '<button class="btn ghost" id="se-del">STAX-cijfers weghalen</button>' : ''}`);
-  let rel = it.rel || 'Middel';
+  let rel = it.rel && it.rel !== '—' ? it.rel : 'Middel';
   const num = v => parseFloat(String(v).replace(',', '.'));
   const prev = () => { const iw = num($('#se-iw').value); $('#se-prev').textContent = iw > 0 ? 'Zones: ' + ZONE_PCT.map((p, i) => `Z${i + 1} $${fmt(iw * p)}`).join(' · ') : ''; };
   $('#se-iw').oninput = prev; prev();
@@ -197,14 +385,25 @@ function openStaxEdit(k) {
     if (!e.target.closest('#se-save')) return;
     const score = num($('#se-score').value), iw = num($('#se-iw').value);
     if (!(iw > 0)) { toast('Vul de intrinsieke waarde in'); return; }
-    const old = S.stax.items[k];
-    S.stax.items[k] = { rank: old && !old.extra ? old.rank : 0, score: score >= 0 ? score : 0, iw, rel, star: false, extra: !old || !!old.extra };
+    const old = S.stax.items[k] || {};
+    const sameIw = old.iw === iw;
+    S.stax.items[k] = Object.assign({}, old, {
+      rank: old.rank || 0, score: score >= 0 ? score : null, iw, rel,
+      extra: old.rank ? !!old.extra : true,
+      // andere IW → zones en ⚠-grens opnieuw uitrekenen (90/80/70/60%, 2/3)
+      z: sameIw ? old.z : null, warnUnder: sameIw ? old.warnUnder : null, fromFile: sameIw ? !!old.fromFile : false,
+    });
     store.set('stax', S.stax); delete S.staxZone[k]; store.set('stax_zone', S.staxZone);
     closeSheet(); afterStaxChange(k); toast('STAX-cijfers opgeslagen');
   };
 }
 function afterStaxChange(k) {
   renderWatch();
-  if (typeof DET !== 'undefined' && DET.key === k) { renderTabs(); if (typeof drawDZones === 'function') { drawDZones(); drawDAxis(); } }
+  if (typeof DET !== 'undefined' && DET.key === k) { renderTabs(); drawDZones(); drawDAxis(); }
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-stax-edit]'); if (b) openStaxEdit(b.dataset.staxEdit); });
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-stax-edit]'); if (s) return openStaxEdit(s.dataset.staxEdit);
+  const b = e.target.closest('[data-buy-edit]'); if (b) return openBuyEdit(b.dataset.buyEdit);
+});
+
+renderWatch();

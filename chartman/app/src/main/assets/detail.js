@@ -312,13 +312,7 @@ function drawDAxis() {
     if (y == null || y < 14 || y > h - 40) continue;
     out.push(`<span style="top:${y.toFixed(0)}px">${axisLabel(v, step)}</span>`);
   }
-  if (typeof staxInfo === 'function') {
-    const info = staxInfo(DET.key, null);
-    if (info) info.z.forEach((v, i) => {
-      const y = DET.series.priceToCoordinate(v);
-      if (y != null && y > 10 && y < h - 36) out.push(`<em class="ztag" style="top:${y.toFixed(0)}px">Z${i + 1}</em>`);
-    });
-  }
+  if (typeof detailOverlayTags === 'function') out.push(...detailOverlayTags(h, box.clientWidth));
   box.innerHTML = out.join('');
 }
 function axisLabel(v, step) {
@@ -371,6 +365,7 @@ async function loadSummary(key) {
   }
   if (DET.key !== key) return;
   DET.sum = d || false;
+  try { const ed = d && d.calendarEvents && d.calendarEvents.earnings && d.calendarEvents.earnings.earningsDate; if (ed && ed[0] && typeof setEarn === 'function' && !S.earn[key]) setEarn(key, rv(ed[0])); } catch (e) {}
   if (d) { sumCache[key] = { t: Date.now(), d }; if (d.assetProfile && d.assetProfile.website && S.sites[key] !== d.assetProfile.website) { S.sites[key] = d.assetProfile.website; store.set('sites', S.sites); } }
   renderDHead(); renderTabs();
 }
@@ -524,7 +519,7 @@ async function renderCryptoOverview(body) {
   let t = null; try { t = await getJSON(`${BN}/ticker/24hr?symbol=${sym(k)}`); } catch (e) {}
   if (DET.key !== k || DET.tab !== 'ov') return;
   const base = displaySym(k).split('/')[0], quote = displaySym(k).split('/')[1] || '';
-  body.innerHTML = (t ? card('Kerncijfers (24 uur)', rows([
+  body.innerHTML = staxPre() + (t ? card('Kerncijfers (24 uur)', rows([
     ['Volume', big(+t.volume, base)],
     ['Volume in ' + quote, big(+t.quoteVolume, quote)],
     ['Hoogste', fmt(+t.highPrice)],

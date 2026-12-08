@@ -371,3 +371,19 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 .lbl { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 .row.just-added { animation: flashrow 2.4s ease-out; }
 @keyframes flashrow { 0%,40% { background: rgba(41,98,255,.35); } 100% { background: transparent; } }
+
+/* oordeel, betrouwbaarheid, E-vlag, aankoop */
+.ob { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; letter-spacing: .3px; }
+.ob.buy { background: #089981; color: #fff; }
+.ob.wait { background: #3a3a3a; color: #c8c8c8; }
+.ob.check { background: rgba(255,152,0,.9); color: #000; }
+.ob.none { background: #262626; color: var(--muted); font-weight: 600; }
+.rel-low { font-size: 11px; color: var(--muted); margin-left: 5px; vertical-align: middle; }
+.eb { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #f7d038; color: #000; font-size: 10px; font-weight: 800; margin-left: 5px; vertical-align: middle; }
+.sx-oordeel { display: flex; align-items: center; gap: 8px; margin: -2px 0 8px; font-size: 13px; }
+.sx-oordeel .ob { font-size: 12px; padding: 4px 8px; margin: 0; }
+.sx-list { margin: 0; padding-left: 20px; color: #ffb74d; font-size: 14px; line-height: 1.6; }
+.buy-card .btn { margin: 0; }
+#d-axis em.buytag { color: #7a9cff; }
+#d-axis em.etag { position: absolute; transform: translateX(-50%); font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #f7d038; color: #000; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+#d-axis em.edate { position: absolute; white-space: nowrap; transform: translateX(-50%); font-style: normal; font-size: 10px; color: #f7d038; }

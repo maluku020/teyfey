@@ -320,6 +320,7 @@ async function pollYahoo() {
       for (const r of (j.quoteResponse && j.quoteResponse.result) || []) {
         const k = 'Y:' + r.symbol;
         rememberName(k, r.longName || r.shortName, r.fullExchangeName || r.exchange);
+        if (typeof setEarn === 'function') setEarn(k, r.earningsTimestampStart || r.earningsTimestamp);
         if (!(yLive[k] && Date.now() - yLive[k] < 30000)) setQuote(k, r.regularMarketPrice, r.regularMarketPreviousClose);
         const st = r.marketState || '';
         if (st === 'PRE' && r.preMarketPrice) setExt(k, r.preMarketPrice, 'pre');
