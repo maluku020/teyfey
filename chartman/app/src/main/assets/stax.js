@@ -74,7 +74,8 @@ function setEarn(k, sec) {
   const ms = sec * 1000;
   if (S.earn[k] !== ms) { S.earn[k] = ms; store.set('earn', S.earn); }
 }
-const daysUntil = ms => Math.ceil((ms - Date.now()) / 86400000);
+const dayStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const daysUntil = ms => Math.round((dayStart(ms) - dayStart(Date.now())) / 86400000); // 0 = vandaag, <0 = al geweest
 
 /* ================================================================ labels */
 const OORDEEL_CLS = { 'KOPEN': 'buy', 'WACHTEN': 'wait', 'EERST CONTROLEREN': 'check', 'CONTROLEREN': 'check' };
@@ -86,6 +87,7 @@ function zoneBadge(info) {
   return '';
 }
 function oordeelBadge(it, long) {
+  if (it && !it.oordeel && it.fromFile && !long) return '<span class="ob none" title="geen oordeel">—</span>';
   if (!it || !it.oordeel) return '';
   const o = String(it.oordeel).toUpperCase(), cls = OORDEEL_CLS[o] || 'wait';
   const txt = !long && o === 'EERST CONTROLEREN' ? 'CONTROLEREN' : o;
@@ -157,7 +159,7 @@ function staxBlock(k) {
     ? `<div class="sh-sub" style="padding:12px 0 4px">Waarschuwingen</div><ul class="sx-list">${info.waarschuwingen.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
   return `<div class="card stax-card">
     <div class="card-t">STAX ${info.moat ? '<span title="Moat (duurzaam voordeel)">🏰</span>' : ''}${info.star ? '<span class="muted" style="font-size:14px">★ nieuw</span>' : ''}<span class="grow"></span><span class="stax-state ${info.zone ? 'up' : info.near ? 'near' : 'muted'}">${state}</span></div>
-    <div class="sx-oordeel">${info.oordeel ? oordeelBadge(info, true) : '<span class="ob none">oordeel —</span>'}${od ? `<span class="muted">oordeel van ${od}</span>` : ''}</div>
+    <div class="sx-oordeel">${info.oordeel ? oordeelBadge(info, true) : '<span class="ob none">geen oordeel —</span>'}${od ? `<span class="muted">oordeel van ${od}</span>` : ''}</div>
     <div class="kv">
       <div><span>Positie</span><b>${info.map === 'XTRA' || (info.extra && !info.rank) ? 'XTRA' : info.rank ? '#' + info.rank : '—'}</b></div>
       <div><span>STAX-score</span><b>${info.score != null ? fmt(info.score, 1) : '—'}${info.moat ? ' 🏰' : ''}</b></div>
@@ -166,7 +168,7 @@ function staxBlock(k) {
       <div><span>⚠-grens onder</span><b>$${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
       <div><span>⚠-grens boven</span><b>$${fmt(info.warnOver)}${p ? ` <span class="muted" style="font-weight:400">(${fmt((p / info.warnOver - 1) * 100, 1)}%)</span>` : ''}</b></div>
       <div><span>Waardering van</span><b>${info.waardDatum && ymdToMs(info.waardDatum) ? new Date(ymdToMs(info.waardDatum)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b></div>
-      <div><span>Kwartaalcijfers</span><b>${em ? new Date(em).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) + (daysUntil(em) >= 0 ? ` <span class="muted" style="font-weight:400">(over ${daysUntil(em)} d)</span>` : '') : '—'}</b></div>
+      <div><span>Kwartaalcijfers</span><b>${em ? new Date(em).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) + ` <span class="muted" style="font-weight:400">(${daysUntil(em) > 0 ? 'over ' + daysUntil(em) + ' d' : daysUntil(em) === 0 ? 'vandaag' : 'geweest'})</span>` : '—'}</b></div>
     </div>
     <div class="zones">${zrows}</div>
     ${info.warn ? `<div class="sx-warn">⚠ Koers ligt ${info.warnHigh ? 'boven de bovenste ⚠-grens (meer dan 2× de intrinsieke waarde)' : 'onder de ⚠-grens (meer dan een derde onder de intrinsieke waarde)'}. Volgens STAX: eerst controleren.</div>` : ''}
@@ -351,7 +353,7 @@ function applyStax(items, maps, datum, order, markt) {
 }
 
 /* ================================================================ automatisch laden (bij openen + elk uur) */
-const STAX_URL = 'https://raw.githubusercontent.com/maluku020/stax-data/main/stax_chartman.json';
+const STAX_URL = 'https://raw.githubusercontent.com/maluku020/Staxdata/main/stax_chartman.json';
 const IS_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
 S.staxAuto = store.get('stax_auto', { on: true, order: true, hash: '', at: 0, from: '', err: '' });
 const hashStr = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
@@ -359,7 +361,7 @@ async function staxLoadText() {
   if (IS_PC) { // PC: eerst het bestand op de Mac (via server.py, alleen lezen)
     try { const r = await fetch('/staxfile', { cache: 'no-store' }); if (r.ok) return { text: await r.text(), from: 'bestand op de Mac' }; } catch (e) {}
   }
-  return { text: await get(STAX_URL + '?t=' + Math.floor(Date.now() / 60000)), from: 'GitHub stax-data' };
+  return { text: await get(STAX_URL + '?t=' + Math.floor(Date.now() / 60000)), from: 'GitHub Staxdata' };
 }
 async function staxAutoLoad(manual) {
   if (!S.staxAuto.on && !manual) return;
@@ -388,14 +390,17 @@ setInterval(() => staxAutoLoad(false), 3600 * 1000);
 function renderFearGreed() {
   const box = document.getElementById('fg'); if (!box) return;
   const m = S.stax.markt;
-  if (!m || m.fear_greed == null) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  const has = m && typeof m === 'object' && ['fear_greed', 'label', 'week_eerder', 'vix'].some(f => m[f] != null && m[f] !== '');
+  if (!has) { box.innerHTML = ''; box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  const v = Math.max(0, Math.min(100, +m.fear_greed));
+  const n = x => (x == null || x === '' || isNaN(+x) ? null : +x);
+  const fg = n(m.fear_greed), we = n(m.week_eerder), vix = n(m.vix);
+  const v = fg == null ? null : Math.max(0, Math.min(100, fg));
   const lbl = { 'extreme fear': 'Extreme angst', fear: 'Angst', neutral: 'Neutraal', greed: 'Hebzucht', 'extreme greed': 'Extreme hebzucht' }[String(m.label || '').toLowerCase()] || (m.label ? esc(m.label) : '—');
-  const col = v < 25 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 75 ? '#4caf50' : '#089981';
-  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b style="color:${col}">${fmt(v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
-      <span class="muted">week eerder <b>${m.week_eerder != null ? fmt(+m.week_eerder, 0) : '—'}</b></span><span class="muted">VIX <b>${m.vix != null ? fmt(+m.vix, 2) : '—'}</b></span></div>
-    <div class="fg-bar"><i style="left:${v}%"></i>${m.week_eerder != null ? `<s style="left:${Math.max(0, Math.min(100, +m.week_eerder))}%"></s>` : ''}</div>
+  const col = v == null ? '#b2b5be' : v < 25 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 75 ? '#4caf50' : '#089981';
+  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b style="color:${col}">${v == null ? '—' : fmt(v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+      <span class="muted">week eerder <b>${we == null ? '—' : fmt(we, 0)}</b></span><span class="muted">VIX <b>${vix == null ? '—' : fmt(vix, 2)}</b></span></div>
+    <div class="fg-bar">${v != null ? `<i style="left:${v}%"></i>` : ''}${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}</div>
     <div class="fg-src">${esc(m.tijdstip || '—')} · ${esc(m.bron || '—')}</div>`;
 }
 const _renderWatch0 = renderWatch;
@@ -409,7 +414,7 @@ function openStaxImport() {
     <button class="btn" id="sx-go">Bijwerken</button>
     <div class="note" id="sx-msg"></div>
     <div class="sh-sub">Automatisch laden</div>
-    <div class="note" style="padding:0 16px 6px">Bij openen en elk uur: ${IS_PC ? 'eerst het bestand op je Mac (~/STAXMAN/uitvoer/chartman/stax_chartman.json), anders ' : ''}GitHub <i>maluku020/stax-data</i>.<br>
+    <div class="note" style="padding:0 16px 6px">Bij openen en elk uur: ${IS_PC ? 'eerst het bestand op je Mac (~/STAXMAN/uitvoer/chartman/stax_chartman.json), anders ' : ''}GitHub <i>maluku020/Staxdata</i>.<br>
       ${S.staxAuto.at ? `Laatst gelukt: ${new Date(S.staxAuto.at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (${esc(S.staxAuto.from)})` : 'Nog niet gelukt'}${S.staxAuto.err ? `<br><span class="down">Laatste poging mislukt: ${esc(S.staxAuto.err)}</span>` : ''}<br>Lijst nu: ${esc(S.stax.updated)}</div>
     <button class="opt" id="sx-auto"><span style="flex:1">Automatisch laden aan</span><span class="sw ${S.staxAuto.on ? 'on' : ''}"></span></button>
     <button class="btn ghost" id="sx-now">Nu ophalen</button>`, true);

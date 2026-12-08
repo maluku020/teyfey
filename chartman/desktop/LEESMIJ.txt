@@ -14,10 +14,10 @@ STAX-lijst
 ----------
 De PC-versie leest je STAX-lijst vanzelf uit:
   ~/STAXMAN/uitvoer/chartman/stax_chartman.json
-(bij openen en daarna elk uur; alleen lezen). Lukt dat niet, dan haalt hij hem uit GitHub (maluku020/stax-data).
+(bij openen en daarna elk uur; alleen lezen). Lukt dat niet, dan haalt hij hem uit GitHub (maluku020/Staxdata).
 
-STAX-lijst elke avond naar GitHub (voor je telefoon), alleen Mac:
-  1. Maak op GitHub de openbare opslag "stax-data" aan.
+STAX-lijst elke avond naar GitHub (RESERVE: normaal doet de STAX-taak dit zelf), alleen Mac:
+  1. Maak op GitHub de openbare opslag "Staxdata" aan.
   2. Dubbelklik "stax-naar-github.command". De eerste keer vraagt hij je GitHub-naam
      en als wachtwoord een "token" (GitHub > Settings > Developer settings > Personal access tokens).
      Je Mac onthoudt dat daarna.
