@@ -25,6 +25,14 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
       - run: cp app/build/outputs/apk/release/app-release.apk ../Chartman.apk
+      # PC-versie: servertje + dezelfde app-bestanden, als zip
+      - name: Make PC zip
+        run: |
+          rm -rf /tmp/pc && mkdir -p /tmp/pc/CHARTMAN-PC/www
+          cp desktop/server.py desktop/pc-bridge.js desktop/pc.css desktop/start.command desktop/start.bat desktop/LEESMIJ.txt /tmp/pc/CHARTMAN-PC/
+          cp -r app/src/main/assets/. /tmp/pc/CHARTMAN-PC/www/
+          chmod +x /tmp/pc/CHARTMAN-PC/start.command
+          (cd /tmp/pc && zip -qr "$GITHUB_WORKSPACE/CHARTMAN-PC.zip" CHARTMAN-PC)
       # Fixed release "chartman" (not "latest", so the Teyfey link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/chartman/Chartman.apk
       - name: Publish
@@ -33,7 +41,9 @@ jobs:
           tag_name: chartman
           name: CHARTMAN
           body: "Nieuwste CHARTMAN (versie 1.${{ github.run_number }}): ${{ github.event.head_commit.message }}"
-          files: Chartman.apk
+          files: |
+            Chartman.apk
+            CHARTMAN-PC.zip
           make_latest: false
       - name: Keep the build log when it fails
         if: failure()

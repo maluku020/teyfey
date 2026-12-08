@@ -1,0 +1,4 @@
+/* CHARTMAN op de PC: telefoonformaat in het midden van het scherm */
+html { background: #0b0b0b; }
+body { max-width: 480px; margin: 0 auto; position: relative; height: 100vh; box-shadow: 0 0 0 1px #222, 0 0 60px rgba(0,0,0,.6); }
+@media (min-width: 1100px) { body { max-width: 560px; } }

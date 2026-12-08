@@ -1,0 +1,11 @@
+CHARTMAN op je computer
+=======================
+
+Mac:      dubbelklik op "start.command"
+          (de eerste keer: rechtermuisknop > Open > Open, omdat het een eigen programmaatje is)
+Windows:  dubbelklik op "start.bat"
+
+Je browser opent vanzelf op  http://localhost:8787
+Laat het zwarte venster open; sluit je het, dan stopt CHARTMAN.
+
+Je watchlist, alarmen en kalender worden in deze browser bewaard (los van je telefoon).
