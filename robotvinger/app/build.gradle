@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.maluku.robotvinger'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.maluku.robotvinger"
+        minSdk 26
+        targetSdk 34
+        // GitHub Actions zet GITHUB_RUN_NUMBER: elke build krijgt een hoger versienummer
+        def run = System.getenv("GITHUB_RUN_NUMBER")
+        versionCode(100 + (run ? run.toInteger() : 0))
+        versionName(run ? "1.$run" : "1.0-dev")
+    }
+
+    // Altijd dezelfde sleutel, zodat elke update over de oude app heen installeert
+    signingConfigs {
+        robotvinger {
+            storeFile rootProject.file("robotvinger.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.robotvinger
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.robotvinger
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

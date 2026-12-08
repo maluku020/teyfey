@@ -2,7 +2,7 @@ name: Build Teyfey APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'windows/**', 'chartman/**', '.github/workflows/chartman.yml', '.github/workflows/windows.yml', '.github/workflows/mac.yml']
+    paths-ignore: ['**.md', 'windows/**', 'chartman/**', 'robotvinger/**', '.github/workflows/robotvinger.yml', '.github/workflows/chartman.yml', '.github/workflows/windows.yml', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: write
