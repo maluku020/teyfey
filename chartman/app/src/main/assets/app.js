@@ -70,6 +70,21 @@ if (store.get('mig', 0) >= 3 && store.get('mig', 0) < 4) {
   if (!S.watch.includes('Y:FRSH')) { if (!S.watch.includes('#EXTRA')) S.watch.push('#EXTRA'); S.watch.splice(S.watch.indexOf('#EXTRA') + 1, 0, 'Y:FRSH'); }
   store.set('watch', S.watch); store.set('mig', 4);
 }
+// v5: mapje XTRA (i.p.v. EXTRA); aandelen (Y:) die per ongeluk in CRYPTO stonden, plus FRSH, gaan naar XTRA
+if (store.get('mig', 0) >= 4 && store.get('mig', 0) < 5) {
+  const ei = S.watch.indexOf('#EXTRA'); if (ei >= 0) S.watch[ei] = '#XTRA';
+  const moving = []; let sec = null;
+  S.watch = S.watch.filter(k => {
+    if (isSecKey(k)) { sec = k; return true; }
+    if ((sec === '#CRYPTO' && k.startsWith('Y:')) || k === 'Y:FRSH') { moving.push(k); return false; }
+    return true;
+  });
+  if (!moving.includes('Y:FRSH')) moving.unshift('Y:FRSH');
+  if (!S.watch.includes('#XTRA')) S.watch.push('#XTRA');
+  S.watch.splice(S.watch.indexOf('#XTRA') + 1, 0, ...moving.filter(k => !S.watch.includes(k)));
+  if (S.collapsed && S.collapsed.EXTRA) { S.collapsed.XTRA = S.collapsed.EXTRA; delete S.collapsed.EXTRA; }
+  store.set('watch', S.watch); store.set('collapsed', S.collapsed); store.set('mig', 5);
+}
 const DEFAULT_INDS = () => [{ t: 'vol' }];
 if (!S.panes) S.panes = [
   { key: 'B:BTCUSDT', iv: '1h', type: 'candle', inds: DEFAULT_INDS(), tv: false },
@@ -1063,7 +1078,7 @@ function pickSection(k) {
   const secs = S.watch.filter(isSec).map(s => s.slice(1));
   sheet(`<div class="sh-title">${esc(displaySym(k))} toevoegen aan…</div>
     ${secs.map(s => `<button class="opt" data-ps="${esc(s)}"><span style="flex:1">${esc(s)}</span><span class="r">${countIn(S.watch.indexOf('#' + s))}</span></button>`).join('')}
-    <div class="pad" style="display:flex;gap:8px;margin-top:8px"><input id="ps-new" placeholder="Nieuwe sectie, bijv. EXTRA"><button class="btn" id="ps-make" style="width:auto;margin:0;padding:0 16px">＋</button></div>`);
+    <div class="pad" style="display:flex;gap:8px;margin-top:8px"><input id="ps-new" placeholder="Nieuwe sectie, bijv. XTRA"><button class="btn" id="ps-make" style="width:auto;margin:0;padding:0 16px">＋</button></div>`);
   const add = name => {
     const hi = S.watch.indexOf('#' + name);
     if (hi < 0) S.watch.push('#' + name, k);
