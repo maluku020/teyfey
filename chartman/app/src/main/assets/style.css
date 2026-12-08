@@ -367,3 +367,7 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .sx-warn { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255,152,0,.12); color: #ffb74d; font-size: 14px; }
 #d-axis em.ztag { position: absolute; right: 8px; transform: translateY(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: #4dd0b6; background: rgba(0,0,0,.7); padding: 1px 5px; border-radius: 3px; }
 textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--panel2); border-radius: 6px; padding: 10px 12px; width: 100%; resize: vertical; font-size: 13px; }
+
+.lbl { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.row.just-added { animation: flashrow 2.4s ease-out; }
+@keyframes flashrow { 0%,40% { background: rgba(41,98,255,.35); } 100% { background: transparent; } }

@@ -65,6 +65,11 @@ if (store.get('mig', 0) < 3) {
   store.set('watch', S.watch);
   store.set('mig', 3);
 }
+// v4: sectie EXTRA met Freshworks (8 dec)
+if (store.get('mig', 0) >= 3 && store.get('mig', 0) < 4) {
+  if (!S.watch.includes('Y:FRSH')) { if (!S.watch.includes('#EXTRA')) S.watch.push('#EXTRA'); S.watch.splice(S.watch.indexOf('#EXTRA') + 1, 0, 'Y:FRSH'); }
+  store.set('watch', S.watch); store.set('mig', 4);
+}
 const DEFAULT_INDS = () => [{ t: 'vol' }];
 if (!S.panes) S.panes = [
   { key: 'B:BTCUSDT', iv: '1h', type: 'candle', inds: DEFAULT_INDS(), tv: false },
@@ -1040,15 +1045,46 @@ async function runSearch(q, myGen, curGen, mode) {
     if (row.dataset.name) rememberName(k, row.dataset.name, row.dataset.ex);
     if (e.target.closest('[data-star]') || mode === 'add') {
       const i = S.watch.indexOf(k);
-      if (i >= 0 && e.target.closest('[data-star]')) S.watch.splice(i, 1); else if (i < 0) S.watch.push(k);
-      save(); syncTickerWS(); renderWatch();
-      const st = $('[data-star]', row), on = S.watch.includes(k);
-      st.classList.toggle('on', on); st.textContent = on ? '★' : '☆';
-      if (mode === 'add' && !e.target.closest('[data-star]')) { closeSheet(); toast(displaySym(k) + ' toegevoegd'); pollYahoo(); }
+      if (i >= 0 && e.target.closest('[data-star]')) {
+        S.watch.splice(i, 1); save(); syncTickerWS(); renderWatch();
+        const st = $('[data-star]', row); st.classList.remove('on'); st.textContent = '☆';
+        return;
+      }
+      if (i >= 0) { closeSheet(); showView('watch'); revealInWatch(k); toast(displaySym(k) + ' staat al in je lijst'); return; }
+      pickSection(k); // vraag in welke sectie hij moet
       return;
     }
     closeSheet(); openSymbol(k);
   };
+}
+
+/* nieuw symbool: kies de sectie, zet hem onderaan die sectie, spring ernaartoe */
+function pickSection(k) {
+  const secs = S.watch.filter(isSec).map(s => s.slice(1));
+  sheet(`<div class="sh-title">${esc(displaySym(k))} toevoegen aan…</div>
+    ${secs.map(s => `<button class="opt" data-ps="${esc(s)}"><span style="flex:1">${esc(s)}</span><span class="r">${countIn(S.watch.indexOf('#' + s))}</span></button>`).join('')}
+    <div class="pad" style="display:flex;gap:8px;margin-top:8px"><input id="ps-new" placeholder="Nieuwe sectie, bijv. EXTRA"><button class="btn" id="ps-make" style="width:auto;margin:0;padding:0 16px">＋</button></div>`);
+  const add = name => {
+    const hi = S.watch.indexOf('#' + name);
+    if (hi < 0) S.watch.push('#' + name, k);
+    else { let j = hi + 1; while (j < S.watch.length && !isSec(S.watch[j])) j++; S.watch.splice(j, 0, k); }
+    S.collapsed[name] = false;
+    save(); syncTickerWS(); pollYahoo(); closeSheet(); showView('watch'); revealInWatch(k);
+    toast(`${displaySym(k)} toegevoegd aan ${name}`);
+  };
+  $('#sheet-body').onclick = e => {
+    const b = e.target.closest('[data-ps]'); if (b) return add(b.dataset.ps);
+    if (e.target.closest('#ps-make')) { const n = $('#ps-new').value.trim().toUpperCase(); if (n) add(n); }
+  };
+}
+function revealInWatch(k) {
+  const sec = (() => { let s = null; for (const x of S.watch) { if (isSec(x)) s = x.slice(1); if (x === k) return s; } return null; })();
+  if (sec && S.collapsed[sec]) { S.collapsed[sec] = false; save(); }
+  renderWatch();
+  requestAnimationFrame(() => {
+    const r = document.querySelector(`#wl .row[data-k="${CSS.escape(k)}"]`);
+    if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('just-added'); setTimeout(() => r.classList.remove('just-added'), 2500); }
+  });
 }
 
 /* ================================================================ alarmen */

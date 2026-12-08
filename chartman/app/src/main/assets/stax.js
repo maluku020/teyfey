@@ -26,6 +26,11 @@ function staxFromRows(rows, updated) {
   return { updated, items };
 }
 S.stax = store.get('stax', null) || staxFromRows(STAX_DEFAULT.rows, STAX_DEFAULT.updated);
+// extra aandelen buiten de top 30 (zelf ingevuld; blijven bewaard bij een nieuwe lijst)
+if (!S.stax.items['Y:FRSH'] && !store.get('stax_frsh', 0)) {
+  S.stax.items['Y:FRSH'] = { rank: 0, score: 2.7, iw: 9.96, rel: '—', star: false, extra: true, note: 'waardering 7 nov' };
+  store.set('stax_frsh', 1);
+}
 store.set('stax', S.stax);
 S.staxZone = store.get('stax_zone', {}); // laatst gemelde zone per aandeel
 
@@ -70,7 +75,11 @@ function staxUpdateRow(k) {
 
 /* ---------------- symboolpagina: STAX-kaart ---------------- */
 function staxCard(k) {
-  const p = priceOf(k), info = staxInfo(k, p); if (!info) return '';
+  if (src(k) !== 'Y' || k.startsWith('Y:^')) return '';
+  const p = priceOf(k), info = staxInfo(k, p);
+  if (!info) return `<div class="card stax-card"><div class="card-t">STAX</div>
+    <div class="note" style="padding:0 0 10px">Dit aandeel staat niet in je STAX top 30. Vul zelf de cijfers in, dan rekent de app de koopzones Z1–Z4 uit.</div>
+    <button class="btn" data-stax-edit="${esc(k)}" style="width:100%;margin:0">STAX-cijfers invullen</button></div>`;
   const relCls = info.rel === 'Hoog' ? 'up' : info.rel === 'Laag' ? 'down' : '';
   const rowsHtml = info.z.map((v, i) => {
     const here = info.zone === i + 1, d = p ? (p / v - 1) * 100 : null;
@@ -82,14 +91,15 @@ function staxCard(k) {
   return `<div class="card stax-card">
     <div class="card-t">STAX ${info.star ? '<span class="muted" style="font-size:14px">★ nieuw</span>' : ''}<span class="grow"></span><span class="stax-state ${info.zone ? 'up' : info.near ? 'near' : 'muted'}">${state}</span></div>
     <div class="kv">
-      <div><span>Positie in top 30</span><b>#${info.rank}</b></div>
+      <div><span>Positie in top 30</span><b>${info.extra ? 'Extra' : '#' + info.rank}</b></div>
       <div><span>Score</span><b>${fmt(info.score, 1)}</b></div>
       <div><span>Intrinsieke waarde</span><b>$${fmt(info.iw)}</b></div>
       <div><span>Betrouwbaarheid</span><b class="${relCls}">${esc(info.rel)}</b></div>
     </div>
     <div class="zones">${rowsHtml}</div>
     ${info.warn ? '<div class="sx-warn">⚠ Koers ligt meer dan een derde onder de intrinsieke waarde. Volgens STAX: eerst controleren.</div>' : ''}
-    <div class="note" style="padding:8px 0 0">Bron: jouw STAX-lijst van ${esc(S.stax.updated)}. Percentages = afstand van de koers nu tot elke zone.</div>
+    <div class="note" style="padding:8px 0 0">Bron: ${info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(S.stax.updated)}. Percentages = afstand van de koers nu tot elke zone.</div>
+    <button class="btn ghost" data-stax-edit="${esc(k)}" style="width:100%;margin:10px 0 0">Cijfers aanpassen</button>
   </div>`;
 }
 /* zone-lijntjes in de grafiek van de symboolpagina */
@@ -145,7 +155,8 @@ function openStaxImport() {
   $('#sx-go').onclick = () => {
     const rows = parseStax($('#sx-in').value);
     if (rows.length < 3) { $('#sx-msg').textContent = 'Ik vond maar ' + rows.length + ' aandelen. Staan de tickers tussen haakjes, zoals (NVDA)?'; return; }
-    S.stax = staxFromRows(rows, new Date().toISOString().slice(0, 10)); store.set('stax', S.stax);
+    const extras = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !rows.some(r => 'Y:' + r[0] === key)));
+    S.stax = staxFromRows(rows, new Date().toISOString().slice(0, 10)); Object.assign(S.stax.items, extras); store.set('stax', S.stax);
     S.staxZone = {}; store.set('stax_zone', S.staxZone);
     if (order) {
       const keys = rows.map(r => 'Y:' + r[0]); const out = []; let inStox = false;
@@ -163,3 +174,37 @@ function openStaxImport() {
 }
 
 renderWatch();
+
+/* ---------------- cijfers zelf invullen (extra aandelen) ---------------- */
+function openStaxEdit(k) {
+  const it = S.stax.items[k] || {};
+  sheet(`<div class="sh-title">STAX-cijfers · ${esc(displaySym(k))}</div>
+    <div class="pad"><label class="lbl">Score (0–10)</label><input id="se-score" type="number" inputmode="decimal" step="0.1" value="${it.score != null ? it.score : ''}" placeholder="bijv. 6,7"></div>
+    <div class="pad" style="margin-top:10px"><label class="lbl">Intrinsieke waarde ($)</label><input id="se-iw" type="number" inputmode="decimal" step="any" value="${it.iw != null ? it.iw : ''}" placeholder="bijv. 18,50"></div>
+    <div class="sh-sub">Betrouwbaarheid</div>
+    <div class="grid-btns" style="grid-template-columns:repeat(3,1fr)">${['Hoog', 'Middel', 'Laag'].map(r => `<button data-rel="${r}" class="${(it.rel || 'Middel') === r ? 'sel' : ''}">${r}</button>`).join('')}</div>
+    <div class="note" id="se-prev"></div>
+    <button class="btn" id="se-save">Opslaan</button>
+    ${S.stax.items[k] ? '<button class="btn ghost" id="se-del">STAX-cijfers weghalen</button>' : ''}`);
+  let rel = it.rel || 'Middel';
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  const prev = () => { const iw = num($('#se-iw').value); $('#se-prev').textContent = iw > 0 ? 'Zones: ' + ZONE_PCT.map((p, i) => `Z${i + 1} $${fmt(iw * p)}`).join(' · ') : ''; };
+  $('#se-iw').oninput = prev; prev();
+  $('#sheet-body').onclick = e => {
+    const r = e.target.closest('[data-rel]');
+    if (r) { rel = r.dataset.rel; document.querySelectorAll('[data-rel]').forEach(b => b.classList.toggle('sel', b === r)); return; }
+    if (e.target.closest('#se-del')) { delete S.stax.items[k]; store.set('stax', S.stax); closeSheet(); afterStaxChange(k); return; }
+    if (!e.target.closest('#se-save')) return;
+    const score = num($('#se-score').value), iw = num($('#se-iw').value);
+    if (!(iw > 0)) { toast('Vul de intrinsieke waarde in'); return; }
+    const old = S.stax.items[k];
+    S.stax.items[k] = { rank: old && !old.extra ? old.rank : 0, score: score >= 0 ? score : 0, iw, rel, star: false, extra: !old || !!old.extra };
+    store.set('stax', S.stax); delete S.staxZone[k]; store.set('stax_zone', S.staxZone);
+    closeSheet(); afterStaxChange(k); toast('STAX-cijfers opgeslagen');
+  };
+}
+function afterStaxChange(k) {
+  renderWatch();
+  if (typeof DET !== 'undefined' && DET.key === k) { renderTabs(); if (typeof drawDZones === 'function') { drawDZones(); drawDAxis(); } }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-stax-edit]'); if (b) openStaxEdit(b.dataset.staxEdit); });
