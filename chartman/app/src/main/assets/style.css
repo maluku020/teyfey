@@ -425,3 +425,11 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 .an-bars div { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; color: var(--muted); }
 .an-bars i { display: block; height: 8px; border-radius: 4px; min-width: 2px; }
 .an-bars b { text-align: right; color: var(--text, #fff); }
+
+/* O H L C-vakje bij kaarsjes */
+#d-ohlc { position: absolute; top: 4px; z-index: 3; pointer-events: none; background: rgba(0,0,0,.92); border: 1px solid #3a3a3a; border-radius: 8px; padding: 6px 10px; font-size: 13px; text-align: center; }
+#d-ohlc.hidden { display: none; }
+#d-ohlc .oh-g { display: grid; grid-template-columns: auto auto; gap: 2px 12px; text-align: left; }
+#d-ohlc .oh-g b { font-weight: 600; }
+#d-ohlc .oh-c { margin-top: 3px; font-weight: 600; }
+#d-ohlc .oh-t { color: var(--muted); font-size: 12px; margin-top: 2px; }

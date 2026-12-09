@@ -34,7 +34,7 @@ function openDetail(key) {
     <div class="d-scroll" id="d-scroll">
       <div class="d-head" id="d-head"></div>
       <div class="d-price" id="d-price"></div>
-      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div><div id="d-slider" class="hidden"><div class="sl-label" id="sl-label"></div><div class="sl-handle" id="sl-handle"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sl-hint hidden" id="sl-hint">Tik buiten het schuifje om te annuleren</div>
+      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div><div id="d-ohlc" class="hidden"></div><div id="d-slider" class="hidden"><div class="sl-label" id="sl-label"></div><div class="sl-handle" id="sl-handle"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sl-hint hidden" id="sl-hint">Tik buiten het schuifje om te annuleren</div>
         <button class="pill d-alert" id="d-alert" title="Alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2 1.5M4 5.5 6.5 3M18 5.5 15.5 3M18.5 15.5v5M16 18h5"/></svg></button>
         <button class="pill d-candle" id="d-candle" title="Grafiek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v3M8 17v4M16 3v5M16 16v5"/><rect x="5.5" y="6" width="5" height="11" rx="1" fill="currentColor"/><rect x="13.5" y="8" width="5" height="8" rx="1"/></svg></button></div>
       <div class="d-ranges" id="d-ranges">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}<button data-full="1" class="full">⛶</button></div>
@@ -195,6 +195,23 @@ function drawDAlerts() {
   DET.alertLines = S.alerts.filter(a => a.key === DET.key && a.on).map(a => DET.series.createPriceLine({ price: a.price, color: '#ff9800', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false, title: '🔔 ' + fmt(a.price) }));
 }
 
+/* kaarsjes: vakje met O H L C, verandering en tijd boven de vinger (zoals TradingView) */
+function showOhlcBox(src, i, x, w) {
+  const ob = $('#d-ohlc'); if (!ob) return;
+  const p = src[i];
+  if (DET.mode !== 'candle' || !p || p.open == null) { ob.classList.add('hidden'); return; }
+  const prev = i > 0 ? src[i - 1].close : p.open, ch = p.close - prev, pc = prev ? ch / prev * 100 : 0;
+  const cls = p.close >= p.open ? 'up' : 'down', intra = ['1D', '5D', '1M'].includes(DET.range);
+  const when = new Date((p.time - TZ) * 1000).toLocaleString('nl-NL', intra
+    ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+    : { day: 'numeric', month: 'short', year: 'numeric' });
+  ob.innerHTML = `<div class="oh-g"><span>O <b class="${cls}">${fmt(p.open)}</b></span><span>H <b class="${cls}">${fmt(p.high)}</b></span>
+    <span>L <b class="${cls}">${fmt(p.low)}</b></span><span>C <b class="${cls}">${fmt(p.close)}</b></span></div>
+    <div class="oh-c ${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${fmt(ch)} ${ch >= 0 ? '+' : ''}${fmt(pc, 2)}%</div><div class="oh-t">${when}</div>`;
+  ob.classList.remove('hidden');
+  const bw = ob.offsetWidth || 170;
+  ob.style.left = Math.max(4, Math.min(w - bw - 4, x - bw / 2)) + 'px';
+}
 function attachDTouch() {
   const el = $('#d-touch'); if (!el) return;
   attachSlider();
@@ -210,11 +227,13 @@ function attachDTouch() {
     const val = p.value != null ? p.value : p.close;
     try { DET.chart.setCrosshairPosition(val, p.time, DET.series); } catch (e) {}
     renderDPrice({ time: p.time, value: val });
+    showOhlcBox(src, i, x, r.width);
   };
   const end = () => {
     if (!active) return; active = false;
     try { DET.chart && DET.chart.clearCrosshairPosition(); } catch (e) {}
     renderDPrice();
+    const ob = $('#d-ohlc'); if (ob) ob.classList.add('hidden');
   };
   el.addEventListener('pointerdown', ev => { if (DET.slider) { stopSlider(); return; } active = true; show(ev); });
   el.addEventListener('pointermove', ev => { if (active) show(ev); });
