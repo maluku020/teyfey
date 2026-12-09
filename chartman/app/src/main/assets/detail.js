@@ -356,10 +356,11 @@ async function loadSummary(key) {
   const gen = DET.gen;
   if (sumCache[key] && Date.now() - sumCache[key].t < 30 * 60000) { DET.sum = sumCache[key].d; renderDHead(); renderTabs(); return; }
   let d = null;
-  for (let attempt = 0; attempt < 2 && !d; attempt++) {
+  for (let attempt = 0; attempt < 3 && !d; attempt++) {
     try {
       const c = await getCrumb();
-      const j = await getJSON(`${YH.replace('query1', 'query2')}/v10/finance/quoteSummary/${encodeURIComponent(sym(key))}?modules=${MODULES}&crumb=${encodeURIComponent(c)}`);
+      const mods = attempt === 2 ? MODULES.replace(',earningsTrend', '') : MODULES; // laatste poging zonder schattingen
+      const j = await getJSON(`${(attempt === 1 ? YH : YH.replace('query1', 'query2'))}/v10/finance/quoteSummary/${encodeURIComponent(sym(key))}?modules=${mods}&crumb=${encodeURIComponent(c)}`);
       d = j.quoteSummary && j.quoteSummary.result && j.quoteSummary.result[0];
     } catch (e) { crumbP = null; }
   }
@@ -415,7 +416,8 @@ async function renderOverview(body) {
   const s = DET.sum;
   if (s === null) { body.innerHTML = staxPre() + '<div class="card"><div class="empty">Bedrijfsgegevens laden…</div></div>'; techAndSeasonals(body, true); return; }
   if (s === false) {
-    body.innerHTML = staxPre() + keyStatsFromMeta() + '<div class="card"><div class="note" style="padding:0">Uitgebreide bedrijfsgegevens (dividend, resultaten, analisten) konden niet bij Yahoo worden opgehaald. Probeer het later nog eens.</div></div>' + '<div id="d-extra"></div>';
+    body.innerHTML = staxPre() + keyStatsFromMeta() + '<div class="card"><div class="note" style="padding:0">Een deel van de bedrijfsgegevens (dividend, resultaten) kon niet bij Yahoo worden opgehaald. Probeer het later nog eens.</div></div>' + '<div id="d-fund"></div><div id="d-extra"></div>' + analystCard(k, null, Q[k] && Q[k].price);
+    if (typeof renderFund === 'function') renderFund(k, null);
     techAndSeasonals(body); return;
   }
   const sd = s.summaryDetail || {}, ks = s.defaultKeyStatistics || {}, fd = s.financialData || {}, pr = s.price || {}, ap = s.assetProfile || {}, ce = s.calendarEvents || {}, ea = s.earnings || {};
@@ -462,17 +464,7 @@ async function renderOverview(body) {
     ]));
   }
   h += '<div id="d-fund"></div><div id="d-extra"></div>';
-  // Analisten
-  const mean = rv(fd.recommendationMean);
-  let analyst = '';
-  if (mean) {
-    const score = Math.max(-1, Math.min(1, (3 - mean) / 2));
-    const tgt = rv(fd.targetMeanPrice);
-    analyst = card('Analistenoordeel', gauge(score, 'analist') + rows([
-      ['Koersdoel over 1 jaar', tgt ? `${fmt(tgt, 2)} <span class="${tgt >= price ? 'up' : 'down'}">(${pct((tgt / price - 1) * 100)})</span>` : '—'],
-      ['Aantal analisten', rv(fd.numberOfAnalystOpinions) || '—'],
-    ]));
-  }
+  const analyst = analystCard(k, s, price);
   // Medewerkers
   let emp = '';
   const n = ap.fullTimeEmployees;
@@ -505,6 +497,25 @@ async function renderOverview(body) {
   body.querySelectorAll('.lnk').forEach(a => a.onclick = () => { const u = a.dataset.url; if (window.Native && Native.openUrl) Native.openUrl(u); });
   if (typeof renderFund === 'function') renderFund(k, s);
   techAndSeasonals(body);
+}
+/* analistenoordeel: financialData → anders recommendationTrend → anders v7-quote (averageAnalystRating) */
+function analystCard(k, s, price) {
+  s = s || {};
+  const fd = s.financialData || {}, rt = ((s.recommendationTrend || {}).trend || [])[0];
+  let mean = rv(fd.recommendationMean), n = rv(fd.numberOfAnalystOpinions), src2 = '';
+  if (!mean && rt) {
+    const w = [[rt.strongBuy, 1], [rt.buy, 2], [rt.hold, 3], [rt.sell, 4], [rt.strongSell, 5]], tot = w.reduce((a, [c]) => a + (c || 0), 0);
+    if (tot) { mean = w.reduce((a, [c, v]) => a + (c || 0) * v, 0) / tot; n = n || tot; }
+  }
+  if (!mean && typeof AR !== 'undefined' && AR[k]) { const m = parseFloat(String(AR[k])); if (m > 0) { mean = m; src2 = ' (gemiddelde uit de koerslijst)'; } }
+  if (!mean) return card('Analistenoordeel', '<div class="note" style="padding:0">Voor dit aandeel is er nu geen analistenoordeel bij Yahoo te vinden.</div>');
+  const score = Math.max(-1, Math.min(1, (3 - mean) / 2)), tgt = rv(fd.targetMeanPrice);
+  const lst = rt ? `<div class="an-bars">${[['Sterk kopen', rt.strongBuy, '#089981'], ['Kopen', rt.buy, '#4caf50'], ['Houden', rt.hold, '#787b86'], ['Verkopen', rt.sell, '#ff7b52'], ['Sterk verkopen', rt.strongSell, '#f23645']].map(([t, c, col]) => `<div><span>${t}</span><i style="width:${Math.round((c || 0) / Math.max(1, (rt.strongBuy || 0) + (rt.buy || 0) + (rt.hold || 0) + (rt.sell || 0) + (rt.strongSell || 0)) * 100)}%;background:${col}"></i><b>${c || 0}</b></div>`).join('')}</div>` : '';
+  return card('Analistenoordeel', gauge(score, 'analist') + rows([
+    ['Koersdoel over 1 jaar', tgt && price ? `${fmt(tgt, 2)} <span class="${tgt >= price ? 'up' : 'down'}">(${pct((tgt / price - 1) * 100)})</span>` : '—'],
+    ['Laagste / hoogste koersdoel', rv(fd.targetLowPrice) && rv(fd.targetHighPrice) ? `${fmt(rv(fd.targetLowPrice), 2)} / ${fmt(rv(fd.targetHighPrice), 2)}` : '—'],
+    ['Aantal analisten', n || '—'],
+  ]) + lst + `<div class="note" style="padding:6px 0 0">Mening van analisten via Yahoo${src2}. Geen advies van de app.</div>`);
 }
 function keyStatsFromMeta() {
   const m = DET.meta || {};

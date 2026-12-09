@@ -421,3 +421,7 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 .ath-big small { font-size: 13px; color: var(--muted); font-weight: 500; }
 .div-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #2a2a2a; font-size: 15px; }
 .div-row small { color: var(--muted); }
+.an-bars { margin-top: 10px; }
+.an-bars div { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; color: var(--muted); }
+.an-bars i { display: block; height: 8px; border-radius: 4px; min-width: 2px; }
+.an-bars b { text-align: right; color: var(--text, #fff); }

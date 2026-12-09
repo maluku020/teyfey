@@ -293,6 +293,7 @@ function setExt(key, price, kind) {
 }
 function clearExt(key) { if (EXT[key]) { delete EXT[key]; const q = Q[key]; if (q) quoteListeners.forEach(fn => fn(key, q)); } }
 const YH2 = YH.replace('query1', 'query2');
+const AR = {}; // gemiddeld analistenoordeel uit de v7-quote
 let crumbP = null;
 function getCrumb() {
   if (crumbP) return crumbP;
@@ -321,6 +322,7 @@ async function pollYahoo() {
         const k = 'Y:' + r.symbol;
         rememberName(k, r.longName || r.shortName, r.fullExchangeName || r.exchange);
         if (typeof setEarn === 'function') setEarn(k, r.earningsTimestampStart || r.earningsTimestamp);
+        if (r.averageAnalystRating) AR[k] = r.averageAnalystRating; // bv. "1.8 - Buy" (reserve voor analistenoordeel)
         if (!(yLive[k] && Date.now() - yLive[k] < 30000)) setQuote(k, r.regularMarketPrice, r.regularMarketPreviousClose);
         const st = r.marketState || '';
         if (st === 'PRE' && r.preMarketPrice) setExt(k, r.preMarketPrice, 'pre');
