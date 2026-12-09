@@ -350,7 +350,7 @@ onQuote((k, q) => {
 });
 
 /* ---------------------------------------------------------------- Yahoo-bedrijfsdata (crumb) */
-const MODULES = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,calendarEvents,earnings,recommendationTrend';
+const MODULES = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,calendarEvents,earnings,recommendationTrend,earningsTrend';
 const sumCache = {};
 async function loadSummary(key) {
   const gen = DET.gen;
@@ -461,7 +461,7 @@ async function renderOverview(body) {
       ['Verwachte omzet', ce.earnings && ce.earnings.revenueAverage ? big(rv(ce.earnings.revenueAverage), cur) : '—'],
     ]));
   }
-  h += '<div id="d-extra"></div>';
+  h += '<div id="d-fund"></div><div id="d-extra"></div>';
   // Analisten
   const mean = rv(fd.recommendationMean);
   let analyst = '';
@@ -503,6 +503,7 @@ async function renderOverview(body) {
   if (seg) seg.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#inc-chart').innerHTML = incomeSvg(fc[b.dataset.p] || []); };
   const more = $('#about-more'); if (more) more.onclick = () => { $('#about').classList.toggle('clamp'); more.textContent = $('#about').classList.contains('clamp') ? '⌄' : '⌃'; };
   body.querySelectorAll('.lnk').forEach(a => a.onclick = () => { const u = a.dataset.url; if (window.Native && Native.openUrl) Native.openUrl(u); });
+  if (typeof renderFund === 'function') renderFund(k, s);
   techAndSeasonals(body);
 }
 function keyStatsFromMeta() {
