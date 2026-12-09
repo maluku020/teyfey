@@ -193,6 +193,10 @@ async function renderAth(k) {
     </div>
     <div class="note" style="padding:6px 0 0">${src(k) === 'B' ? `Binance-koersen${sinds ? ' sinds ' + sinds : ''} (eerdere koersen op andere beurzen tellen niet mee)` : `Yahoo-koersen${sinds ? ' sinds ' + sinds : ''}, aangepast voor aandelensplitsingen`}. Hoogste koers binnen een dag.</div>
   </div>`;
+  // ook als regel in Kerncijfers, zoals TradingView ("All time high")
+  const kc = [...document.querySelectorAll('#d-body .card')].find(c => /^Kerncijfers/.test((c.querySelector('.card-t') || {}).textContent || ''));
+  const kv = kc && kc.querySelector('.kv');
+  if (kv) { let r = kv.querySelector('.ath-row'); if (!r) { r = document.createElement('div'); r.className = 'ath-row'; kv.appendChild(r); } r.innerHTML = `<span>Hoogste ooit</span><b>${fmt(high)} <small>${cur}</small></b>`; }
 }
 
 /* ================================================================ angstmeter per aandeel (RSI 14, dagbasis) */
