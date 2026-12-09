@@ -417,3 +417,5 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 
 .rsim.card { padding: 14px 16px 10px; border-bottom: 0; }
 .rsim .fg-top .fg-t { font-size: 16px; }
+.ath-big { font-size: 26px; font-weight: 700; margin: 2px 0 8px; }
+.ath-big small { font-size: 13px; color: var(--muted); font-weight: 500; }

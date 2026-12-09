@@ -137,7 +137,62 @@ function staxUpdateRow(k) {
 
 /* ================================================================ symboolpagina */
 function staxCard(k) {
-  return '<div id="d-rsi"></div>' + buyCard(k) + staxBlock(k);
+  return '<div id="d-rsi"></div><div id="d-ath"></div>' + buyCard(k) + staxBlock(k);
+}
+
+/* ================================================================ hoogste prijs ooit (ATH) */
+// eerst maandkaarsen (hele geschiedenis) → beste maand; dan dagkaarsen van die maand → precieze dag
+const ATH = {};
+async function athLoad(k) {
+  const c = ATH[k];
+  if (c && Date.now() - c.at < 6 * 3600e3) return c;
+  let best = null;
+  if (src(k) === 'B') {
+    const m = await getJSON(`${BN}/klines?symbol=${sym(k)}&interval=1M&limit=1000`);
+    m.forEach(x => { if (!best || +x[2] > best.high) best = { high: +x[2], t0: x[0], t1: x[6] }; });
+    if (!best) return null;
+    const d = await getJSON(`${BN}/klines?symbol=${sym(k)}&interval=1d&startTime=${best.t0}&endTime=${best.t1}&limit=40`);
+    let day = null; d.forEach(x => { if (!day || +x[2] > day.high) day = { high: +x[2], time: x[0] }; });
+    if (day) { best.high = day.high; best.time = day.time; }
+    best.first = m.length ? m[0][0] : null;
+  } else {
+    const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1mo&range=max`);
+    const r = j.chart.result[0], q = r.indicators.quote[0];
+    (r.timestamp || []).forEach((ts, i) => { const h = q.high[i]; if (h != null && (!best || h > best.high)) best = { high: h, ts }; });
+    if (!best) return null;
+    const p1 = best.ts - 3 * 86400, p2 = best.ts + 35 * 86400;
+    try {
+      const dj = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1d&period1=${p1}&period2=${p2}`);
+      const dr = dj.chart.result[0], dq = dr.indicators.quote[0];
+      let day = null; (dr.timestamp || []).forEach((ts, i) => { const h = dq.high[i]; if (h != null && (!day || h > day.high)) day = { high: h, ts }; });
+      if (day) { best.high = day.high; best.ts = day.ts; }
+    } catch (e) {}
+    best.time = best.ts * 1000;
+    best.first = r.timestamp && r.timestamp.length ? r.timestamp[0] * 1000 : null;
+  }
+  best.at = Date.now();
+  return (ATH[k] = best);
+}
+async function renderAth(k) {
+  let a; try { a = await athLoad(k); } catch (e) { return; }
+  const box = document.getElementById('d-ath'); if (!box || !a || typeof DET === 'undefined' || DET.key !== k) return;
+  const p = priceOf(k);
+  let high = a.high, time = a.time, nu = false;
+  if (p && p > high) { high = p; time = Date.now(); nu = true; } // vandaag nieuwe top
+  const d = p ? (p / high - 1) * 100 : null, cur = src(k) === 'B' ? 'USDT' : (/\.AS$/.test(sym(k)) ? 'EUR' : 'USD');
+  const dag = new Date(time).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+  const ago = Math.floor((Date.now() - time) / 86400000);
+  const agoTxt = nu || ago < 1 ? 'vandaag' : ago < 60 ? ago + ' dagen geleden' : ago < 730 ? Math.round(ago / 30.4) + ' maanden geleden' : (ago / 365.25).toFixed(1).replace('.', ',') + ' jaar geleden';
+  const sinds = a.first ? new Date(a.first).getFullYear() : null;
+  box.innerHTML = `<div class="card ath-card"><div class="card-t">🏔️ Hoogste prijs ooit${nu ? ' <span class="ob buy">NIEUW</span>' : ''}</div>
+    <div class="ath-big">${fmt(high)} <small>${cur}</small></div>
+    <div class="kv">
+      <div><span>Datum</span><b>${dag} <span class="muted" style="font-weight:400">(${agoTxt})</span></b></div>
+      <div><span>Nu ten opzichte van de top</span><b class="${d == null ? '' : d >= -0.05 ? 'up' : 'down'}">${d == null ? '—' : d >= -0.05 ? 'op de top' : fmt(d, 1) + '%'}</b></div>
+      ${d != null && d < -0.05 ? `<div><span>Nodig om terug te komen</span><b>+${fmt((high / p - 1) * 100, 1)}%</b></div>` : ''}
+    </div>
+    <div class="note" style="padding:6px 0 0">${src(k) === 'B' ? `Binance-koersen${sinds ? ' sinds ' + sinds : ''} (eerdere koersen op andere beurzen tellen niet mee)` : `Yahoo-koersen${sinds ? ' sinds ' + sinds : ''}, aangepast voor aandelensplitsingen`}. Hoogste koers binnen een dag.</div>
+  </div>`;
 }
 
 /* ================================================================ angstmeter per aandeel (RSI 14, dagbasis) */

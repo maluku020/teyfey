@@ -546,6 +546,7 @@ async function techAndSeasonals(body, only) {
   if (DET.key !== k || DET.tab !== 'ov') return;
   DET.dayRows = rows;
   if (typeof renderRsiMeter === 'function') renderRsiMeter(k, rows);
+  if (typeof renderAth === 'function') renderAth(k);
   const box = $('#d-extra'); if (!box) return;
   let h = '';
   const sea = seasonalsSvg(rows); if (sea) h += card('Seizoenspatroon', sea);
