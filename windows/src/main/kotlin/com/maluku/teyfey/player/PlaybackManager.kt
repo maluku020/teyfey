@@ -88,7 +88,14 @@ class PlaybackManager {
 
     private var retries = 0
     private var startPosMs = 0L
-    private var subsOff = false
+    /** Wanted subtitle language for films/series ("nl", "en", …) or null = off. */
+    private var subPref: String? = null
+    /** Wanted audio language ("en", "nl", …) or "orig". */
+    private var audioPref: String = "orig"
+    /** Name of the subtitle track the viewer picked by hand (kept after a reconnect). */
+    private var manualSub: String? = null
+    /** True once the subtitle track has been chosen for the current video. */
+    private var subsChosen = false
 
     init {
         player?.videoSurface()?.set(
@@ -127,7 +134,7 @@ class PlaybackManager {
                 _buffering.value = false
                 _error.value = null
                 retries = 0
-                if (subsOff) mediaPlayer.subpictures().setTrack(-1)
+                if (!subsChosen && _media.value?.live == false) chooseSubtitles()
             }
 
             override fun paused(mediaPlayer: MediaPlayer) {
@@ -169,9 +176,10 @@ class PlaybackManager {
         _current.value = null
         langOptions = buildList {
             if (audioLang != "orig") add(":audio-language=$audioLang,en")
-            if (subLang != null) add(":sub-language=$subLang")
         }
-        subsOff = subLang == null
+        subPref = subLang
+        audioPref = audioLang
+        manualSub = null
         start(p, startMs)
     }
 
@@ -191,6 +199,7 @@ class PlaybackManager {
             return
         }
         frame = null
+        subsChosen = false
         _buffering.value = true
         val opts = ArrayList<String>()
         opts += ":http-user-agent=${Net.USER_AGENT}"
@@ -235,12 +244,81 @@ class PlaybackManager {
         player?.audio()?.setTrack(id)
     }
 
-    fun subtitleTracks(): List<Track> =
-        player?.subpictures()?.trackDescriptions()?.map { Track(it.id(), if (it.id() < 0) "Uit" else it.description()) }.orEmpty()
+    /** Subtitle tracks: "Uit" first, normal tracks next, "forced" tracks (only foreign bits) last. */
+    fun subtitleTracks(): List<Track> {
+        val all = player?.subpictures()?.trackDescriptions().orEmpty()
+        val off = Track(-1, "Uit")
+        val real = all.filter { it.id() >= 0 }.map { Track(it.id(), niceSubName(it.description())) }
+        return listOf(off) + real.filterNot { isForced(it.name) } + real.filter { isForced(it.name) }
+    }
 
     fun subtitleTrack(): Int = player?.subpictures()?.track() ?: -1
     fun setSubtitleTrack(id: Int) {
-        player?.subpictures()?.setTrack(id)
+        val mp = player ?: return
+        manualSub = if (id < 0) "" else mp.subpictures().trackDescriptions().firstOrNull { it.id() == id }?.description()
+        subsChosen = true
+        mp.subpictures().setTrack(id)
+    }
+
+    /**
+     * Picks the subtitle track ourselves, like the Android app does. VLC on its own
+     * often picks a "forced" track, which only shows text for short foreign bits,
+     * so it looks like subtitles don't work.
+     */
+    private fun chooseSubtitles() {
+        val mp = player ?: return
+        // Tracks of an .mkv are sometimes only known a moment after "playing".
+        scope.launch {
+            var tracks = emptyList<uk.co.caprica.vlcj.player.base.TrackDescription>()
+            for (i in 0 until 10) {
+                tracks = mp.subpictures().trackDescriptions().filter { it.id() >= 0 }
+                if (tracks.isNotEmpty()) break
+                delay(300)
+            }
+            if (subsChosen) return@launch
+            subsChosen = true
+            // Audio: VLC's own language match misses tracks without a language tag.
+            if (audioPref != "orig") {
+                val aw = langWords(audioPref)
+                val cur = mp.audio().track()
+                val audios = mp.audio().trackDescriptions().filter { it.id() >= 0 }
+                val curName = audios.firstOrNull { it.id() == cur }?.description()?.lowercase().orEmpty()
+                if (aw.none { it in curName }) {
+                    audios.firstOrNull { t -> aw.any { it in t.description().lowercase() } }?.let { mp.audio().setTrack(it.id()) }
+                }
+            }
+            val manual = manualSub
+            val pick: Int = when {
+                manual == "" -> -1
+                manual != null -> tracks.firstOrNull { it.description() == manual }?.id() ?: -1
+                subPref == null -> -1
+                else -> {
+                    val words = langWords(subPref!!)
+                    val matches = tracks.filter { t -> words.any { w -> t.description().lowercase().contains(w) } }
+                    (matches.firstOrNull { !isForced(it.description()) } ?: matches.firstOrNull())?.id() ?: -1
+                }
+            }
+            mp.subpictures().setTrack(pick)
+        }
+    }
+
+    private fun isForced(name: String): Boolean {
+        val n = name.lowercase()
+        return "forced" in n || "geforceerd" in n
+    }
+
+    private fun niceSubName(name: String): String =
+        if (isForced(name)) "$name  (alleen bij vreemde taal)" else name
+
+    /** Words that appear in VLC's track name for a language, e.g. "Nederlands - [Dutch]". */
+    private fun langWords(code: String): List<String> = when (code) {
+        "nl" -> listOf("dutch", "nederlands", "[nl]", "[nld]", "[dut]", "flemish", "vlaams")
+        "en" -> listOf("english", "engels", "[en]", "[eng]")
+        "tr" -> listOf("turkish", "türkçe", "turkce", "turks", "[tr]", "[tur]")
+        "de" -> listOf("german", "deutsch", "duits", "[de]", "[ger]", "[deu]")
+        "fr" -> listOf("french", "français", "francais", "frans", "[fr]", "[fre]", "[fra]")
+        "ar" -> listOf("arabic", "arabisch", "العربية", "[ar]", "[ara]")
+        else -> listOf("[$code]", code)
     }
 
     fun volume(): Int = player?.audio()?.volume() ?: 100

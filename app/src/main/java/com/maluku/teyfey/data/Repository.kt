@@ -62,14 +62,21 @@ class Repository(private val ctx: Context) {
         get() = prefs.getString("m3uEpgUrl", null)
         set(v) { prefs.edit().putString("m3uEpgUrl", v).apply() }
 
+    /** Since Dec 2026 the default is English audio + English subtitles (set once, can be changed after). */
+    private fun langDefaults() {
+        if (prefs.getString("langV2", null) == null) {
+            prefs.edit().putString("audioLang", "en").putString("subLang", "en").putString("langV2", "1").apply()
+        }
+    }
+
     /** "nl", "en", … or "orig" */
     var audioLang: String
-        get() = prefs.getString("audioLang", "orig") ?: "orig"
+        get() { langDefaults(); return prefs.getString("audioLang", "en") ?: "en" }
         set(v) { prefs.edit().putString("audioLang", v).apply() }
 
     /** "nl", "en", … or "off" */
     var subLang: String
-        get() = prefs.getString("subLang", "nl") ?: "nl"
+        get() { langDefaults(); return prefs.getString("subLang", "en") ?: "en" }
         set(v) { prefs.edit().putString("subLang", v).apply() }
 
     /** Edge space on TVs (overscan). -1 = automatic (48 dp on a TV, 0 on a phone). */

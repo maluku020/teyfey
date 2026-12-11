@@ -126,8 +126,8 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
             SectionTitle("Films en series")
             var audio by remember { mutableStateOf(repo.audioLang) }
             var subs by remember { mutableStateOf(repo.subLang) }
-            val audioOpts = listOf("orig" to "Origineel", "nl" to "Nederlands", "en" to "Engels", "tr" to "Turks", "de" to "Duits", "fr" to "Frans", "ar" to "Arabisch")
-            val subOpts = listOf("nl" to "Nederlands", "en" to "Engels", "off" to "Uit", "tr" to "Turks", "de" to "Duits", "fr" to "Frans", "ar" to "Arabisch")
+            val audioOpts = listOf("en" to "Engels", "orig" to "Origineel", "nl" to "Nederlands", "tr" to "Turks", "de" to "Duits", "fr" to "Frans", "ar" to "Arabisch")
+            val subOpts = listOf("en" to "Engels", "nl" to "Nederlands", "off" to "Uit", "tr" to "Turks", "de" to "Duits", "fr" to "Frans", "ar" to "Arabisch")
             Action(
                 "Audiotaal: ${audioOpts.firstOrNull { it.first == audio }?.second ?: audio}",
                 "Tik om te wisselen. Werkt als de film meerdere talen heeft.",
