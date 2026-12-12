@@ -137,7 +137,9 @@ function staxUpdateRow(k) {
 
 /* ================================================================ symboolpagina */
 function staxCard(k) {
-  return '<div id="d-rsi"></div><div id="d-ath"></div>' + buyCard(k) + staxBlock(k);
+  let cf = '';
+  if (src(k) === 'B') { const o = cfgHtml('cfgd'); if (o) { cf = `<div class="card fgm rsim" id="d-cfg">${o.html}</div>`; setTimeout(() => animFG(o), 0); } }
+  return '<div id="d-rsi"></div>' + cf + '<div id="d-ath"></div>' + buyCard(k) + staxBlock(k);
 }
 
 /* ================================================================ hoogste prijs ooit (ATH) */
@@ -507,7 +509,7 @@ function renderFearGreed() {
   const sig = JSON.stringify(m), anim = sig !== fgShown; fgShown = sig;
   const start = anim ? 0 : v;
   const hot = v != null && (v < 25 || v > 75); // extreem = grotere vlam
-  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter</span><b id="fg-num" style="color:${col}">${v == null ? '—' : fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+  box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter aandelen</span><b id="fg-num" style="color:${col}">${v == null ? '—' : fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
       <span class="muted">week eerder <b>${we == null ? '—' : fmt(we, 0)}</b></span><span class="muted">VIX <b>${vix == null ? '—' : fmt(vix, 2)}</b></span></div>
     <div class="fg-bar">${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}${v != null ? `<span class="fg-fire ${hot ? 'hot' : ''}" id="fg-fire" style="left:${start}%"><em>🔥</em></span>` : ''}</div>
     <div class="fg-src">${esc(fgShort(m))} <span class="fg-more">ⓘ</span></div>`;
@@ -531,8 +533,48 @@ document.addEventListener('click', e => {
     <div class="sh-sub">Tijdstip</div><div class="note" style="padding:0 16px;word-break:break-word">${esc(m.tijdstip || '—')}</div>
     <div class="sh-sub">Bron</div><div class="note" style="padding:0 16px 16px;word-break:break-word">${esc(m.bron || '—')}</div>`);
 });
+/* ================================================================ crypto-angstmeter (Alternative.me Crypto Fear & Greed Index, gratis) */
+S.cfg = store.get('cfg', null); // { v, lbl, week, t, at }
+const CFG_LBL = { 'extreme fear': 'Extreme angst', fear: 'Angst', neutral: 'Neutraal', greed: 'Hebzucht', 'extreme greed': 'Extreme hebzucht' };
+const cfgShown = {};
+async function cfgLoad() {
+  try {
+    const j = await getJSON('https://api.alternative.me/fng/?limit=8');
+    const d = (j && j.data) || []; if (!d.length) return;
+    S.cfg = { v: +d[0].value, lbl: d[0].value_classification, week: d[7] ? +d[7].value : null, t: +d[0].timestamp * 1000, at: Date.now() };
+    store.set('cfg', S.cfg); renderCryptoFG();
+  } catch (e) {} // lukt het niet: laatste stand blijft staan
+}
+function cfgHtml(idp) {
+  const m = S.cfg; if (!m || m.v == null || isNaN(m.v)) return '';
+  const v = Math.max(0, Math.min(100, m.v));
+  const col = v < 25 ? '#f23645' : v < 45 ? '#ff7b52' : v <= 55 ? '#b2b5be' : v <= 75 ? '#4caf50' : '#089981';
+  const lbl = CFG_LBL[String(m.lbl || '').toLowerCase()] || esc(m.lbl || '—');
+  const anim = cfgShown[idp] !== v; cfgShown[idp] = v;
+  const html = `<div class="fg-top"><span class="fg-t">Angstmeter crypto</span><b id="${idp}-num" style="color:${col}">${fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
+      <span class="muted">week eerder <b>${m.week != null ? fmt(m.week, 0) : '—'}</b></span></div>
+    <div class="fg-bar">${m.week != null ? `<s style="left:${Math.max(0, Math.min(100, m.week))}%"></s>` : ''}<span class="fg-fire ${v < 25 || v > 75 ? 'hot' : ''}" id="${idp}-fire" style="left:${anim ? 0 : v}%"><em>🔥</em></span></div>
+    <div class="fg-src">${new Date(m.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} · Crypto Fear &amp; Greed Index (alternative.me) · geen advies</div>`;
+  return { html, anim, v, idp };
+}
+function animFG(o) {
+  if (!o.anim) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById(o.idp + '-fire'); if (f) f.style.left = o.v + '%'; }));
+  const t0 = performance.now(), num = document.getElementById(o.idp + '-num');
+  const step = t => { const q = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - q, 3); if (num && num.isConnected) num.textContent = fmt(Math.round(o.v * e), 0); if (q < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function renderCryptoFG() {
+  const box = document.getElementById('fgc'); if (!box) return;
+  const o = cfgHtml('cfgw');
+  if (!o) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden'); box.innerHTML = o.html; animFG(o);
+}
+setTimeout(cfgLoad, 2000);
+setInterval(cfgLoad, 3600 * 1000);
+
 const _renderWatch0 = renderWatch;
-renderWatch = function () { _renderWatch0(); renderFearGreed(); };
+renderWatch = function () { _renderWatch0(); renderFearGreed(); renderCryptoFG(); };
 
 function openStaxImport() {
   sheet(`<div class="sh-title">STAX-lijst plakken</div>

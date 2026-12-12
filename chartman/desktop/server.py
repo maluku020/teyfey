@@ -35,7 +35,7 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, li
 # alleen deze sites mag de proxy ophalen (veiligheid)
 ALLOWED = {
     "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com",
-    "data-api.binance.vision", "nfs.faireconomy.media", "raw.githubusercontent.com",
+    "data-api.binance.vision", "nfs.faireconomy.media", "raw.githubusercontent.com", "api.alternative.me",
 }
 # STAX-lijst op de Mac (alleen lezen, nooit schrijven); andere plek via CHARTMAN_STAX_FILE
 STAX_FILE = os.environ.get("CHARTMAN_STAX_FILE") or os.path.expanduser("~/STAXMAN/uitvoer/chartman/stax_chartman.json")
