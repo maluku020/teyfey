@@ -21,8 +21,12 @@
     rol: ['st', 1], rollen: ['st', 1], tabletten: ['st', 1], wasbeurten: ['wb', 1], wasbeurt: ['wb', 1], sc: ['wb', 1]
   };
   function num(t) { return parseFloat(String(t).replace(',', '.')); }
+  // eerst zonder wat tussen haakjes staat ("1 kg (ca. 5 stuks)" = 1 kg); lukt dat niet, dan mét ("6-pack (6 x 0,33 l)")
   function parseSize(text) {
-    var s = String(text || '').toLowerCase().replace(/\(.*?\)/g, ' ');
+    var t = String(text || '').toLowerCase();
+    return parseSize0(t.replace(/\(.*?\)/g, ' ')) || parseSize0(t.replace(/[()]/g, ' '));
+  }
+  function parseSize0(s) {
     var m = s.match(/(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml|stuks|stuk|st|rollen|wasbeurten)\b/);
     if (m) { var u = UNIT[m[3]]; return { u: u[0], v: num(m[1]) * num(m[2]) * u[1] }; }
     m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml|stuks|stuk|stk|st|rollen|rol|tabletten|wasbeurten|wasbeurt|sc)\b/);
@@ -42,7 +46,7 @@
   // hele woordgroepen die anders heten in de winkel
   var PHRASE = [[/jus\s*d['’ ]?\s*orange/g, 'sinaasappelsap'], [/\bwc[\s-]*papier\b/g, 'toiletpapier'],
     [/\bspa\s+blauw\b/g, 'spa reine'], [/\bspa\s+rood\b/g, 'spa intense'], [/\bspa\s+groen\b/g, 'spa'], [/\bkoffie\s*pads\b/g, 'koffiepads'], [/\bthee\s*zakjes\b/g, 'thee'],
-    [/\bpinda\s*kaas\b/g, 'pindakaas'], [/\bfrikandel(len)?\b/g, 'frikandellen'], [/\bpatat\b/g, 'friet']];
+    [/\bpinda\s*kaas\b/g, 'pindakaas'], [/\bdiepvries\s*/g, ''], [/\bfrikandel(len)?\b/g, 'frikandellen'], [/\bpatat\b/g, 'friet']];
   function parseQuery(q) {
     var raw = String(q || '').trim();
     var low = raw.toLowerCase().replace(/½/g, '0,5').replace(/¼/g, '0,25').replace(/¾/g, '0,75');
@@ -60,7 +64,13 @@
     if (size && !(size.v > 0)) size = null;          // "melk 0l" → geen maat
     var toks = words(s).filter(function (w) { return !STOP[w] && !SIZEW[w] && (w.length > 1 || /\d/.test(w)); });
     toks = toks.map(function (w) { return ALIAS[w] || w; });
-    return { raw: raw, qty: Math.max(1, Math.min(qty, 50)), size: size, toks: toks, key: toks.join(' ') + (size ? ' |' + size.u + size.v : '') };
+    // "verse melk": vers is geen woord in de naam, maar houdbaar wil je dan juist niet
+    var avoid = [];
+    if (toks.indexOf('vers') >= 0 || toks.indexOf('verse') >= 0) {
+      toks = toks.filter(function (w) { return w !== 'vers' && w !== 'verse'; });
+      avoid = ['houdbare', 'houdbaar', 'hb', 'uht', 'diepvries'];
+    }
+    return { raw: raw, qty: Math.max(1, Math.min(qty, 50)), size: size, toks: toks, avoid: avoid, key: toks.join(' ') + (size ? ' |' + size.u + size.v : '') + (avoid.length ? ' |vers' : '') };
   }
   // spreektaal → zoals het in de winkel heet
   var ALIAS = { pindakaasje: 'pindakaas', colaatje: 'cola', biertje: 'bier', wcpapier: 'wcpapier', wasmidel: 'wasmiddel',
@@ -122,9 +132,10 @@
     'salami', 'picco', 'cornets', 'cornet', 'soesjes', 'taartjes', 'gebakjes', 'smeerkaas', 'filet', 'americain', 'pate',
     'fuet', 'jubes', 'salmiak', 'zwartwitjes', 'pepsels', 'rondos', 'partjes', 'venco', 'klene', 'katjes', 'haribo', 'tony',
     'sticks', 'tonic', 'reepjes', 'visreepjes', 'pretzels', 'pretzel', 'karamel', 'dropmix', 'roerbak', 'kokosbrood',
-    'scrocchi', 'goudkuipje', 'doritos', 'lays', 'lay', 'croky', 'tuc', 'pringles', 'cheetos', 'smiths', 'duyvis', 'bolletje',
+    'scrocchi', 'goudkuipje', 'doritos', 'lays', 'lay', 'croky', 'tuc', 'pringles', 'cheetos', 'smiths', 'bolletje',
     'verkade', 'handgebrand', 'kettle', 'epixs', 'kronkels', 'hamka', 'tyrrells', 'croutons', 'confiture', 'vlaaifruit', 'vlaai',
-    'spa', 'o2', 'sint', 'baguette', 'baguettes', 'focaccia', 'ciabatta', 'pepernoten', 'kruidnoten', 'chocoladeletter', 'poeder', 'kindly', 'poke', 'bowl', 'airwick', 'navul', 'toiletblok', 'ambi', 'sandwich', 'sandwiches', 'tosti', 'borrelnootjes', 'nootjes', 'krakelingen', 'krakeling', 'toffee', 'toffees', 'stroop', 'chocolonely', 'bonbon', 'koekje', 'drop', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'farfalle', 'tagliatelle', 'lasagne'];
+    'spa', 'o2', 'sint', 'shot', 'shots', 'waterijsjes', 'ijsjes', 'naanbrood', 'naan', 'zuurkool', 'tonight', 'topping',
+    'groentetopping', 'stamppot', 'ice', 'icecream', 'cream', 'sangria', 'wijn', 'sal', 'nougatine', 'stem', 'crushed', 'baguette', 'baguettes', 'focaccia', 'ciabatta', 'pepernoten', 'kruidnoten', 'chocoladeletter', 'poeder', 'kindly', 'poke', 'bowl', 'airwick', 'navul', 'toiletblok', 'ambi', 'sandwich', 'sandwiches', 'tosti', 'nootjes', 'krakelingen', 'krakeling', 'toffee', 'toffees', 'stroop', 'chocolonely', 'bonbon', 'koekje', 'drop', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'farfalle', 'tagliatelle', 'lasagne'];
   var HEADSET = makeSet(HEADS);
   /* Varianten die je niet bedoelt als je ze niet noemt (vallen terug als er niets anders is) */
   var VARIANT = makeSet(['light', 'zero', 'cherry', 'lactosevrij', 'lactose', 'glutenvrij', 'suikervrij', 'decaf', 'cafeinevrij',
@@ -144,7 +155,7 @@
     'karnemelk', 'koffiemelk', 'koffiecreamer', 'tandpasta', 'kindertandpasta', 'sinaasappel', 'sinaasappels',
     'sinaasappelen', 'theelichtjes', 'kokosolie', 'babyolie', 'massageolie', 'lijnzaadolie', 'kipkerrie', 'kaasstengels',
     'eierkoeken', 'paaseieren', 'chocolade-eieren', 'boterkoek', 'pindakaas', 'kruidenboter', 'knoflookboter',
-    'cacaoboter', 'sheaboter', 'kokosboter', 'rijstwafels', 'rijstazijn', 'sinaasappelsap', 'sinaasappelsappen']);
+    'cacaoboter', 'sheaboter', 'kokosboter', 'rijstwafels', 'rijstazijn', 'sinaasappelsap', 'sinaasappelsappen', 'kruidnootjes']);
   // woorden die je niet in het meervoud wilt vinden (bloemen = bloemetjes, vlas ≠ vla)
   // en niet als einde van een samenstelling (zonnebloem, kersenbloem, toiletwater)
   var NOCOMPOUND = makeSet(['bloem', 'zout', 'peper', 'water', 'olie', 'ham', 'jam', 'thee', 'vla']);
@@ -207,7 +218,7 @@
       if (w.length >= 7) {
         for (var hh = 0; hh < HEADS.length; hh++) {
           var hd = HEADS[hh];
-          if (hd.length >= 4 && w.length > hd.length + 2 && w.slice(-hd.length) === hd && !qset[hd]) {
+          if (hd.length >= 4 && w.length > hd.length && w.slice(-hd.length) === hd && !qset[hd]) {
             // het zoekwoord zelf mag de samenstelling zijn (zoek "appelsap" → appelsap)
             var own = false;
             for (var t2 = 0; t2 < q.toks.length; t2++) if (w.indexOf(q.toks[t2]) >= 0 && q.toks[t2].length > hd.length) own = true;
@@ -216,6 +227,12 @@
         }
       }
       if (VARIANT[w]) variant = 1;
+      if (q.avoid && q.avoid.indexOf(w) >= 0) variant = 1;
+    }
+    // "doperwten en wortelen", "rijst met groente": een mengsel, liever het pure product
+    for (var t3 = 0; t3 < q.toks.length; t3++) {
+      var h3 = tokenHit(q.toks[t3], ws);
+      if (h3 && h3.i + 1 < ws.length && (ws[h3.i + 1] === 'en' || ws[h3.i + 1] === 'met') && !qset[ws[h3.i + 1]]) variant = 1;
     }
     // korte namen zijn meestal het "gewone" product
     return { sc: score, v: variant, extra: ws.length - q.toks.length };
@@ -310,10 +327,15 @@
     var tier = pool.filter(function (c) { return within(c, 0.85, 1.15); }), other = false;
     if (!tier.length && !strict) { tier = pool.filter(function (c) { return within(c, 0.5, 2.01); }); other = true; }
     if (!tier.length && !strict) {
-      // geen vergelijkbare maat in deze winkel: dan het goedkoopste dat past, met een vlaggetje
-      // (een te klein pakje wordt verderop weggefilterd: "brood 135 g" naast "1 heel brood" is oneerlijk)
-      tier = pool.slice(); other = true;
-      tier.forEach(function (c) { c.cmp = c.p.p; c.other = !!target; });
+      // geen vergelijkbare maat in deze winkel: dan het goedkoopste dat past, met een vlaggetje.
+      // Wel binnen 3× groter/kleiner (een zakje kerrie van 40 g is geen pot saus van 520 g);
+      // een te klein pakje wordt verderop weggefilterd ("brood 135 g" naast "1 heel brood" is oneerlijk).
+      tier = pool.filter(function (c) {
+        if (!target || !c.z || c.z.u !== target.u) return true;
+        var r = c.z.v / target.v; return r >= 0.33 && r <= 3.01;
+      }); other = true;
+      if (!tier.length) return [];
+      tier.forEach(function (c) { c.cmp = cmpPrice(c, target); c.other = !!target; });
       tier.sort(function (a, b) { return (a.cmp - b.cmp) || (a.x - b.x); });
       return tier;
     }

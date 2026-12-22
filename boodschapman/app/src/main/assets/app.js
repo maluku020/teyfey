@@ -110,7 +110,8 @@
     if (!DATA) return;
     el.className = 'status';
     var n = activeChains().length;
-    el.textContent = (DATA_DATE ? 'Prijzen ' + niceDate(DATA_DATE) : 'Prijzen geladen') + ' · ' + n + ' winkel' + (n === 1 ? '' : 's');
+    el.textContent = (DATA_DATE ? niceDate(DATA_DATE) : 'prijzen geladen') + ' · ' + n + ' winkel' + (n === 1 ? '' : 's');
+    el.title = 'Prijzen van ' + niceDate(DATA_DATE);
   }
   function cacheGet() {
     if (!window.caches) return Promise.resolve(null);
@@ -299,7 +300,17 @@
     return stops + miss;
   }
 
+  // Balkje bovenaan met het plan, zodat je bij een lange lijst niet hoeft te scrollen
+  function renderSumbar() {
+    var b = $('sumbar');
+    if (!RES || !RES.rec || S.list.length < 4) { b.hidden = true; return; }
+    var names = RES.rec.stores.map(function (s) { return meta(s).name; });
+    b.innerHTML = '<span>💡</span><span class="s-what">' + esc(names.length === 1 ? 'Alles bij ' + names[0] : names.join(' + ')) +
+      '</span><span class="s-eur">' + eur(RES.rec.total) + '</span><span class="s-go">bekijk ↓</span>';
+    b.hidden = false;
+  }
   function renderResult() {
+    renderSumbar();
     var box = $('result');
     if (!S.list.length) { box.innerHTML = ''; return; }
     if (!DATA) {
@@ -490,6 +501,7 @@
       if (pk) { var a = pk.getAttribute('data-pick').split('|'); pickSheet(+a[0], a[1]); }
     };
     $('sheet').onclick = function (e) { if (e.target.id === 'sheet') closeSheet(); };
+    $('sumbar').onclick = function () { var p = document.querySelector('.plan'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var tabs = document.querySelectorAll('.tabs button');
     for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () { show(this.getAttribute('data-v')); };
     $('settings').onclick = function (e) {
