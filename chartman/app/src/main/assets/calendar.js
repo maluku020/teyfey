@@ -68,8 +68,72 @@ async function loadCalendar(force, srcKey) {
 }
 function loadAllCalendars() { loadCalendar(false, 'ff'); loadCalendar(false, 'cc'); }
 
+/* ---------------------------------------------------------------- soorten (zoals TradingView) */
+// de gratis feed zegt niet welke soort nieuws het is; we lezen het af aan de naam
+const CATS = [
+  ['earn', 'Kwartaalcijfers (jouw aandelen)'],
+  ['money', 'Rente & centrale bank', /rate decision|interest rate|cash rate|bank rate|federal funds|policy rate|refinancing|fomc|ecb|boe|boj|rba|rbnz|snb|boc|monetary|minutes|press conference|speaks|testifies|money supply|\bm2\b|lending|reserve/i],
+  ['prices', 'Prijzen & inflatie', /\bcpi\b|\bppi\b|\bpce\b|inflation|price|deflator|\bhicp\b/i],
+  ['labor', 'Banen', /employment|payroll|non-farm|jobless|unemployment|claimant|jolts|job|wage|hourly earnings|labor|labour/i],
+  ['gdp', 'BBP (economie)', /\bgdp\b/i],
+  ['consumer', 'Consumenten', /retail|consumer|spending|personal income|confidence|sentiment|\bsales\b/i],
+  ['business', 'Bedrijven & industrie', /pmi|\bism\b|industrial|manufacturing|durable|factory|business|production|orders|capacity|inventor|empire|philly|services|output|capital/i],
+  ['housing', 'Huizen', /housing|home|building|mortgage|house|construction|pending/i],
+  ['bonds', 'Obligaties', /auction|bond|\bbill\b|\bnote\b|yield|gilt|bund|\bbtp\b|\boat\b|treasury/i],
+  ['trade', 'Handel', /trade|current account|import|export/i],
+  ['gov', 'Overheid', /budget|government|federal|debt|election|fiscal|parliament/i],
+  ['tax', 'Belastingen', /\btax/i],
+  ['holiday', 'Feestdagen', /holiday/i],
+];
+function evCat(e) {
+  if (e.kind === 'earn') return 'earn';
+  if (e.impact === 'Holiday') return 'holiday';
+  for (const c of CATS) if (c[2] && c[2].test(e.title || '')) return c[0];
+  return 'other';
+}
+const catName = id => (CATS.find(c => c[0] === id) || [id, 'Overig'])[1];
+const PERIODS = [['komend', 'Komend'], ['gisteren', 'Gisteren'], ['vandaag', 'Vandaag'], ['morgen', 'Morgen'], ['week', 'Deze week'], ['volgende', 'Volgende week'], ['later', 'Verder vooruit (TradingView)']];
+// standaard-instellingen voor de nieuwe bovenbalk (oude bewaarde filters blijven werken)
+if (CAL.filt.per == null) CAL.filt.per = 'komend';
+if (CAL.filt.cat == null) CAL.filt.cat = '';
+if (CAL.filt.important == null) CAL.filt.important = false;
+
+function dayStartMs(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function periodRange(per) {
+  const now = Date.now(), d0 = dayStartMs(now), D = 86400000;
+  const wk = d0 - ((new Date(d0).getDay() + 6) % 7) * D; // maandag van deze week
+  switch (per) {
+    case 'gisteren': return [d0 - D, d0];
+    case 'vandaag': return [d0, d0 + D];
+    case 'morgen': return [d0 + D, d0 + 2 * D];
+    case 'week': return [wk, wk + 7 * D];
+    case 'volgende': return [wk + 7 * D, wk + 14 * D];
+    default: return [now - 60 * 60000, Infinity]; // komend: vanaf een uur geleden (net uitgekomen blijft even staan)
+  }
+}
+/* kwartaalcijfers van jouw eigen aandelen als regels in de kalender */
+function earnEvents() {
+  if (CAL.src !== 'ff' || typeof earnMs !== 'function') return [];
+  const keys = new Set(S.watch.filter(w => !isSec(w) && src(w) === 'Y'));
+  if (S.stax && S.stax.items) Object.keys(S.stax.items).forEach(k => keys.add(k));
+  const out = [];
+  keys.forEach(k => {
+    const t = earnMs(k); if (!t) return;
+    out.push({ kind: 'earn', key: k, date: new Date(t).toISOString(), t, title: displaySym(k) + ' kwartaalcijfers', name: (nameOf(k) || '').split(' · ')[0], country: typeof curCode === 'function' ? curCode(k) : 'USD', impact: 'High' });
+  });
+  return out;
+}
 function visibleEvents() {
-  return CAL.events.filter(e => CAL.filt.imp.includes(e.impact) && (!CAL.filt.cur.length || CAL.filt.cur.includes(e.country)));
+  const f = CAL.filt, [a, b] = periodRange(f.per);
+  return CAL.events.concat(earnEvents()).filter(e => {
+    const t = e.t || new Date(e.date).getTime();
+    if (!(t >= a && t < b)) return false;
+    if (f.important && e.kind !== 'earn' && e.impact !== 'High') return false;
+    if (!f.important && e.kind !== 'earn' && !f.imp.includes(e.impact)) return false;
+    if (f.cur.length && !f.cur.includes(e.country)) return false;
+    if (f.cat && evCat(e) !== f.cat) return false;
+    return true;
+  }).sort((x, y) => (x.t || new Date(x.date).getTime()) - (y.t || new Date(y.date).getTime()));
 }
 function untilTxt(ms) {
   const m = Math.round(ms / 60000);
@@ -79,73 +143,106 @@ function untilTxt(ms) {
   if (h < 24) return h + 'u ' + (r ? r + 'm' : '');
   const d = Math.floor(h / 24); return d + 'd ' + (h % 24) + 'u';
 }
-// hele-dag-bericht: middernacht in de tijd van de bron (New York: -04:00 in de zomer, -05:00 in de winter; vroeger alleen zomer)
+// aftellen zoals TradingView: binnen het uur "over 26:28", anders "over 3u 10m"
+function countTxt(ms) {
+  if (ms <= 0) return 'nu';
+  if (ms < 3600000) { const s = Math.floor(ms / 1000); return 'over ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  const h = Math.floor(ms / 3600000); // kort houden, zodat het op één regel past
+  return h < 48 ? 'over ' + h + ' uur' : 'over ' + Math.floor(h / 24) + ' dagen';
+}
+// hele-dag-bericht: middernacht in de tijd van de bron (New York: -04:00 in de zomer, -05:00 in de winter)
 function isAllDay(e) { return e.impact === 'Holiday' || (/T00:00(:00)?/.test(String(e.date)) && /Day|Holiday/i.test(e.title)); }
+const bars = imp => { const n = { High: 3, Medium: 2, Low: 1 }[imp] || 0; return `<span class="ev-bars" title="${IMP[imp] ? IMP[imp].t : ''}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`; };
 
 function renderCal() {
   const box = $('#cal-list'); if (!box) return;
-  // filters
-  $('#cal-imp').innerHTML = ['High', 'Medium', 'Low', 'Holiday'].map(i =>
-    `<button class="chip ${CAL.filt.imp.includes(i) ? 'on' : ''}" data-imp="${i}"><span class="fold" style="background:${IMP[i].c}"></span>${IMP[i].t}</button>`).join('');
-  const curList = [...new Set(CURS.concat(CAL.events.map(e => e.country).filter(Boolean)))];
-  $('#cal-src').innerHTML = Object.entries(SOURCES).map(([key, s]) => `<button class="${CAL.src === key ? 'on' : ''}" data-src="${key}">${key === 'ff' ? 'Forex' : 'Crypto'}</button>`).join('');
-  $('#cal-cur').innerHTML = `<button class="chip ${!CAL.filt.cur.length ? 'on' : ''}" data-cur="">Alle</button>` +
-    curList.map(c => `<button class="chip ${CAL.filt.cur.includes(c) ? 'on' : ''}" data-cur="${c}">${FLAG[c] || ''} ${c}</button>`).join('');
+  const f = CAL.filt;
+  $('#cal-src').innerHTML = Object.entries(SOURCES).map(([key]) => `<button class="${CAL.src === key ? 'on' : ''}" data-src="${key}">${key === 'ff' ? 'Forex' : 'Crypto'}</button>`).join('');
   $('#cal-bell').classList.toggle('on', CAL.notify.on);
+  const perName = (PERIODS.find(p => p[0] === f.per) || PERIODS[0])[1].replace(' (TradingView)', '');
+  const curLbl = !f.cur.length ? '🌍 Alle landen' : f.cur.length === 1 ? `${FLAG[f.cur[0]] || ''} ${f.cur[0]}` : `${f.cur.length} landen`;
+  $('#cal-bar').innerHTML =
+    `<button class="pill2 ${f.important ? 'on' : ''}" data-f="imp">${bars('High')} Belangrijk</button>` +
+    `<button class="pill2 ${f.per !== 'komend' ? 'on' : ''}" data-f="per">${perName} ▾</button>` +
+    `<button class="pill2 ${f.cat ? 'on' : ''}" data-f="cat">${f.cat ? esc(catName(f.cat)) : 'Alle soorten'} ▾</button>` +
+    `<button class="pill2 ${f.cur.length ? 'on' : ''}" data-f="cur">${curLbl} ▾</button>`;
 
+  if (f.per === 'later') { renderLater(box); return; }
   if (CAL.loading && !CAL.events.length) { box.innerHTML = '<div class="empty">Kalender laden…</div>'; return; }
   if (!CAL.events.length) { box.innerHTML = `<div class="empty">Kon de kalender niet laden.${CAL.err ? '<br><small>' + esc(CAL.err) + '</small>' : ''}<br><br><button class="btn ghost" id="cal-retry" style="width:auto;display:inline-block;padding:10px 20px">Opnieuw proberen</button></div>`; return; }
 
-  const now = Date.now(), all = visibleEvents();
-  const days = calDays().concat('later'), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
-  const list = cur === 'later' ? [] : all.filter(e => dayKey(e.date) === cur);
-  // dagenrij + pijltjes
-  const di = days.indexOf(cur);
-  $('#cal-days').innerHTML = `<button class="dnav" data-dstep="-1" ${di <= 0 ? 'disabled' : ''}>◀</button><div class="dstrip scroll-x" id="cal-dstrip">` +
-    days.map(dk => {
-      if (dk === 'later') return `<button class="dchip later ${cur === 'later' ? 'on' : ''}" data-day="later"><span class="dw">Later</span><span class="dd">weken ▸</span></button>`;
-      const d = new Date(dk + 'T12:00:00'), isT = dk === todayKey();
-      const hasHigh = CAL.events.some(e => dayKey(e.date) === dk && e.impact === 'High');
-      return `<button class="dchip ${dk === cur ? 'on' : ''} ${isT ? 'today' : ''}" data-day="${dk}"><span class="dw">${isT ? 'Vandaag' : d.toLocaleDateString('nl-NL', { weekday: 'short' })}</span><span class="dd">${d.getDate()} ${d.toLocaleDateString('nl-NL', { month: 'short' })}</span>${hasHigh ? '<i></i>' : ''}</button>`;
-    }).join('') + `</div><button class="dnav" data-dstep="1" ${di >= days.length - 1 ? 'disabled' : ''}>▶</button>`;
-  requestAnimationFrame(() => { const on = document.querySelector('#cal-dstrip .dchip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); });
-  if (cur === 'later') { $('#cal-next').innerHTML = ''; renderLater(box); return; }
-  // volgende belangrijke gebeurtenis
-  const next = all.find(e => new Date(e.date).getTime() > now && (e.impact === 'High' || e.impact === 'Medium'));
-  let h = '', nx = '';
-  if (next) {
-    const t = new Date(next.date).getTime();
-    nx = `<div class="cal-next" style="border-color:${IMP[next.impact].c};cursor:pointer" data-ev="${esc(evId(next))}">
-      <div class="muted">Volgende ${next.impact === 'High' ? 'groot' : 'belangrijk'} nieuws</div>
-      <div class="cn-t"><span class="fold" style="background:${IMP[next.impact].c}"></span>${FLAG[next.country] || ''} ${esc(next.country)} · ${esc(next.title)}</div>
-      <div class="cn-c">over <b id="cal-count" data-t="${t}">${untilTxt(t - now)}</b> · ${new Date(t).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>`;
-  }
-  // per dag
-  let day = '', firstUpcoming = true;
+  const now = Date.now(), list = visibleEvents();
+  let h = '', day = '', firstUpcoming = true;
   for (const e of list) {
-    const d = new Date(e.date), t = d.getTime();
+    const t = e.t || new Date(e.date).getTime(), d = new Date(t);
     const dk = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
     if (dk !== day) { day = dk; const today = d.toDateString() === new Date().toDateString(); h += `<div class="cal-day ${today ? 'today' : ''}">${today ? 'Vandaag · ' : ''}${dk}</div>`; }
     const past = t < now - 60000;
     const anchor = !past && firstUpcoming ? ' id="cal-now"' : ''; if (!past) firstUpcoming = false;
+    if (e.kind === 'earn') {
+      h += `<div class="ev-row"${anchor} data-earn="${esc(e.key)}">
+        <div class="ev-tm earn">📊</div>
+        <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>
+          <div class="ev-sub"><span class="ev-flag">${FLAG[e.country] || ''}</span><span class="muted ev-name">${esc(e.name || '')}</span>
+          <span class="ev-col wide"><small>Wanneer</small><b class="${past ? '' : 'cd'}" ${past ? '' : `data-cd="${t}"`}>${past ? 'geweest' : countTxt(t - now)}</b></span></div></div>
+        <div class="ev-chev">›</div></div>`;
+      continue;
+    }
     const time = isAllDay(e) ? 'Hele dag' : d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-    h += `<div class="cal-row ${past ? 'past' : ''}"${anchor} data-ev="${esc(evId(e))}">
-      <div class="cr-time">${time}</div>
-      <div class="cr-cur">${FLAG[e.country] || ''}<span>${esc(e.country)}</span></div>
-      <span class="fold" style="background:${IMP[e.impact] ? IMP[e.impact].c : '#787b86'}" title="${IMP[e.impact] ? IMP[e.impact].t : ''}"></span>
-      <div class="cr-main"><div class="cr-title">${esc(e.title)}</div>
-        ${e.forecast || e.previous || e.actual ? `<div class="cr-nums">${e.actual ? `<span>Echt <b>${esc(e.actual)}</b></span>` : ''}${e.forecast ? `<span>Verw. <b>${esc(e.forecast)}</b></span>` : ''}${e.previous ? `<span>Vorige <b>${esc(e.previous)}</b></span>` : ''}</div>` : ''}
-      </div></div>`;
+    const tmCls = past ? 'past' : e.impact === 'High' ? 'high' : e.impact === 'Medium' ? 'mid' : '';
+    const actual = e.actual ? `<b>${esc(e.actual)}</b>` : past ? '<b class="muted">—</b>' : `<b class="cd" data-cd="${t}">${countTxt(t - now)}</b>`;
+    h += `<div class="ev-row ${past ? 'past' : ''}"${anchor} data-ev="${esc(evId(e))}">
+      <div class="ev-tm ${tmCls}">${time}</div>
+      <div class="ev-body"><div class="ev-title">${esc(e.title)}</div>
+        <div class="ev-sub"><span class="ev-flag" title="${esc(e.country)}">${FLAG[e.country] || esc(e.country)}</span>${bars(e.impact)}
+          <span class="ev-col"><small>Echt</small>${actual}</span>
+          <span class="ev-col"><small>Verwacht</small><b>${e.forecast ? esc(e.forecast) : ''}</b></span>
+          <span class="ev-col"><small>Vorige</small><b>${e.previous ? esc(e.previous) : ''}</b></span></div></div>
+      <div class="ev-chev">›</div></div>`;
   }
-  if (!list.length) h += `<div class="empty">Geen nieuws op deze dag${CAL.filt.cur.length || CAL.filt.imp.length < 4 ? ' met deze filters' : ''}.</div>`;
-  h += `<div class="note" style="padding:16px">Bron: ${SOURCES[CAL.src].name}-kalender (gratis feed van Fair Economy)${CAL.src === 'cc' ? ', impact beoordeeld voor crypto' : ''}. Tijden in Nederlandse tijd. Het echte cijfer staat niet in de gratis feed; bekijk het op ${SOURCES[CAL.src].site.replace('https://www.', '')}.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
-  $('#cal-next').innerHTML = nx;
-  const keep = box.scrollTop, first = box.dataset.day !== cur;
+  const filtered = f.important || f.cat || f.cur.length || f.imp.length < 4;
+  if (!list.length) h += `<div class="empty">Geen nieuws in deze periode${filtered ? ' met deze filters' : ''}.${f.per === 'volgende' ? '<br><small>Volgende week staat er pas in als de bron hem heeft (meestal vanaf het weekend). Kies anders "Verder vooruit".</small>' : ''}</div>`;
+  h += `<div class="note" style="padding:16px">Bron: ${SOURCES[CAL.src].name}-kalender (gratis feed van Fair Economy)${CAL.src === 'cc' ? ', impact beoordeeld voor crypto' : ', plus de kwartaalcijfers van jouw aandelen'}. Tijden in Nederlandse tijd. De soort lezen we af aan de naam. Het echte cijfer staat niet altijd meteen in de gratis feed; tik op een bericht om het op ${SOURCES[CAL.src].site.replace('https://www.', '')} te bekijken.${CAL.fetchedAt ? ' Bijgewerkt ' + new Date(CAL.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}</div>`;
+  const sig = CAL.src + '|' + f.per + '|' + f.cat + '|' + f.important + '|' + f.cur.join(',');
+  const keep = box.scrollTop, first = box.dataset.day !== sig;
   box.innerHTML = h;
   if (first) {
-    box.dataset.day = cur; box.scrollTop = 0;
-    const a = cur === todayKey() ? $('#cal-now') : null; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 40);
+    box.dataset.day = sig; box.dataset.sig = ''; box.scrollTop = 0;
+    const a = (f.per === 'vandaag' || f.per === 'week') ? $('#cal-now') : null; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.offsetTop - 50);
   } else box.scrollTop = keep;
+}
+// aftellen elke seconde bijwerken (alleen als de kalender in beeld is)
+setInterval(() => {
+  if (curView !== 'cal' || document.hidden) return;
+  const now = Date.now();
+  document.querySelectorAll('#cal-list [data-cd]').forEach(el => { el.textContent = countTxt(+el.dataset.cd - now); });
+}, 1000);
+/* keuzelijstjes zoals bij TradingView (rondje = gekozen) */
+function calPick(kind) {
+  const f = CAL.filt;
+  const radio = (on, label, attr) => `<button class="opt radio" ${attr}><span style="flex:1">${label}</span><span class="rd ${on ? 'on' : ''}"></span></button>`;
+  if (kind === 'per') sheet(`<div class="sh-title">Periode</div>` + PERIODS.map(([id, n]) => radio(f.per === id, n, `data-set-per="${id}"`)).join(''));
+  if (kind === 'cat') {
+    const counts = {}; CAL.events.concat(earnEvents()).forEach(e => { const c = evCat(e); counts[c] = (counts[c] || 0) + 1; });
+    const ids = CATS.map(c => c[0]).concat('other').filter(id => counts[id] || id === f.cat);
+    sheet(`<div class="sh-title">Soort nieuws</div>` + radio(!f.cat, 'Alle soorten', 'data-set-cat=""') + ids.map(id => radio(f.cat === id, esc(catName(id)), `data-set-cat="${id}"`)).join(''), true);
+  }
+  if (kind === 'cur') {
+    const curList = [...new Set(CURS.concat(CAL.events.map(e => e.country).filter(Boolean)))];
+    sheet(`<div class="sh-title">Landen / munten</div><div class="note" style="padding:0 16px 6px">Je kunt er meer kiezen.</div>` + radio(!f.cur.length, '🌍 Alle landen', 'data-set-cur=""') +
+      curList.map(c => `<button class="opt radio" data-set-cur="${c}"><span style="flex:1">${FLAG[c] || ''} ${c}</span><span class="rd sq ${f.cur.includes(c) ? 'on' : ''}"></span></button>`).join(''), true);
+  }
+  $('#sheet-body').onclick = ev => {
+    const p = ev.target.closest('[data-set-per]'), c = ev.target.closest('[data-set-cat]'), u = ev.target.closest('[data-set-cur]');
+    if (p) { f.per = p.dataset.setPer; closeSheet(); }
+    else if (c) { f.cat = c.dataset.setCat; closeSheet(); }
+    else if (u) {
+      const v = u.dataset.setCur;
+      f.cur = !v ? [] : f.cur.includes(v) ? f.cur.filter(x => x !== v) : f.cur.concat(v);
+      store.set('cal_filt', f); renderCal(); calPick('cur'); return;
+    } else return;
+    store.set('cal_filt', f); renderCal();
+  };
 }
 
 /* Verder vooruit: de officiële gratis economische kalender van TradingView (widget) */
@@ -153,7 +250,7 @@ function renderLater(box) {
   const cmap = { USD: 'us', EUR: 'eu', GBP: 'gb', JPY: 'jp', CNY: 'cn', CAD: 'ca', AUD: 'au', NZD: 'nz', CHF: 'ch' };
   const imap = { High: '1', Medium: '0', Low: '-1' };
   const countries = (CAL.filt.cur.length ? CAL.filt.cur : CURS).map(c => cmap[c]).filter(Boolean).join(',');
-  const imp = CAL.filt.imp.map(i => imap[i]).filter(v => v != null).join(',') || '-1,0,1';
+  const imp = CAL.filt.important ? '1' : (CAL.filt.imp.map(i => imap[i]).filter(v => v != null).join(',') || '-1,0,1');
   const sig = countries + '|' + imp + '|' + CAL.src;
   if (box.dataset.day === 'later' && box.dataset.sig === sig) return;
   box.dataset.day = 'later'; box.dataset.sig = sig; box.scrollTop = 0;
@@ -199,7 +296,6 @@ function ffDayUrl(dk) {
 
 /* meldingen: X minuten voor nieuws met de gekozen impact */
 function calTick() {
-  const c = $('#cal-count'); if (c && curView === 'cal') c.textContent = untilTxt(+c.dataset.t - Date.now());
   const both = new Map(); CAL.data.ff.events.concat(CAL.data.cc.events).forEach(e => { if (!both.has(evId(e)) || CAL.notify.imp.includes(e.impact)) both.set(evId(e), e); });
   if (!both.size) return;
   const now = Date.now(), win = CAL.notify.min * 60000;
@@ -295,36 +391,33 @@ function openEvent(id) {
 
 $('#v-cal').addEventListener('click', e => {
   const evEl = e.target.closest('[data-ev]'); if (evEl) { openEvent(evEl.dataset.ev); return; }
-  const im = e.target.closest('[data-imp]'), cu = e.target.closest('[data-cur]');
-  if (im) { const i = im.dataset.imp; CAL.filt.imp = CAL.filt.imp.includes(i) ? CAL.filt.imp.filter(x => x !== i) : CAL.filt.imp.concat(i); }
-  else if (cu) {
-    const c = cu.dataset.cur;
-    if (!c) CAL.filt.cur = [];
-    else CAL.filt.cur = CAL.filt.cur.includes(c) ? CAL.filt.cur.filter(x => x !== c) : CAL.filt.cur.concat(c);
+  const er = e.target.closest('[data-earn]'); if (er) { openDetail(er.dataset.earn); return; }
+  const fb = e.target.closest('[data-f]');
+  if (fb) {
+    const k = fb.dataset.f;
+    if (k === 'imp') { CAL.filt.important = !CAL.filt.important; store.set('cal_filt', CAL.filt); renderCal(); }
+    else calPick(k);
+    return;
   }
-  else if (e.target.closest('[data-pm]')) { pickMonth = new Date(pickMonth.getFullYear(), pickMonth.getMonth() + +e.target.closest('[data-pm]').dataset.pm, 1); renderPicker(); return; }
-  else if (e.target.closest('[data-pick]')) {
+  if (e.target.closest('[data-pm]')) { pickMonth = new Date(pickMonth.getFullYear(), pickMonth.getMonth() + +e.target.closest('[data-pm]').dataset.pm, 1); renderPicker(); return; }
+  if (e.target.closest('[data-pick]')) {
     const dk = e.target.closest('[data-pick]').dataset.pick;
-    if (calDays().includes(dk)) { CAL.day = dk; renderCal(); }
+    const t = new Date(dk + 'T12:00:00').getTime();
+    if (calDays().includes(dk)) {
+      // de periode kiezen waar die dag in valt
+      CAL.filt.per = ['vandaag', 'morgen', 'gisteren', 'week', 'volgende'].find(p => { const r = periodRange(p); return t >= r[0] && t < r[1]; }) || 'komend';
+      store.set('cal_filt', CAL.filt); renderCal();
+    }
     else { const u = ffDayUrl(dk); if (window.Native && Native.openUrl) Native.openUrl(u); else window.open(u, '_blank'); }
     return;
   }
-  else if (e.target.closest('[data-src]')) {
+  if (e.target.closest('[data-src]')) {
     CAL.src = e.target.closest('[data-src]').dataset.src; store.set('cal_src', CAL.src);
     const b = $('#cal-list'); b.dataset.day = ''; b.dataset.sig = '';
     renderCal(); loadCalendar(); return;
   }
-  else if (e.target.closest('[data-day]')) { CAL.day = e.target.closest('[data-day]').dataset.day; renderCal(); return; }
-  else if (e.target.closest('[data-dstep]')) {
-    const days = calDays().concat('later'), cur = CAL.day && days.includes(CAL.day) ? CAL.day : todayKey();
-    const i = days.indexOf(cur) + +e.target.closest('[data-dstep]').dataset.dstep;
-    if (i >= 0 && i < days.length) { CAL.day = days[i]; renderCal(); }
-    return;
-  }
-  else if (e.target.closest('#cal-retry') || e.target.closest('#cal-reload')) { loadCalendar(true); return; }
-  else if (e.target.closest('#cal-bell')) { openCalSettings(); return; }
-  else return;
-  store.set('cal_filt', CAL.filt); renderCal();
+  if (e.target.closest('#cal-retry') || e.target.closest('#cal-reload')) { loadCalendar(true); return; }
+  if (e.target.closest('#cal-bell')) { openCalSettings(); return; }
 });
 loadAllCalendars();
 setInterval(calTick, 20000);
