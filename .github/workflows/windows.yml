@@ -31,7 +31,6 @@ jobs:
           Copy-Item -Recurse "vlctmp/vlc-$v/plugins" "$dst/plugins"
           # plugins.dat = VLC's list of its 365 plugins; without it VLC scans them all at every start.
           & "vlctmp/vlc-$v/vlc-cache-gen.exe" "$dst/plugins"
-          Copy-Item "vlctmp/vlc-$v/vlc-cache-gen.exe" vlc-cache-gen.exe
           if (Test-Path "$dst/plugins/plugins.dat") { "plugins.dat OK" } else { "plugins.dat ontbreekt" }
       - name: Build installer + portable
         shell: bash
@@ -42,7 +41,8 @@ jobs:
           Copy-Item (Get-ChildItem build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName ../Teyfey-Windows.msi
           # Make the plugin list again in the final folder (file times changed while copying).
           $pl = Get-ChildItem build/compose/binaries/main/app/Teyfey -Recurse -Directory -Filter plugins | Where-Object { $_.FullName -like "*vlc*" } | Select-Object -First 1
-          if ($pl) { & ./vlc-cache-gen.exe $pl.FullName; "cache-gen in eindmap: exit $LASTEXITCODE, map $($pl.FullName)" }
+          # Run it from the VLC folder: it needs libvlc.dll next to it.
+          if ($pl) { & "vlctmp/vlc-3.0.21/vlc-cache-gen.exe" $pl.FullName; "cache-gen in eindmap: exit $LASTEXITCODE, map $($pl.FullName)" }
           $global:LASTEXITCODE = 0
           Compress-Archive -Path build/compose/binaries/main/app/Teyfey -DestinationPath ../Teyfey-Windows-portable.zip
       # Fixed release "windows" (not "latest", so the Android link keeps working).
