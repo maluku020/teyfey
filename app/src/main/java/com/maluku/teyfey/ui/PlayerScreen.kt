@@ -134,8 +134,9 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
     var speakerSel by remember { mutableStateOf(false) }   // speaker icon selected with ◀ ▶
     LaunchedEffect(overlay) { if (!overlay) speakerSel = false }
     fun toggleMute() {
-        setMute(!muted)
-        android.widget.Toast.makeText(view.context, if (muted) "Geluid uit" else "Geluid aan", android.widget.Toast.LENGTH_SHORT).show()
+        val nowMuted = !muted
+        setMute(nowMuted)
+        android.widget.Toast.makeText(view.context, if (nowMuted) "Geluid uit" else "Geluid aan", android.widget.Toast.LENGTH_SHORT).show()
     }
     LaunchedEffect(muted) { pb.setMuted(muted) }
 

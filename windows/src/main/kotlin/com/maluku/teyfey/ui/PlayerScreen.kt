@@ -130,8 +130,9 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
     var speakerSel by remember { mutableStateOf(false) }
     LaunchedEffect(overlay) { if (!overlay) speakerSel = false }
     fun toggleMute() {
-        setMute(!muted)
-        Toaster.show(if (muted) "Geluid uit" else "Geluid aan")
+        val nowMuted = !muted
+        setMute(nowMuted)
+        Toaster.show(if (nowMuted) "Geluid uit" else "Geluid aan")
     }
     DisposableEffect(Unit) {
         PlayerMute.onToggle = { toggleMute(); showOverlay() }

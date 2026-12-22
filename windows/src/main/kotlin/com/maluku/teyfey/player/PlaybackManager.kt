@@ -91,6 +91,9 @@ class PlaybackManager {
 
     private var retries = 0
     private var startPosMs = 0L
+    /** Last playing position of a film/episode, for picking up again after a hiccup. */
+    @Volatile private var lastTimeMs = 0L
+    @Volatile private var lengthMs = 0L
     /** Wanted subtitle language for films/series ("nl", "en", …) or null = off. */
     private var subPref: String? = null
     /** Wanted audio language ("en", "nl", …) or "orig". */
@@ -152,9 +155,19 @@ class PlaybackManager {
                 _buffering.value = false
                 _error.value = null
                 retries = 0
-                if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted
-                scope.launch { delay(400); if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
+                // Never call back into VLC from inside a VLC event (that can freeze the player):
+                // do it a moment later on our own thread.
+                scope.launch {
+                    for (wait in longArrayOf(50, 400)) {
+                        delay(wait)
+                        runCatching { if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
+                    }
+                }
                 if (!subsChosen && _media.value?.live == false) chooseSubtitles()
+            }
+
+            override fun timeChanged(mediaPlayer: MediaPlayer, newTime: Long) {
+                if (newTime > 0) lastTimeMs = newTime
             }
 
             override fun paused(mediaPlayer: MediaPlayer) {
@@ -167,7 +180,22 @@ class PlaybackManager {
 
             override fun finished(mediaPlayer: MediaPlayer) {
                 _playing.value = false
-                if (_media.value?.live == true) reconnect(500) else _ended.value++
+                val m = _media.value
+                when {
+                    m?.live == true -> reconnect(500)
+                    // A film that "ends" more than 2 minutes before its real end lost its
+                    // connection: pick up where it was instead of jumping to the next episode.
+                    lengthMs > 0 && lastTimeMs in 1 until lengthMs - 120_000 && retries < 4 -> {
+                        retries++
+                        _error.value = "Verbinding herstellen… ($retries)"
+                        reconnect(1500L * retries)
+                    }
+                    else -> _ended.value++
+                }
+            }
+
+            override fun lengthChanged(mediaPlayer: MediaPlayer, newLength: Long) {
+                if (newLength > 0) lengthMs = newLength
             }
 
             override fun error(mediaPlayer: MediaPlayer) {
@@ -210,6 +238,7 @@ class PlaybackManager {
         _error.value = null
         retries = 0
         startPosMs = startMs
+        lengthMs = 0L
         load(p, startMs)
     }
 
@@ -220,6 +249,7 @@ class PlaybackManager {
         }
         frame = null
         subsChosen = false
+        lastTimeMs = startMs
         _buffering.value = true
         val opts = ArrayList<String>()
         opts += ":http-user-agent=${Net.USER_AGENT}"
@@ -234,7 +264,9 @@ class PlaybackManager {
 
     private fun reconnect(delayMs: Long) {
         val p = _media.value ?: return
-        val pos = if (p.live) 0L else (player?.status()?.time() ?: 0L)
+        // Use the last position VLC reported: asking VLC now (after an error, inside its
+        // event) gives 0 and can freeze it, so films restarted from the beginning.
+        val pos = if (p.live) 0L else lastTimeMs
         scope.launch {
             delay(delayMs)
             if (_media.value == p) load(p, pos)
