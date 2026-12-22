@@ -1228,13 +1228,17 @@ function openAlertSheet(preset, key) {
 }
 function renderAlerts() {
   const box = $('#al-list');
-  if (!S.alerts.length) { box.innerHTML = '<div class="empty">Nog geen alarmen.<br>Open een grafiek en tik op 🔔 Alarm.</div>'; return; }
+  if (!S.alerts.length) { box.innerHTML = '<div class="empty">Nog geen alarmen.<br>Open een aandeel of munt en tik op het klokje onder de grafiek, of tik op 🔔 Alarm in de Grafiek-tab.</div>'; return; }
   box.innerHTML = S.alerts.map(a => {
     const q = Q[a.key];
-    const d = a.on ? `Nu ${q ? fmt(q.price) : '—'} · gemaakt ${new Date(a.created).toLocaleDateString('nl-NL')}` : (a.hitAt ? `Afgegaan ${new Date(a.hitAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} op ${fmt(a.hitPrice)}` : 'Uit');
+    const dist = q && q.price ? (a.price / q.price - 1) * 100 : null; // hoe ver de koers nog moet
+    const d = a.on ? `Nu ${q ? fmt(q.price) : '—'}${dist != null ? ` · nog ${dist >= 0 ? '+' : ''}${fmt(dist, 2)}%` : ''} · gemaakt ${new Date(a.created).toLocaleDateString('nl-NL')}` : (a.hitAt ? `Afgegaan ${new Date(a.hitAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} op ${fmt(a.hitPrice)}` : 'Uit');
     return `<div class="al ${a.on ? '' : 'done'}" data-id="${a.id}"><div class="i"><div class="s">${esc(displaySym(a.key))} ${a.dir === 'up' ? '▲ boven' : '▼ onder'} ${fmt(a.price)}</div><div class="d">${d}${a.note ? ' · ' + esc(a.note) : ''}</div></div><button class="sw ${a.on ? 'on' : ''}" data-sw="1"></button><button class="x" style="width:36px;height:36px;color:var(--muted);font-size:18px" data-rm="1">✕</button></div>`;
   }).join('');
 }
+// lijst met alarmen live bijwerken (koers en afstand), hooguit 1× per seconde
+let alRT = 0;
+onQuote(k => { if (curView !== 'alerts' || alRT || !S.alerts.some(x => x.key === k)) return; alRT = setTimeout(() => { alRT = 0; if (curView === 'alerts') renderAlerts(); }, 1000); });
 $('#al-list').addEventListener('click', e => {
   const row = e.target.closest('.al'); if (!row) return;
   const a = S.alerts.find(x => x.id === +row.dataset.id); if (!a) return;
