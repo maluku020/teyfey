@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -167,14 +168,22 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
 
         val showInfo = intro || controls || casting
         if (showInfo) {
-            Column(
+            androidx.compose.foundation.layout.Row(
                 Modifier.fillMaxWidth().align(Alignment.TopStart)
                     .background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent)))
-                    .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 30.dp)
+                    .padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 30.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(entry.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                entry.subtitle?.let { Text(it, color = Z.textDim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                if (casting) Text("Speelt op ${device ?: "Chromecast"}", color = Z.accent, fontSize = 13.sp)
+                // Back button: not everyone wants to use the phone's back gesture.
+                androidx.compose.material3.IconButton(onClick = { savePos(); onBack() }, modifier = Modifier.focusRing()) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Terug", tint = Color.White)
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(entry.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    entry.subtitle?.let { Text(it, color = Z.textDim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (casting) Text("Speelt op ${device ?: "Chromecast"}", color = Z.accent, fontSize = 13.sp)
+                }
             }
         }
         Row(Modifier.align(Alignment.TopEnd).padding(12.dp)) {

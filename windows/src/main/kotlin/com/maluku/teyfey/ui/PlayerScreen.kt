@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -193,6 +194,22 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
                 modifier = Modifier.align(Alignment.Center)
                     .background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(14.dp),
             )
+        }
+
+        // Back button (top left), shown with the info: not everyone wants to use the phone's back gesture.
+        AnimatedVisibility(
+            visible = overlay,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart),
+        ) {
+            androidx.compose.material3.IconButton(
+                onClick = onBack,
+                modifier = Modifier.padding(16.dp).size(52.dp)
+                    .background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Terug", tint = Color.White, modifier = Modifier.size(30.dp))
+            }
         }
 
         AnimatedVisibility(
