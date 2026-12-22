@@ -14,7 +14,8 @@ object ActorSearch {
 
     data class Result(val actor: String, val items: List<VodItem>)
 
-    private val cache = HashMap<String, Pair<String, List<Work>>?>()
+    /** Answers from Wikidata per search text. A missing actor is stored as "no works" with an empty name. */
+    private val cache = HashMap<String, Pair<String, List<Work>>>()
 
     private data class Work(val keys: Set<String>, val year: Int?)
 
@@ -22,16 +23,20 @@ object ActorSearch {
     fun search(query: String, library: List<VodItem>): Result? {
         val q = query.trim()
         if (q.length < 3) return null
-        val found = synchronized(cache) { cache[q.lowercase()] } ?: run {
-            val r = runCatching { lookup(q) }.getOrNull()
-            synchronized(cache) { cache[q.lowercase()] = r }
-            r
-        } ?: return null
+        val k = q.lowercase()
+        val known: Pair<String, List<Work>>? = synchronized(cache) { cache[k] }
+        val found: Pair<String, List<Work>> = known ?: run {
+            // A network error throws and is NOT remembered, so the next try asks again.
+            val fresh: Pair<String, List<Work>> = runCatching { lookup(q) }.getOrElse { return null } ?: ("" to emptyList())
+            synchronized(cache) { cache[k] = fresh }
+            fresh
+        }
+        if (found.first.isEmpty()) return null
         val (actor, works) = found
         if (works.isEmpty()) return Result(actor, emptyList())
 
         val byKey = HashMap<String, MutableList<Work>>()
-        for (w in works) for (k in w.keys) byKey.getOrPut(k) { ArrayList() }.add(w)
+        for (w in works) for (key in w.keys) byKey.getOrPut(key) { ArrayList() }.add(w)
 
         val items = library.filter { item ->
             val key = titleKey(item.name)
