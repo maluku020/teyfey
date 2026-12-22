@@ -131,7 +131,7 @@ fun HomeScreen(
         } else if (list.isEmpty()) {
             Box(mod.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    if (group == GROUP_FAV) "Nog geen favorieten.\nHoud een kanaal lang ingedrukt om het toe te voegen."
+                    if (group == GROUP_FAV) "Nog geen favorieten.\nKies een kanaal en druk op \"Favoriet maken\" onder het beeld."
                     else "Geen kanalen gevonden.",
                     color = Z.textDim,
                 )
