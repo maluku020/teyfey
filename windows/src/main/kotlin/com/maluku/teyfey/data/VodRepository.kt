@@ -52,13 +52,18 @@ class VodRepository(private val repo: Repository) {
         withContext(Dispatchers.IO) {
             if (!force && flow.value.items.isNotEmpty() && fresh) return@withContext
             if (!force && fresh) {
+                // Reading 128k films from disk takes a few seconds: show "loading", not "no list".
+                _loading.value = kind
                 val ok = runCatching {
                     flow.value = Library(
                         XtreamVod.catsFromJson(file(kind, "cats").readText()),
                         XtreamVod.readItems(file(kind, "items")),
                     )
                 }.isSuccess
-                if (ok && flow.value.items.isNotEmpty()) return@withContext
+                if (ok && flow.value.items.isNotEmpty()) {
+                    _loading.value = null
+                    return@withContext
+                }
             }
             _loading.value = kind
             try {
