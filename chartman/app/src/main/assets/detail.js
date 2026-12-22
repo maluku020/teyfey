@@ -413,13 +413,14 @@ const newsCache = {};
 async function renderNews(body) {
   const k = DET.key;
   body.innerHTML = '<div class="card"><div class="empty">Nieuws laden…</div></div>';
-  let items = newsCache[k];
+  // nieuws max 15 minuten bewaren, anders zag je de hele dag hetzelfde oude nieuws
+  let items = newsCache[k] && Date.now() - newsCache[k].at < 15 * 60000 ? newsCache[k].items : null;
   if (!items) {
     const q = src(k) === 'B' ? displaySym(k).split('/')[0] + '-USD' : sym(k);
     try {
       const j = await getJSON(`${YH}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=25&listsCount=0`);
       items = (j.news || []).sort((a, b) => b.providerPublishTime - a.providerPublishTime);
-      newsCache[k] = items;
+      newsCache[k] = { items, at: Date.now() };
     } catch (e) { items = null; }
   }
   if (DET.key !== k || DET.tab !== 'news') return;

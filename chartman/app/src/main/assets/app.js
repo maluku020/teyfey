@@ -160,14 +160,14 @@ function fmt(p, d) {
   return p.toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 function fmtVol(v) {
-  if (v == null) return '—';
+  if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v);
   if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B';
   if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
   if (a >= 1e3) return (v / 1e3).toFixed(2) + 'K';
   return v.toFixed(0);
 }
-const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + '%';
+const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + '%'; // leeg/kapot getal → streepje i.p.v. crash
 function displaySym(k) {
   const s = sym(k);
   if (src(k) === 'B') {
