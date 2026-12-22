@@ -303,6 +303,19 @@ function setExt(key, price, kind) {
 function clearExt(key) { if (EXT[key]) { delete EXT[key]; const q = Q[key]; if (q) quoteListeners.forEach(fn => fn(key, q)); } }
 const YH2 = YH.replace('query1', 'query2');
 const AR = {}; // gemiddeld analistenoordeel uit de v7-quote
+const CUR = {}; // valuta per Yahoo-symbool (uit de quote), bv. USD, EUR
+// valutacode: uit Yahoo, anders geraden aan de beurs-achtervoegsel; crypto = USDT
+function curCode(k) {
+  if (src(k) === 'B') { const s = sym(k); return /EUR$/.test(s) ? 'EUR' : /BTC$/.test(s) ? 'BTC' : 'USDT'; }
+  if (CUR[k]) return CUR[k];
+  const s = sym(k);
+  return /\.(AS|PA|DE|F|MI|MC|BR|LS|VI|HE|IR)$/.test(s) ? 'EUR' : /\.L$/.test(s) ? 'GBp' : /\.SW$/.test(s) ? 'CHF' : /\.TO$/.test(s) ? 'CAD' : /\.T$/.test(s) ? 'JPY' : /\.HK$/.test(s) ? 'HKD' : 'USD';
+}
+// teken voor vóór een bedrag ($, €, £…); onbekend → code met spatie
+function curSym(k) {
+  const c = curCode(k);
+  return { USD: '$', USDT: '$', EUR: '€', GBP: '£', GBp: 'p ', CHF: 'CHF ', JPY: '¥', CAD: 'C$', HKD: 'HK$', BTC: '₿' }[c] || c + ' ';
+}
 let crumbP = null;
 function getCrumb() {
   if (crumbP) return crumbP;
@@ -331,6 +344,7 @@ async function pollYahoo() {
         const k = 'Y:' + r.symbol;
         rememberName(k, r.longName || r.shortName, r.fullExchangeName || r.exchange);
         if (typeof setEarn === 'function') setEarn(k, r.earningsTimestampStart || r.earningsTimestamp);
+        if (r.currency) CUR[k] = r.currency;
         if (r.averageAnalystRating) AR[k] = r.averageAnalystRating; // bv. "1.8 - Buy" (reserve voor analistenoordeel)
         if (!(yLive[k] && Date.now() - yLive[k] < 30000)) setQuote(k, r.regularMarketPrice, r.regularMarketPreviousClose);
         const st = r.marketState || '';
@@ -348,6 +362,7 @@ async function pollYahoo() {
         const j = await getJSON(`${YH}/v8/finance/chart/${encodeURIComponent(sym(k))}?interval=1d&range=1d`);
         const m = j.chart.result[0].meta;
         rememberName(k, m.longName || m.shortName, m.fullExchangeName || m.exchangeName);
+        if (m.currency) CUR[k] = m.currency;
         setQuote(k, m.regularMarketPrice, m.chartPreviousClose != null ? m.chartPreviousClose : m.previousClose);
       } catch (e) {}
     }));

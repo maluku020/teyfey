@@ -584,7 +584,11 @@ async function techAndSeasonals(body, only) {
       const res = j.chart.result[0], q = res.indicators.quote[0];
       res.timestamp.forEach((ts, i) => { if (q.close[i] != null) rows.push({ time: ts, open: q.open[i], high: q.high[i], low: q.low[i], close: q.close[i] }); });
     }
-  } catch (e) { return; }
+  } catch (e) {
+    // dagkoersen lukten niet: 'Hoogste ooit' haalt zijn eigen gegevens, dus die toch tonen
+    if (DET.key === k && DET.tab === 'ov' && typeof renderAth === 'function') renderAth(k);
+    return;
+  }
   if (DET.key !== k || DET.tab !== 'ov') return;
   DET.dayRows = rows;
   if (typeof renderRsiMeter === 'function') renderRsiMeter(k, rows);

@@ -122,7 +122,7 @@ function rowLine(k) {
   const it = S.stax.items[k];
   if (it) {
     const info = staxInfo(k, priceOf(k));
-    let s = `<span class="sx-score">STAX ${info.score != null ? fmt(info.score, 1) : '—'}</span> · Z1 $${fmt(info.z[0])}`;
+    let s = `<span class="sx-score">STAX ${info.score != null ? fmt(info.score, 1) : '—'}</span> · Z1 ${curSym(k)}${fmt(info.z[0])}`;
     if (!info.zone && info.dist != null) s += ` · ${info.dist >= 0 ? '+' : ''}${fmt(info.dist, 0)}% tot Z1`;
     if (it.oordeelDatum && ymdToMs(it.oordeelDatum)) s += ` · oordeel ${shortDate(ymdToMs(it.oordeelDatum))}`;
     parts.push(s);
@@ -183,7 +183,7 @@ async function renderAth(k) {
   const p = priceOf(k);
   let high = a.high, time = a.time, nu = false;
   if (p && p > high) { high = p; time = Date.now(); nu = true; } // vandaag nieuwe top
-  const d = p ? (p / high - 1) * 100 : null, cur = src(k) === 'B' ? 'USDT' : (/\.AS$/.test(sym(k)) ? 'EUR' : 'USD');
+  const d = p ? (p / high - 1) * 100 : null, cur = curCode(k);
   const dag = new Date(time).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
   const ago = Math.floor((Date.now() - time) / 86400000);
   const agoTxt = nu || ago < 1 ? 'vandaag' : ago < 60 ? ago + ' dagen geleden' : ago < 730 ? Math.round(ago / 30.4) + ' maanden geleden' : (ago / 365.25).toFixed(1).replace('.', ',') + ' jaar geleden';
@@ -251,7 +251,7 @@ function staxBlock(k) {
   const relCls = info.rel === 'Hoog' ? 'up' : info.rel === 'Laag' ? 'down' : '';
   const zrows = info.z.map((v, i) => {
     const here = info.zone === i + 1, d = p ? (p / v - 1) * 100 : null;
-    return `<div class="zr ${here ? 'here' : ''}"><span class="zb z${i + 1}">Z${i + 1}</span><span class="muted">zone ${i + 1}</span><b>$${fmt(v)}</b><span class="zd">${d == null ? '' : (d >= 0 ? '+' : '') + fmt(d, 1) + '%'}</span></div>`;
+    return `<div class="zr ${here ? 'here' : ''}"><span class="zb z${i + 1}">Z${i + 1}</span><span class="muted">zone ${i + 1}</span><b>${curSym(k)}${fmt(v)}</b><span class="zd">${d == null ? '' : (d >= 0 ? '+' : '') + fmt(d, 1) + '%'}</span></div>`;
   }).join('');
   const wd = p ? (p / info.warnUnder - 1) * 100 : null;
   let state = 'Boven zone 1';
@@ -266,10 +266,10 @@ function staxBlock(k) {
     <div class="kv">
       <div><span>Positie</span><b>${info.map === 'XTRA' || (info.extra && !info.rank) ? 'XTRA' : info.rank ? '#' + info.rank : '—'}</b></div>
       <div><span>STAX-score</span><b>${info.score != null ? fmt(info.score, 1) : '—'}${info.moat ? ' 🏰' : ''}</b></div>
-      <div><span>Intrinsieke waarde</span><b>$${fmt(info.iw)}</b></div>
+      <div><span>Intrinsieke waarde</span><b>${curSym(k)}${fmt(info.iw)}</b></div>
       <div><span>Betrouwbaarheid</span><b class="${relCls}">${esc(dash(info.rel))}</b></div>
-      <div><span>⚠-grens onder</span><b>$${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
-      <div><span>⚠-grens boven</span><b>$${fmt(info.warnOver)}${p ? ` <span class="muted" style="font-weight:400">(${fmt((p / info.warnOver - 1) * 100, 1)}%)</span>` : ''}</b></div>
+      <div><span>⚠-grens onder</span><b>${curSym(k)}${fmt(info.warnUnder)}${wd != null ? ` <span class="muted" style="font-weight:400">(${wd >= 0 ? '+' : ''}${fmt(wd, 1)}%)</span>` : ''}</b></div>
+      <div><span>⚠-grens boven</span><b>${curSym(k)}${fmt(info.warnOver)}${p ? ` <span class="muted" style="font-weight:400">(${fmt((p / info.warnOver - 1) * 100, 1)}%)</span>` : ''}</b></div>
       <div><span>Waardering van</span><b>${info.waardDatum && ymdToMs(info.waardDatum) ? new Date(ymdToMs(info.waardDatum)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b></div>
       <div><span>Kwartaalcijfers</span><b>${em ? new Date(em).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) + ` <span class="muted" style="font-weight:400">(${daysUntil(em) > 0 ? 'over ' + daysUntil(em) + ' d' : daysUntil(em) === 0 ? 'vandaag' : 'geweest'})</span>` : '—'}</b></div>
     </div>
@@ -284,7 +284,7 @@ function staxBlock(k) {
 function buyCard(k) {
   const b = S.buys[k];
   if (!b) return `<div class="card buy-card"><button class="btn ghost" data-buy-edit="${esc(k)}" style="width:100%;margin:0">＋ Mijn aankoop</button></div>`;
-  const p = priceOf(k), r = buyResult(k), cur = src(k) === 'B' ? 'USDT' : 'USD';
+  const p = priceOf(k), r = buyResult(k), cur = curCode(k);
   const value = p && b.qty ? p * b.qty : null, cost = b.price * (b.qty || 0);
   return `<div class="card buy-card"><div class="card-t">Mijn aankoop</div>
     <div class="kv">
@@ -370,7 +370,7 @@ onQuote((k, q) => {
     S.staxZone[k] = info.zone; store.set('stax_zone', S.staxZone);
     if (info.zone > prev && info.zone > 0) {
       const name = displaySym(k), title = `🟢 ${name} in zone ${info.zone}${info.warn ? ' ⚠' : ''}`;
-      const text = `Koers $${fmt(q.price)} · Z${info.zone} = $${fmt(info.z[info.zone - 1])} · STAX ${info.score != null ? fmt(info.score, 1) : '—'}${info.oordeel ? ' · oordeel ' + info.oordeel : ''}${info.warn ? ' · onder ⚠-grens' : ''}`;
+      const text = `Koers ${curSym(k)}${fmt(q.price)} · Z${info.zone} = ${curSym(k)}${fmt(info.z[info.zone - 1])} · STAX ${info.score != null ? fmt(info.score, 1) : '—'}${info.oordeel ? ' · oordeel ' + info.oordeel : ''}${info.warn ? ' · onder ⚠-grens' : ''}`;
       try { Native.notify(title, text); Native.vibrate(300); } catch (e) {}
       toast(title + ' · ' + text);
     }
@@ -640,7 +640,7 @@ function openStaxEdit(k) {
     ${S.stax.items[k] ? '<button class="btn ghost" id="se-del">STAX-cijfers weghalen</button>' : ''}`);
   let rel = it.rel && it.rel !== '—' ? it.rel : 'Middel';
   const num = parseNum;
-  const prev = () => { const iw = num($('#se-iw').value); $('#se-prev').textContent = iw > 0 ? 'Zones: ' + ZONE_PCT.map((p, i) => `Z${i + 1} $${fmt(iw * p)}`).join(' · ') : ''; };
+  const prev = () => { const iw = num($('#se-iw').value); $('#se-prev').textContent = iw > 0 ? 'Zones: ' + ZONE_PCT.map((p, i) => `Z${i + 1} ${curSym(k)}${fmt(iw * p)}`).join(' · ') : ''; };
   $('#se-iw').oninput = prev; prev();
   $('#sheet-body').onclick = e => {
     const r = e.target.closest('[data-rel]');
