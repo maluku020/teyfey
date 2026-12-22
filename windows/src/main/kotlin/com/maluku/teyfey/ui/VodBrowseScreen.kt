@@ -135,22 +135,21 @@ fun VodBrowseScreen(
     }
     // Also search by actor (Wikidata), a moment after typing stops.
     var actorRes by remember(kind) { mutableStateOf<ActorSearch.Result?>(null) }
-    var actorBusy by remember(kind) { mutableStateOf(false) }
-    LaunchedEffect(query, searching, lib) {
+    // The text an answer is still awaited for. An older search that ends late can't switch it off.
+    var actorBusyFor by remember(kind) { mutableStateOf<String?>(null) }
+    var actorTry by remember(kind) { mutableStateOf(0) }
+    val actorBusy = actorBusyFor != null
+    LaunchedEffect(query, searching, lib, actorTry) {
         actorRes = null
         val q = query.trim()
-        if (!searching || q.length < 3 || lib.items.isEmpty()) return@LaunchedEffect
-        kotlinx.coroutines.delay(600)
-        actorBusy = true
-        try {
-            actorRes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
-        } finally {
-            actorBusy = false
+        if (!searching || q.length < 3 || lib.items.isEmpty()) {
+            actorBusyFor = null
+            return@LaunchedEffect
         }
-    }
-    // Make the title index of the whole list in the background as soon as the list is there.
-    LaunchedEffect(lib) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ActorSearch.prepare(lib.items) }
+        actorBusyFor = q
+        kotlinx.coroutines.delay(400)
+        actorRes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
+        actorBusyFor = null
     }
     val shown = remember(items, actorRes, searching) {
         val a = actorRes
@@ -158,6 +157,7 @@ fun VodBrowseScreen(
     }
     val title = when {
         searching && actorRes?.busy == true -> "Zoeken · Wikidata is even druk, probeer het zo opnieuw"
+        searching && actorRes?.failed == true -> "Zoeken · acteurs zoeken lukte nu niet"
         searching && (actorRes?.items?.isNotEmpty() == true) -> "Zoeken · ook met ${actorRes!!.actor} (${actorRes!!.items.size})"
         searching && actorBusy -> "Zoeken… (ook op acteur)"
         searching -> "Zoeken"
@@ -181,6 +181,8 @@ fun VodBrowseScreen(
             }
             shown.isEmpty() && lib.items.isEmpty() -> Message(mod, "Nog geen lijst geladen.") { reload(true) }
             shown.isEmpty() && actorBusy -> Message(mod, "Zoeken, ook op acteur…")
+            shown.isEmpty() && actorRes?.busy == true -> Message(mod, "Het zoeken op acteur is even druk.\nProbeer het zo opnieuw.") { actorTry++ }
+            shown.isEmpty() && actorRes?.failed == true -> Message(mod, "Zoeken op acteur lukte niet.\nKijk of je internet werkt.") { actorTry++ }
             shown.isEmpty() -> Message(mod, "Niets gevonden.")
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(124.dp),

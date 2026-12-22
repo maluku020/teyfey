@@ -19,6 +19,17 @@ object Net {
         .retryOnConnectionFailure(true)
         .build()
 
+    /** For Wikidata: give up after 12 s instead of letting the viewer wait. */
+    private val infoClient: OkHttpClient by lazy { client.newBuilder().callTimeout(12, TimeUnit.SECONDS).build() }
+
+    fun getInfo(url: String): String {
+        val req = Request.Builder().url(url).header("User-Agent", INFO_AGENT).build()
+        infoClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("Server gaf fout ${resp.code}")
+            return resp.body?.string().orEmpty()
+        }
+    }
+
     /** Opens a URL and hands the (transparently un-gzipped) body to [block]. */
     fun <T> open(url: String, userAgent: String = USER_AGENT, block: (InputStream) -> T): T {
         val req = Request.Builder().url(url).header("User-Agent", userAgent).build()
