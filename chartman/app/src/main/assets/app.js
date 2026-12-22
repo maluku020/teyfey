@@ -1073,8 +1073,11 @@ async function runSearch(q, myGen, curGen, mode) {
   try {
     const list = await binanceList();
     const pref = ['USDT', 'USDC', 'EUR', 'BTC', 'FDUSD'];
+    // eerst de munt die precies klopt (BTC → BTCUSDT), dan de bekende munt-paren (USDT, USDC, EUR…), dan de rest
+    const quoteOf = s => pref.find(p => s.endsWith(p) && s.length > p.length);
+    const rank = s => { const qt = quoteOf(s), i = qt ? pref.indexOf(qt) : 99; return (qt && s.slice(0, -qt.length) === Q_ ? 0 : 1000) + i; };
     crypto = list.filter(s => s.startsWith(Q_) || s === Q_)
-      .sort((a, b) => (a.length - b.length) || pref.findIndex(p => a.endsWith(p)) - pref.findIndex(p => b.endsWith(p)))
+      .sort((a, b) => (rank(a) - rank(b)) || (a.length - b.length) || (a < b ? -1 : 1))
       .slice(0, 6).map(s => ({ key: 'B:' + s, s: displaySym('B:' + s), n: 'Crypto', ex: 'Binance · realtime' }));
   } catch (e) {}
   try {
@@ -1335,3 +1338,11 @@ function avatar(key, website) {
   return `<div class="logo">${letter}<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=128" onerror="this.remove()" onload="if(this.naturalWidth<32)this.remove()"></div>`;
 }
 
+
+// zomer-/wintertijd gewisseld terwijl de app openstond: grafiektijden zouden 1 uur verschuiven → app even opnieuw laden
+// (alleen als je hem net weer opent of hij op de achtergrond staat, nooit midden in het gebruik)
+(() => {
+  const changed = () => -new Date().getTimezoneOffset() * 60 !== TZ;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && changed()) location.reload(); });
+  setInterval(() => { if (document.hidden && changed()) location.reload(); }, 5 * 60000);
+})();
