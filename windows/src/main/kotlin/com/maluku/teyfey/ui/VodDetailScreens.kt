@@ -166,11 +166,15 @@ fun SeriesDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> U
     val episodes = seasons[season].orEmpty()
 
     fun playEpisode(list: List<Episode>, index: Int, fromStart: Boolean = false) {
-        val entries = list.map { e ->
+        // All seasons in a row, so after the last episode of a season the next season starts.
+        val chosen = list.getOrNull(index) ?: return
+        val all = seasons.values.flatten().ifEmpty { list }
+        val start = all.indexOfFirst { it.id == chosen.id }.takeIf { it >= 0 } ?: return
+        val entries = all.map { e ->
             VodEntry("e:${e.id}", vod.episodeUrl(e), item.name, "S${e.season} A${e.number} · ${e.title}")
         }
-        if (fromStart) vod.savePosition(entries[index].key, 0, 1)
-        onPlay(VodPlay(true, item.id, info?.poster ?: item.image, entries, index))
+        if (fromStart) vod.savePosition(entries[start].key, 0, 1)
+        onPlay(VodPlay(true, item.id, info?.poster ?: item.image, entries, start))
     }
 
     DetailFrame(backdrop = info?.backdrop ?: info?.poster ?: item.image, onBack = onBack) {

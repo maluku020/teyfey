@@ -152,10 +152,12 @@ object XtreamVod {
         val o = root.optJSONObject("info") ?: JSONObject()
         val seasons = sortedMapOf<Int, MutableList<Episode>>()
 
+        val seenEp = HashSet<String>()
         fun addEpisodes(seasonKey: Int?, arr: JSONArray) {
             for (i in 0 until arr.length()) {
                 val e = arr.optJSONObject(i) ?: continue
                 val epId = e.str("id") ?: continue
+                if (!seenEp.add(epId)) continue // same episode listed twice: would crash the list
                 val season = e.str("season")?.toIntOrNull() ?: seasonKey ?: 1
                 val info = e.optJSONObject("info")
                 seasons.getOrPut(season) { ArrayList() }.add(
