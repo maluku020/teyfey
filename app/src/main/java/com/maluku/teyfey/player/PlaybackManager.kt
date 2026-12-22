@@ -249,7 +249,11 @@ class PlaybackManager(private val ctx: Context) {
 
     private fun load(player: Player, p: Playable, startMs: Long) {
         val isCast = player === castPlayer
-        val url = p.url
+        // The Chromecast receiver can't play a raw live .ts stream, but Xtream servers
+        // give every live channel as HLS (.m3u8) too: send that one when casting.
+        val url = if (isCast && p.live && p.url.contains("/live/") && p.url.substringBefore('?').endsWith(".ts", ignoreCase = true))
+            p.url.substringBefore('?').dropLast(3) + ".m3u8" + p.url.substringAfter('?', "").let { if (it.isEmpty()) "" else "?$it" }
+        else p.url
         val ext = url.substringAfterLast('.', "").substringBefore('?').lowercase()
         val mime = when {
             url.contains(".m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
