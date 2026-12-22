@@ -172,7 +172,7 @@ fun VodBrowseScreen(
         when {
             !vod.supported() -> Message(mod, "Films en series werken met een Xtream-login.\nZet die bij Instellingen → Andere login.")
             error != null -> Message(mod, "Laden mislukt:\n" + error!!) { reload(true) }
-            lib.items.isEmpty() && loading == kind -> Box(mod, contentAlignment = Alignment.Center) {
+            lib.items.isEmpty() && kind in loading -> Box(mod, contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Z.accent)
                     Spacer(Modifier.height(12.dp))
@@ -245,7 +245,7 @@ fun VodBrowseScreen(
                             title, color = Z.text, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        if (loading == kind) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        if (kind in loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         actions()
                     }
                     searchField()

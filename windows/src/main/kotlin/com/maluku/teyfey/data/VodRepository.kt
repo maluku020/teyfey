@@ -3,6 +3,7 @@ package com.maluku.teyfey.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -16,7 +17,8 @@ class VodRepository(private val repo: Repository) {
 
     private val prefs = Prefs.get("teyfey_vod")
     private val dir = AppDirs.data
-    private val mutex = Mutex()
+    // One lock per kind: a background refresh of films must not make Series wait (and back).
+    private val locks = VodKind.entries.associateWith { Mutex() }
 
     class Library(val categories: List<Category> = emptyList(), val items: List<VodItem> = emptyList())
 
@@ -25,8 +27,10 @@ class VodRepository(private val repo: Repository) {
     private val _series = MutableStateFlow(Library())
     val series: StateFlow<Library> = _series
 
-    private val _loading = MutableStateFlow<VodKind?>(null)
-    val loading: StateFlow<VodKind?> = _loading
+    /** Which lists are busy loading (films and series can load at the same time). */
+    private val _loading = MutableStateFlow<Set<VodKind>>(emptySet())
+    val loading: StateFlow<Set<VodKind>> = _loading
+    private fun busy(kind: VodKind, on: Boolean) = _loading.update { if (on) it + kind else it - kind }
 
     /** Bumps whenever a resume position changes so lists can refresh. */
     private val _progressTick = MutableStateFlow(0)
@@ -42,7 +46,7 @@ class VodRepository(private val repo: Repository) {
     private fun file(kind: VodKind, what: String) = File(dir, "vod_${kind.name.lowercase()}_$what.json")
 
     /** Load from memory/disk, or from the server when missing, stale (24h) or forced. */
-    suspend fun load(kind: VodKind, force: Boolean = false) = mutex.withLock {
+    suspend fun load(kind: VodKind, force: Boolean = false) = locks.getValue(kind).withLock {
         val cfg = repo.config.value ?: return@withLock
         if (cfg.type != SourceType.XTREAM) return@withLock
         val flow = if (kind == VodKind.MOVIES) _movies else _series
@@ -54,7 +58,7 @@ class VodRepository(private val repo: Repository) {
             if (!force && flow.value.items.isEmpty()) {
                 // Show the saved list right away, even when it is older than a day.
                 // Reading 128k films from disk takes a few seconds: show "loading", not "no list".
-                _loading.value = kind
+                busy(kind, true)
                 runCatching {
                     flow.value = Library(
                         XtreamVod.catsFromJson(file(kind, "cats").readText()),
@@ -62,13 +66,13 @@ class VodRepository(private val repo: Repository) {
                     )
                 }
                 if (flow.value.items.isNotEmpty() && fresh) {
-                    _loading.value = null
+                    busy(kind, false)
                     return@withContext
                 }
                 // Older than a day: the list is already on screen; now get the new one
                 // below (only the small spinner in the menu shows that it is busy).
             }
-            _loading.value = kind
+            busy(kind, true)
             try {
                 val cats = if (kind == VodKind.MOVIES) XtreamVod.movieCategories(cfg) else XtreamVod.seriesCategories(cfg)
                 val items = if (kind == VodKind.MOVIES) XtreamVod.movies(cfg) else XtreamVod.series(cfg)
@@ -95,7 +99,7 @@ class VodRepository(private val repo: Repository) {
                 }
                 if (flow.value.items.isEmpty()) throw e
             } finally {
-                _loading.value = null
+                busy(kind, false)
             }
         }
     }
