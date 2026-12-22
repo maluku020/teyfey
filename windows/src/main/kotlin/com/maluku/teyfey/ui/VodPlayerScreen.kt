@@ -106,7 +106,9 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
 
     fun savePos() {
         val d = pb.duration()
-        if (d > 0) vod.savePosition(entry.key, pb.position(), d)
+        val pos = pb.position()
+        // pos 0 happens for a moment while reconnecting: don't overwrite the saved spot with it.
+        if (d > 0 && pos > 0) vod.savePosition(entry.key, pos, d)
     }
 
     LaunchedEffect(entry.key) {

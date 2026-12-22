@@ -82,7 +82,9 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
     fun savePos() {
         val p = pb.activePlayer
         val d = p.duration
-        if (d > 0) vod.savePosition(entry.key, p.currentPosition, d)
+        val pos = p.currentPosition
+        // pos 0 happens for a moment while reconnecting: don't overwrite the saved spot with it.
+        if (d > 0 && pos > 0) vod.savePosition(entry.key, pos, d)
     }
 
     // Start (or switch to) the chosen film / episode.

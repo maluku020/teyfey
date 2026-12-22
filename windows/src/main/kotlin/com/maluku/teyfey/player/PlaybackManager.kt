@@ -94,6 +94,8 @@ class PlaybackManager {
     /** Last playing position of a film/episode, for picking up again after a hiccup. */
     @Volatile private var lastTimeMs = 0L
     @Volatile private var lengthMs = 0L
+    private var earlyEnds = 0
+    private var earlyEndPos = -10_000L
     /** Wanted subtitle language for films/series ("nl", "en", …) or null = off. */
     private var subPref: String? = null
     /** Wanted audio language ("en", "nl", …) or "orig". */
@@ -185,10 +187,14 @@ class PlaybackManager {
                     m?.live == true -> reconnect(500)
                     // A film that "ends" more than 2 minutes before its real end lost its
                     // connection: pick up where it was instead of jumping to the next episode.
-                    lengthMs > 0 && lastTimeMs in 1 until lengthMs - 120_000 && retries < 4 -> {
-                        retries++
-                        _error.value = "Verbinding herstellen… ($retries)"
-                        reconnect(1500L * retries)
+                    // Only while it keeps getting further: a file that really is shorter than
+                    // VLC thinks would otherwise reconnect for ever.
+                    lengthMs > 0 && lastTimeMs in 1 until lengthMs - 120_000 &&
+                        earlyEnds < 3 && lastTimeMs > earlyEndPos + 5_000 -> {
+                        earlyEnds++
+                        earlyEndPos = lastTimeMs
+                        _error.value = "Verbinding herstellen…"
+                        reconnect(1500L * earlyEnds)
                     }
                     else -> _ended.value++
                 }
@@ -239,6 +245,8 @@ class PlaybackManager {
         retries = 0
         startPosMs = startMs
         lengthMs = 0L
+        earlyEnds = 0
+        earlyEndPos = -10_000L
         load(p, startMs)
     }
 
