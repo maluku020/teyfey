@@ -1123,6 +1123,7 @@ function checkAlerts(key, price, prevPrice) {
 }
 function openAlertSheet(preset) {
   const st = S.panes[S.active], k = st.key, q = Q[k];
+  if (typeof preset !== 'number' || !isFinite(preset)) preset = null;
   const p = activePane(), price = preset != null ? preset : q ? q.price : (p && p.data.length ? p.data[p.data.length - 1].close : 0);
   const lines = S.lines[k] || [], als = S.alerts.filter(a => a.key === k && a.on);
   sheet(`<div class="sh-title">Alarm · ${esc(displaySym(k))}</div>
@@ -1220,12 +1221,14 @@ function openIndSheet() {
   body.onchange = e => {
     const inp = e.target.closest('input[data-i]'); if (!inp) return;
     const v = parseFloat(inp.value.replace(',', '.')); if (!(v > 0)) return;
-    const ind = st.inds[+inp.dataset.i]; ind.p = (ind.p || IND[ind.t].params.slice()); ind.p[+inp.dataset.j] = v;
+    const ind = st.inds[+inp.dataset.i]; ind.p = (ind.p || IND[ind.t].params.slice());
+    // lengtes zijn hele getallen (14,5 kaarsjes bestaat niet); alleen StdDev mag een komma hebben
+    ind.p[+inp.dataset.j] = IND[ind.t].labels[+inp.dataset.j] === 'StdDev' ? v : Math.max(1, Math.round(v));
     save(); const p = activePane(); if (p.data.length) p.build(false);
   };
 }
 $('#t-line').onclick = () => setDraw(!drawMode);
-$('#t-alert').onclick = openAlertSheet;
+$('#t-alert').onclick = () => openAlertSheet(); // niet de klik-gebeurtenis als prijs doorgeven
 $('#t-layout').onclick = () => {
   sheet(`<div class="sh-title">Indeling</div><div class="grid-btns" style="grid-template-columns:repeat(3,1fr)">
     ${[1, 2, 4].map(n => `<button data-l="${n}" class="${S.layout === n ? 'sel' : ''}">${n === 1 ? '▢ 1' : n === 2 ? '▤ 2' : '▦ 4'}</button>`).join('')}</div>
