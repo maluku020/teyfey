@@ -67,6 +67,10 @@ fun AppRoot() {
     var vodFrom by remember { mutableStateOf(Screen.Movies) }
     var catchupChannel by remember { mutableStateOf<Channel?>(null) }
     var catchupFrom by remember { mutableStateOf(Screen.Home) }
+    // "Back" goes to where you came from (TV guide -> full screen -> back to the guide, etc.).
+    var playerFrom by rememberSaveable { mutableStateOf(Screen.Home) }
+    var settingsFrom by rememberSaveable { mutableStateOf(Screen.Home) }
+    val openSettings: (Screen) -> Unit = { from -> settingsFrom = from; screen = Screen.Settings }
     val goSection: (Section) -> Unit = { s ->
         screen = when (s) {
             Section.LIVE -> Screen.Home
@@ -95,9 +99,9 @@ fun AppRoot() {
                 now = now,
                 group = group,
                 onGroup = setGroup,
-                onFullscreen = { screen = Screen.Player },
+                onFullscreen = { playerFrom = Screen.Home; screen = Screen.Player },
                 onGuide = { screen = Screen.Guide },
-                onSettings = { screen = Screen.Settings },
+                onSettings = { openSettings(Screen.Home) },
                 onSection = goSection,
                 onCatchup = { catchupChannel = it; catchupFrom = Screen.Home; screen = Screen.Catchup },
             )
@@ -105,7 +109,7 @@ fun AppRoot() {
                 now = now,
                 onSection = goSection,
                 onOpen = { catchupChannel = it; catchupFrom = Screen.Gemist; screen = Screen.Catchup },
-                onSettings = { screen = Screen.Settings },
+                onSettings = { openSettings(Screen.Gemist) },
             )
             Screen.Catchup -> catchupChannel?.let { ch ->
                 CatchupScreen(
@@ -118,13 +122,13 @@ fun AppRoot() {
                 kind = VodKind.MOVIES,
                 onSection = goSection,
                 onOpen = { vodItem = it; screen = Screen.MovieDetail },
-                onSettings = { screen = Screen.Settings },
+                onSettings = { openSettings(Screen.Movies) },
             )
             Screen.Series -> VodBrowseScreen(
                 kind = VodKind.SERIES,
                 onSection = goSection,
                 onOpen = { vodItem = it; screen = Screen.SeriesDetail },
-                onSettings = { screen = Screen.Settings },
+                onSettings = { openSettings(Screen.Series) },
             )
             Screen.MovieDetail -> vodItem?.let { item ->
                 MovieDetailScreen(
@@ -151,17 +155,17 @@ fun AppRoot() {
                 now = now,
                 group = group,
                 onGroup = setGroup,
-                onWatch = { screen = Screen.Player },
+                onWatch = { playerFrom = Screen.Guide; screen = Screen.Player },
                 onBack = { screen = Screen.Home },
-                onSettings = { screen = Screen.Settings },
+                onSettings = { openSettings(Screen.Guide) },
             )
             Screen.Player -> PlayerScreen(
                 now = now,
                 group = group,
-                onBack = { screen = Screen.Home },
+                onBack = { screen = playerFrom },
             )
             Screen.Settings -> SettingsScreen(
-                onBack = { screen = Screen.Home },
+                onBack = { screen = settingsFrom },
                 onChangeSource = { screen = Screen.Setup },
             )
         }
