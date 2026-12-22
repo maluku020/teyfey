@@ -88,7 +88,9 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
     // Start (or switch to) the chosen film / episode.
     LaunchedEffect(entry.key) {
         val repo = app.repo
-        pb.applyLanguages(repo.audioLang, repo.subLang.takeIf { it != "off" })
+        // Gemist (recorded TV) uses the TV sound rules; films/series use the language choice.
+        if (entry.key.startsWith("cu:")) pb.useLiveTracks()
+        else pb.applyLanguages(repo.audioLang, repo.subLang.takeIf { it != "off" })
         pb.playVod(Playable(entry.key, entry.url, entry.title, play.image, live = false), vod.position(entry.key))
         pb.setMuted(false)
         vod.markRecent(if (play.isSeries) VodKind.SERIES else VodKind.MOVIES, play.itemId)

@@ -62,6 +62,9 @@ class PlaybackManager {
         private set
 
     private var info: ImageInfo? = null
+    private var bitmaps: Array<Bitmap?> = arrayOfNulls(2)
+    private val composeFrames: Array<ImageBitmap?> = arrayOfNulls(2)
+    private var flip = 0
     private var bytes: ByteArray = ByteArray(0)
 
     private val _current = MutableStateFlow<Channel?>(null)
@@ -102,8 +105,18 @@ class PlaybackManager {
             CallbackVideoSurface(
                 object : BufferFormatCallback {
                     override fun getBufferFormat(sourceWidth: Int, sourceHeight: Int): BufferFormat {
-                        info = ImageInfo.makeN32(sourceWidth, sourceHeight, ColorAlphaType.OPAQUE)
-                        return RV32BufferFormat(sourceWidth, sourceHeight)
+                        // 4K/UHD channels: let VLC scale to max 1920x1080. Copying 4K frames
+                        // into the app 50x per second made the picture stutter.
+                        var w = sourceWidth
+                        var h = sourceHeight
+                        if (w > 1920 || h > 1080) {
+                            val f = minOf(1920.0 / w, 1080.0 / h)
+                            w = ((w * f).toInt() / 2) * 2
+                            h = ((h * f).toInt() / 2) * 2
+                        }
+                        info = ImageInfo.makeN32(w, h, ColorAlphaType.OPAQUE)
+                        bitmaps = arrayOfNulls(2)
+                        return RV32BufferFormat(w, h)
                     }
 
                     override fun allocatedBuffers(buffers: Array<out ByteBuffer>) {
@@ -117,10 +130,15 @@ class PlaybackManager {
                         if (bytes.size != buf.limit()) bytes = ByteArray(buf.limit())
                         buf.get(bytes)
                         buf.rewind()
-                        val bmp = Bitmap()
-                        bmp.allocPixels(i)
-                        bmp.installPixels(bytes)
-                        frame = bmp.asComposeImageBitmap()
+                        // Re-use two pictures in turn instead of making a new one for every frame.
+                        flip = 1 - flip
+                        val slot = bitmaps[flip] ?: Bitmap().also { bm ->
+                            bm.allocPixels(i)
+                            bitmaps[flip] = bm
+                            composeFrames[flip] = bm.asComposeImageBitmap()
+                        }
+                        slot.installPixels(bytes)
+                        frame = composeFrames[flip]
                     }
                 },
                 true,
@@ -204,7 +222,7 @@ class PlaybackManager {
         val opts = ArrayList<String>()
         opts += ":http-user-agent=${Net.USER_AGENT}"
         opts += ":http-reconnect"
-        opts += if (p.live) ":network-caching=3000" else ":network-caching=6000"  // bigger cushion = fewer spinners
+        opts += if (p.live) ":network-caching=4000" else ":network-caching=6000"  // bigger cushion = fewer spinners
         if (!p.live) {
             opts += langOptions
             if (startMs > 0) opts += ":start-time=${startMs / 1000}"

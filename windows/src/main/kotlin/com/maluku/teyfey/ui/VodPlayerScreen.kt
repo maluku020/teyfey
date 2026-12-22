@@ -113,8 +113,9 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
         pb.playVod(
             Playable(entry.key, entry.url, entry.title, play.image, live = false),
             startMs = vod.position(entry.key),
-            audioLang = repo.audioLang,
-            subLang = repo.subLang.takeIf { it != "off" },
+            // Gemist (recorded TV) keeps the channel's own sound and no subtitles.
+            audioLang = if (entry.key.startsWith("cu:")) "orig" else repo.audioLang,
+            subLang = if (entry.key.startsWith("cu:")) null else repo.subLang.takeIf { it != "off" },
         )
         pb.setMuted(false)
         vod.markRecent(if (play.isSeries) VodKind.SERIES else VodKind.MOVIES, play.itemId)

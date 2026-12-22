@@ -145,8 +145,8 @@ class PlaybackManager(private val ctx: Context) {
                 // Wait ~2.5 s before playing (and 6 s after a hiccup) so short server stalls don't show the spinner.
                 /* minBufferMs = */ 30_000,
                 /* maxBufferMs = */ 60_000,
-                /* bufferForPlaybackMs = */ 2_500,
-                /* bufferForPlaybackAfterRebufferMs = */ 6_000,
+                /* bufferForPlaybackMs = */ 3_000,
+                /* bufferForPlaybackAfterRebufferMs = */ 10_000,
             )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -173,6 +173,8 @@ class PlaybackManager(private val ctx: Context) {
      */
     fun applyLanguages(audio: String, subs: String?) {
         val b = exo.trackSelectionParameters.buildUpon()
+            .setPreferredAudioMimeTypes()
+            .setMaxAudioChannelCount(Int.MAX_VALUE)
         if (audio == "orig") b.setPreferredAudioLanguages() else b.setPreferredAudioLanguages(audio, "en")
         if (subs == null) {
             b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
@@ -182,6 +184,26 @@ class PlaybackManager(private val ctx: Context) {
                 .setSelectUndeterminedTextLanguage(true)
         }
         exo.trackSelectionParameters = b.build()
+    }
+
+    /**
+     * Live TV: forget the film language choice and pick the normal stereo sound.
+     * TV channels often carry an extra Dolby 5.1 track (or an English track) that is
+     * silent outside special programmes; choosing that one gave channels without sound.
+     */
+    fun useLiveTracks() = liveTrackSettings()
+
+    private fun liveTrackSettings() {
+        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+            .setPreferredAudioLanguages()
+            .setPreferredAudioMimeTypes(
+                MimeTypes.AUDIO_MPEG_L2, MimeTypes.AUDIO_MPEG, MimeTypes.AUDIO_AAC,
+                MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3,
+            )
+            .setMaxAudioChannelCount(2)
+            .setPreferredTextLanguages()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .build()
     }
 
     /** The player that should currently be shown / controlled. */
@@ -195,6 +217,7 @@ class PlaybackManager(private val ctx: Context) {
             return
         }
         _current.value = channel
+        liveTrackSettings()
         start(p, 0)
     }
 
