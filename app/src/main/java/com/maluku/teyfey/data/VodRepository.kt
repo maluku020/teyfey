@@ -72,6 +72,9 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 }
                 // Older than a day: the list is already on screen; now get the new one
                 // below (only the small spinner in the menu shows that it is busy).
+                // While the new list comes in, the old one is in memory too. On a device with
+                // little memory (Chromecast) skip it this time instead of risking a crash.
+                if (flow.value.items.isNotEmpty() && freeMemoryMb() < 250) return@withContext
             }
             busy(kind, true)
             try {
@@ -87,6 +90,10 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 file(kind, "cats").writeText(XtreamVod.catsToJson(cats))
                 XtreamVod.writeItems(file(kind, "items"), items)
                 prefs.edit().putLong(timeKey, System.currentTimeMillis()).apply()
+            } catch (e: OutOfMemoryError) {
+                // Memory full while reading the new list: keep the old one instead of crashing.
+                System.gc()
+                if (flow.value.items.isEmpty()) throw e
             } catch (e: Exception) {
                 // Server or internet down: keep showing the list we already have (even if it
                 // is older than a day) instead of an empty screen.
@@ -103,6 +110,13 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 busy(kind, false)
             }
         }
+    }
+
+    /** Memory the app can still use, in MB. */
+    private fun freeMemoryMb(): Long {
+        val rt = Runtime.getRuntime()
+        rt.gc() // count memory that is only waiting to be cleaned up as free
+        return (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())) / (1024 * 1024)
     }
 
     /** Called when the login changes. */
