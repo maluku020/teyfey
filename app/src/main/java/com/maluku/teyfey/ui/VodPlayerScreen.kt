@@ -146,6 +146,9 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
                     setShowNextButton(false)
                     setShowPreviousButton(false)
                     setShowSubtitleButton(true)
+                    // ◀ ▶ on the time bar (TV remote): 10 seconds, not 1/20 of the film.
+                    findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)
+                        ?.setKeyTimeIncrement(com.maluku.teyfey.player.SEEK_STEP_MS)
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     keepScreenOn = true
                     isFocusable = true

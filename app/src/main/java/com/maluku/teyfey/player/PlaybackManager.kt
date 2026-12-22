@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.DefaultMediaItemConverter
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -27,6 +28,9 @@ import com.maluku.teyfey.data.Net
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** Jump back / forward in films and series. */
+const val SEEK_STEP_MS = 10_000L
+
 @OptIn(UnstableApi::class)
 class PlaybackManager(private val ctx: Context) {
 
@@ -40,7 +44,8 @@ class PlaybackManager(private val ctx: Context) {
     } catch (e: Exception) {
         null // No Google Play services (some TV boxes) -> no casting
     }
-    val castPlayer: CastPlayer? = castContext?.let { CastPlayer(it) }
+    // ⏪ / ⏩ in films and series: both 10 seconds (also while casting).
+    val castPlayer: CastPlayer? = castContext?.let { CastPlayer(it, DefaultMediaItemConverter(), SEEK_STEP_MS, SEEK_STEP_MS) }
     val castSupported get() = castPlayer != null
 
     private val _current = MutableStateFlow<Channel?>(null)
@@ -160,6 +165,8 @@ class PlaybackManager(private val ctx: Context) {
         return ExoPlayer.Builder(ctx, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(http, extractors))
             .setLoadControl(loadControl)
+            .setSeekBackIncrementMs(SEEK_STEP_MS)
+            .setSeekForwardIncrementMs(SEEK_STEP_MS)
             .build()
             .apply {
                 setWakeMode(C.WAKE_MODE_NETWORK)
