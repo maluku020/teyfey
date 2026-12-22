@@ -120,9 +120,20 @@ fun VodBrowseScreen(
         (if (kind == VodKind.MOVIES) "Alle films · " else "Alle series · ") + f.label.substringAfter("  ")
     }
     val catCounts = remember(lib) { lib.items.groupingBy { it.categoryId }.eachCount() }
-    val items = remember(lib, selected, query, searching, recent) {
+    // Search the 128k titles in the background, so typing never stutters.
+    val titleSearch = searching && query.isNotBlank()
+    var titleHits by remember(kind) { mutableStateOf<Pair<String, List<VodItem>>?>(null) }
+    LaunchedEffect(query, searching, lib) {
+        val q = query.trim()
+        titleHits = if (!searching || q.isEmpty()) null
+        else q to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            lib.items.filter { it.name.contains(q, ignoreCase = true) }
+        }
+    }
+    val titlesReady = !titleSearch || titleHits?.first == query.trim()
+    val items = remember(lib, selected, titleSearch, titleHits, recent) {
         when {
-            searching && query.isNotBlank() -> lib.items.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            titleSearch -> titleHits?.second.orEmpty()
             selected == CAT_RECENT -> recent
             selected == CAT_NEW -> lib.items.sortedByDescending { it.added }.take(300)
             selected == CAT_ALL -> lib.items
@@ -134,23 +145,43 @@ fun VodBrowseScreen(
             else -> lib.items.filter { it.categoryId == selected }
         }
     }
-    // Also search by actor (Wikidata), a moment after typing stops.
+    // Also search by actor, a moment after typing stops: first the actors inside the app
+    // (no internet needed), then Wikidata for the rest.
     var actorRes by remember(kind) { mutableStateOf<ActorSearch.Result?>(null) }
-    // The text an answer is still awaited for. An older search that ends late can't switch it off.
-    var actorBusyFor by remember(kind) { mutableStateOf<String?>(null) }
+    var actorFor by remember(kind) { mutableStateOf("") }          // the text actorRes belongs to
+    var actorSecs by remember(kind) { mutableStateOf(0f) }
+    var actorBusy by remember(kind) { mutableStateOf(false) }
     var actorTry by remember(kind) { mutableStateOf(0) }
-    val actorBusy = actorBusyFor != null
     LaunchedEffect(query, searching, lib, actorTry) {
-        actorRes = null
         val q = query.trim()
+        // (When only the list was refreshed, keep the answer on screen.)
+        if (!searching || q != actorFor || actorRes?.failed == true || actorRes?.busy == true) actorRes = null
+        actorFor = q
         if (!searching || q.length < 3 || lib.items.isEmpty()) {
-            actorBusyFor = null
+            actorBusy = false
             return@LaunchedEffect
         }
-        actorBusyFor = q
-        kotlinx.coroutines.delay(400)
-        actorRes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
-        actorBusyFor = null
+        actorBusy = true
+        kotlinx.coroutines.delay(250)
+        val t0 = System.nanoTime()
+        fun secs() = (System.nanoTime() - t0) / 1_000_000_000f
+        val quick = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ActorSearch.quick(q, lib.items) }
+        if (quick != null) {
+            actorRes = quick
+            actorSecs = secs()
+            if (quick.items.isNotEmpty()) actorBusy = false
+        }
+        // Not on every letter: only ask the internet when typing really stopped.
+        kotlinx.coroutines.delay(if (quick != null) 1_000 else 300)
+        val online = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
+        if (quick == null) {
+            actorRes = online
+            actorSecs = secs()
+        } else if (online != null && online.actor == quick.actor) {
+            // Extra (often brand-new) titles go at the end, so nothing jumps under your finger.
+            actorRes = quick.copy(items = (quick.items + online.items).distinctBy { it.id })
+        }
+        actorBusy = false
     }
     val shown = remember(items, actorRes, searching) {
         val a = actorRes
@@ -181,7 +212,7 @@ fun VodBrowseScreen(
                 }
             }
             shown.isEmpty() && lib.items.isEmpty() -> Message(mod, "Nog geen lijst geladen.") { reload(true) }
-            shown.isEmpty() && actorBusy -> Message(mod, "Zoeken, ook op acteur…")
+            shown.isEmpty() && (actorBusy || !titlesReady) -> Message(mod, "Zoeken, ook op acteur…")
             shown.isEmpty() && actorRes?.busy == true -> Message(mod, "Het zoeken op acteur is even druk.\nProbeer het zo opnieuw.") { actorTry++ }
             shown.isEmpty() && actorRes?.failed == true -> Message(mod, "Zoeken op acteur lukte niet.\nKijk of je internet werkt.") { actorTry++ }
             shown.isEmpty() -> Message(mod, "Niets gevonden.")
@@ -219,6 +250,12 @@ fun VodBrowseScreen(
                 placeholder = { Text(if (kind == VodKind.MOVIES) "Zoek film of acteur…" else "Zoek serie of acteur…") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(searchFocus),
+            )
+            val a = actorRes
+            if (a != null && a.actor.isNotEmpty() && query.trim().length >= 3) Text(
+                "Met ${a.actor}: ${a.items.size} gevonden (${"%.1f".format(actorSecs)} sec)",
+                color = Z.textDim, fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
             )
         }
     }

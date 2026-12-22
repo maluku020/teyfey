@@ -6,7 +6,8 @@ import java.net.URLEncoder
 /**
  * Find films and series by actor name.
  *
- * The IPTV list has no actors (only the info page of each single film has them), so we ask
+ * The IPTV list has no actors (only the info page of each single film has them). Well-known
+ * actors are packed inside the app ([quick]); for all others, and for the newest films, we ask
  * Wikidata (free, no key) which works the actor played in or did a voice for, and then look up
  * those titles in the user's own library.
  */
@@ -17,6 +18,12 @@ object ActorSearch {
 
     /** Answers from Wikidata per search text. A missing actor is stored with an empty name. */
     private val cache = HashMap<String, Pair<String, List<TitleMatch.Work>>>()
+
+    /** Actors packed inside the app: no internet needed. Null when this one isn't in there. */
+    fun quick(query: String, library: List<VodItem>): Result? {
+        val hit = runCatching { ActorData.find(query) }.getOrNull() ?: return null
+        return Result(hit.name, TitleMatch.find(hit.works, library))
+    }
 
     /** Null when no actor with this name was found. Network work: call from a background thread. */
     fun search(query: String, library: List<VodItem>): Result? {
