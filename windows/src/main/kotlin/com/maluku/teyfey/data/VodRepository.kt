@@ -74,6 +74,18 @@ class VodRepository(private val repo: Repository) {
                 file(kind, "cats").writeText(XtreamVod.catsToJson(cats))
                 XtreamVod.writeItems(file(kind, "items"), items)
                 prefs.edit().putLong(timeKey, System.currentTimeMillis()).apply()
+            } catch (e: Exception) {
+                // Server or internet down: keep showing the list we already have (even if it
+                // is older than a day) instead of an empty screen.
+                if (flow.value.items.isEmpty()) {
+                    runCatching {
+                        flow.value = Library(
+                            XtreamVod.catsFromJson(file(kind, "cats").readText()),
+                            XtreamVod.readItems(file(kind, "items")),
+                        )
+                    }
+                }
+                if (flow.value.items.isEmpty()) throw e
             } finally {
                 _loading.value = null
             }
