@@ -69,6 +69,8 @@ class MainActivity : Activity() {
                 val msg = try { JSONObject(text).optString("message", "") } catch (e: Exception) { "" }
                 if (msg.isNotEmpty()) js("window.__yq && window.__yq(${JSONObject.quote(msg)})")
             }
+            // Yahoo sluit de verbinding: netjes terug sluiten, dan komt onClosed meteen (en verbinden we opnieuw)
+            override fun onClosing(ws: WebSocket, code: Int, reason: String) { ws.close(1000, null) }
             override fun onClosed(ws: WebSocket, code: Int, reason: String) = lost(ws)
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) = lost(ws)
             private fun lost(ws: WebSocket) {
@@ -118,7 +120,7 @@ class MainActivity : Activity() {
                 val url = request.url
                 if (url.host == "appassets.androidplatform.net") return false
                 if (!request.isForMainFrame) return false
-                startActivity(Intent(Intent.ACTION_VIEW, url))
+                try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (e: Exception) {} // geen browser: niet crashen
                 return true
             }
         }

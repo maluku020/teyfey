@@ -356,9 +356,13 @@ function colorDChart() {
 onQuote((k, q) => {
   if (!DET.key || k !== DET.key || !DET.chart) return;
   renderDPrice();
-  if (DET.range === '1D' && DET.pts.length) {
-    const last = DET.pts[DET.pts.length - 1], step = src(k) === 'B' ? 300 : 300;
-    const t = Math.floor(Date.now() / 1000 / step) * step + TZ;
+  // aandelen: alleen tijdens de handelsdag punten toevoegen (anders groeit de 1D-lijn na het slot of in het weekend
+  // door met vlakke punten op het verkeerde tijdstip)
+  const tNow = Math.floor(Date.now() / 1000 / 300) * 300 + TZ;
+  const yOpen = src(k) !== 'Y' || (DET.sessionEnd && tNow <= DET.sessionEnd);
+  if (DET.range === '1D' && DET.pts.length && yOpen) {
+    const last = DET.pts[DET.pts.length - 1];
+    const t = tNow;
     const pt = { time: Math.max(t, last.time), value: q.price };
     if (pt.time === last.time) DET.pts[DET.pts.length - 1] = pt; else DET.pts.push(pt);
     const lc = DET.ohlc[DET.ohlc.length - 1];
