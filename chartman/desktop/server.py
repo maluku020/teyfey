@@ -40,8 +40,27 @@ ALLOWED = {
 # STAX-lijst op de Mac (alleen lezen, nooit schrijven); andere plek via CHARTMAN_STAX_FILE
 STAX_FILE = os.environ.get("CHARTMAN_STAX_FILE") or os.path.expanduser("~/STAXMAN/uitvoer/chartman/stax_chartman.json")
 
+def make_ssl():
+    """Python van python.org op de Mac heeft soms geen certificaten (dan faalt elke https-verbinding
+    met CERTIFICATE_VERIFY_FAILED). Dan de certificaten van macOS zelf gebruiken."""
+    ctx = ssl.create_default_context()
+    try:
+        if not ctx.cert_store_stats().get("x509_ca"):
+            for f in ("/etc/ssl/cert.pem", "/usr/local/etc/openssl/cert.pem", "/opt/homebrew/etc/openssl@3/cert.pem"):
+                if os.path.exists(f):
+                    ctx.load_verify_locations(cafile=f)
+                    break
+            else:
+                import certifi  # als het er toevallig is
+                ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:
+        pass
+    return ctx
+
+
+SSL_CTX = make_ssl()
 jar = http.cookiejar.CookieJar()  # Yahoo-cookie voor de "crumb" (bedrijfsdata, voor-/nabeurs)
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), urllib.request.HTTPSHandler(context=SSL_CTX))
 
 TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png",
@@ -60,7 +79,7 @@ class YahooStream:
 
     def connect(self):
         raw = socket.create_connection((self.HOST, 443), timeout=20)
-        self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=self.HOST)
+        self.sock = SSL_CTX.wrap_socket(raw, server_hostname=self.HOST)
         key = base64.b64encode(os.urandom(16)).decode()
         req = ("GET /?version=2 HTTP/1.1\r\n"
                f"Host: {self.HOST}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"

@@ -25,6 +25,8 @@ const pctTxt = (v, d = 2) => v == null || isNaN(v) ? '—' : fmt(v * 100, d) + '
 const dateTxt = s => s ? new Date(s * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 /* ---------------------------------------------------------------- openen / sluiten */
 function openDetail(key) {
+  if (DET.chart) { try { DET.chart.remove(); } catch (e) {} DET.chart = null; } // al open: oude grafiek eerst opruimen
+  DET.slider = null;
   DET.key = key; DET.range = '1D'; DET.tab = 'ov'; DET.gen++; DET.sum = null;
   const el = $('#detail');
   el.innerHTML = `

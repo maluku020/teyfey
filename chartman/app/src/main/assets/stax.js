@@ -441,10 +441,17 @@ function applyStax(items, maps, datum, order, markt) {
   }
   S.staxZone = zNew; store.set('stax_zone', S.staxZone);
   if (order) {
+    // aandelen die uit de top 30 vallen maar waar je een eigen aankoop van hebt: niet weggooien, naar XTRA
+    const fileKeys = new Set(Object.values(maps).flat().filter(Boolean));
+    const secOf = k => { let cur = null; for (const w of S.watch) { if (isSec(w)) cur = w; else if (w === k) return cur; } return null; };
+    const rescue = S.watch.filter(k => !isSec(k) && secOf(k) === '#STOX' && !fileKeys.has(k) && S.buys[k]);
+    // wat je zelf in XTRA hebt gezet (zonder STAX-cijfers) blijft daar ook staan
+    const xtraOwn = S.watch.filter(k => !isSec(k) && secOf(k) === '#XTRA' && !fileKeys.has(k));
+    if (rescue.length && !maps.XTRA) maps = Object.assign({}, maps, { XTRA: [] });
     for (const [sec, keys] of Object.entries(maps)) {
       if (!keys) continue;
-      const extraKeep = sec === 'XTRA' ? Object.keys(keep).filter(k => S.watch.includes(k)) : [];
-      const all = keys.concat(extraKeep.filter(k => !keys.includes(k)));
+      const extraKeep = sec === 'XTRA' ? Object.keys(keep).filter(k => S.watch.includes(k)).concat(xtraOwn, rescue) : [];
+      const all = keys.concat([...new Set(extraKeep)].filter(k => !keys.includes(k)));
       if (!all.length && !S.watch.includes('#' + sec)) continue;
       const out = []; let inSec = false;
       for (const k of S.watch) {
@@ -646,7 +653,7 @@ function openStaxEdit(k) {
       rank: old.rank || 0, score: score >= 0 ? score : null, iw, rel,
       extra: old.rank ? !!old.extra : true,
       // andere IW → zones en ⚠-grens opnieuw uitrekenen (90/80/70/60%, 2/3)
-      z: sameIw ? old.z : null, warnUnder: sameIw ? old.warnUnder : null, fromFile: sameIw ? !!old.fromFile : false,
+      z: sameIw ? old.z : null, warnUnder: sameIw ? old.warnUnder : null, warnOver: sameIw ? old.warnOver : null, fromFile: sameIw ? !!old.fromFile : false,
     });
     store.set('stax', S.stax); delete S.staxZone[k]; store.set('stax_zone', S.staxZone);
     closeSheet(); afterStaxChange(k); toast('STAX-cijfers opgeslagen');
