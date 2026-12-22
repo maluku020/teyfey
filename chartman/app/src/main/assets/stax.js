@@ -398,28 +398,29 @@ function parseStaxJson(text) {
   let j;
   try { j = JSON.parse(text.trim().replace(/^```(?:json)?/, '').replace(/```$/, '').trim()); } catch (e) { return { error: 'Dit is geen geldige JSON. Kopieer het hele bestand, van { tot }.' }; }
   if (!j || !Array.isArray(j.aandelen)) return { error: 'Ik mis de lijst "aandelen".' };
-  const num = v => (typeof v === 'number' ? v : v == null || v === '' ? null : parseFloat(String(v).replace(',', '.')));
+  const num = v => { const x = typeof v === 'number' ? v : v == null || v === '' ? null : parseFloat(String(v).replace(',', '.')); return x != null && isFinite(x) ? x : null; };
   const items = {}, order = { STOX: [], XTRA: [] };
   let stoxRank = 0;
   for (const a of j.aandelen) {
     if (!a || !a.ticker) continue;
     const t = String(a.ticker).trim().toUpperCase(), key = 'Y:' + t;
+    if (!t || items[key]) continue; // dubbel in de lijst: alleen de eerste telt
     const map = String(a.map || 'STOX').toUpperCase() === 'XTRA' ? 'XTRA' : 'STOX';
     const iw = num(a.iw);
     if (!(iw > 0)) continue;
     const zs = [a.z1, a.z2, a.z3, a.z4].map(num);
     items[key] = {
-      rank: map === 'STOX' ? ++stoxRank : 0, map, naam: a.naam || null,
+      rank: map === 'STOX' ? ++stoxRank : 0, map, naam: typeof a.naam === 'string' && a.naam.trim() ? a.naam.trim() : null,
       score: num(a.score), moat: a.moat === true, iw,
       z: zs.every(v => v > 0) ? zs : null,
       warnUnder: num(a.waarschuwing_onder),
       warnOver: num(a.waarschuwing_boven),
-      waardDatum: a.waarderingsdatum || null,
-      rel: a.betrouwbaarheid || null,
+      waardDatum: a.waarderingsdatum ? String(a.waarderingsdatum) : null,
+      rel: a.betrouwbaarheid ? String(a.betrouwbaarheid) : null,
       oordeel: a.oordeel ? String(a.oordeel).toUpperCase() : null,
-      oordeelDatum: a.oordeel_datum || null,
-      waarschuwingen: Array.isArray(a.waarschuwingen) ? a.waarschuwingen.map(String) : [],
-      cijfers: a.cijfers || null,
+      oordeelDatum: a.oordeel_datum ? String(a.oordeel_datum) : null,
+      waarschuwingen: Array.isArray(a.waarschuwingen) ? a.waarschuwingen.filter(w => w != null && w !== '').map(String) : [],
+      cijfers: a.cijfers ? String(a.cijfers) : null,
       star: false, extra: map === 'XTRA', fromFile: true,
     };
     order[map].push(key);

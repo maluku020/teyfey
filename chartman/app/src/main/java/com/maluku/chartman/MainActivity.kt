@@ -102,7 +102,7 @@ class MainActivity : Activity() {
             .build()
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#131722"))
+        web.setBackgroundColor(Color.parseColor("#000000")) // zelfde zwart als de app: geen blauwe flits bij opstarten
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -123,6 +123,12 @@ class MainActivity : Activity() {
                 try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (e: Exception) {} // geen browser: niet crashen
                 return true
             }
+
+            // Android ruimt de pagina soms op bij weinig geheugen: dan de app netjes opnieuw starten i.p.v. crashen
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                if (view === web) { try { (web.parent as? android.view.ViewGroup)?.removeView(web); web.destroy() } catch (e: Exception) {}; recreate() }
+                return true
+            }
         }
         web.addJavascriptInterface(Bridge(), "Native")
         setContentView(web)
@@ -136,8 +142,9 @@ class MainActivity : Activity() {
 
         handler.postDelayed(yHeartbeat, 15000)
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        // terugzetten lukt niet altijd (dan bleef het scherm leeg): dan gewoon de app laden
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null || web.url == null)
+            web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -157,7 +164,7 @@ class MainActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         yWs?.close(1000, null)
         pool.shutdownNow()
-        web.destroy()
+        try { web.destroy() } catch (e: Exception) {}
         super.onDestroy()
     }
 
