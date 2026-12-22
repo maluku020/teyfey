@@ -470,3 +470,5 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 .opt.radio .rd.on::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #000; }
 .opt.radio .rd.sq { border-radius: 5px; }
 .opt.radio .rd.sq.on::after { inset: 4px; border-radius: 2px; }
+
+.fgm .fg-fire em img { width: 30px; height: 30px; object-fit: contain; display: block; } /* eigen plaatje i.p.v. emoji (METER_* in stax.js) */

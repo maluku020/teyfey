@@ -10,6 +10,18 @@
  * of het JSON-formaat { "stax_chartman": 1, "datum", "lijst", "aandelen": [...] }.
  */
 'use strict';
+/* ✏️ ZELF AANPASSEN: wat er over de angstmeters schuift.
+ * Zet tussen de aanhalingstekens een emoji (bijv. '🐂') of de naam van een plaatje
+ * dat je in deze map (assets) hebt gezet (bijv. 'hebzucht.gif'). Bewegende gif mag ook.
+ *   METER_ANGST     = getal 0 t/m 49  (angst)
+ *   METER_HEBZUCHT  = getal 50 t/m 100 (hebzucht)                                    */
+const METER_ANGST = '🔥';
+const METER_HEBZUCHT = '🔥';
+function meterIcon(v) {
+  const x = (+v >= 50) ? METER_HEBZUCHT : METER_ANGST;
+  return /\.(png|gif|webp|jpe?g|svg)$/i.test(x) ? `<img src="${esc(x)}" alt="">` : esc(x);
+}
+
 
 const ZONE_PCT = [0.9, 0.8, 0.7, 0.6];
 const STAX_DEFAULT = {
@@ -235,7 +247,7 @@ function renderRsiMeter(k, rows) {
   box.innerHTML = `<div class="card fgm rsim">
     <div class="fg-top"><span class="fg-t">Angstmeter ${esc(displaySym(k).split('/')[0])}</span><b id="rsi-num" style="color:${col}">${fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
       <span class="muted">week eerder <b>${weekAgo != null ? fmt(weekAgo, 0) : '—'}</b></span></div>
-    <div class="fg-bar">${weekAgo != null ? `<s style="left:${Math.max(0, Math.min(100, weekAgo))}%"></s>` : ''}<span class="fg-fire ${hot ? 'hot' : ''}" id="rsi-fire" style="left:${anim ? 0 : v}%"><em>🔥</em></span></div>
+    <div class="fg-bar">${weekAgo != null ? `<s style="left:${Math.max(0, Math.min(100, weekAgo))}%"></s>` : ''}<span class="fg-fire ${hot ? 'hot' : ''}" id="rsi-fire" style="left:${anim ? 0 : v}%"><em>${meterIcon(v)}</em></span></div>
     <div class="fg-src">RSI 14 dagen, berekend uit de koersen · onder 30 = hard gezakt, boven 70 = hard gestegen · geen advies</div>
   </div>`;
   if (anim) {
@@ -538,7 +550,7 @@ function renderFearGreed() {
   const hot = v != null && (v < 25 || v > 75); // extreem = grotere vlam
   box.innerHTML = `<div class="fg-top"><span class="fg-t">Angstmeter aandelen</span><b id="fg-num" style="color:${col}">${v == null ? '—' : fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
       <span class="muted">week eerder <b>${we == null ? '—' : fmt(we, 0)}</b></span><span class="muted">VIX <b>${vix == null ? '—' : fmt(vix, 2)}</b></span></div>
-    <div class="fg-bar">${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}${v != null ? `<span class="fg-fire ${hot ? 'hot' : ''}" id="fg-fire" style="left:${start}%"><em>🔥</em></span>` : ''}</div>
+    <div class="fg-bar">${we != null ? `<s style="left:${Math.max(0, Math.min(100, we))}%"></s>` : ''}${v != null ? `<span class="fg-fire ${hot ? 'hot' : ''}" id="fg-fire" style="left:${start}%"><em>${meterIcon(v)}</em></span>` : ''}</div>
     <div class="fg-src">${esc(fgShort(m))} <span class="fg-more">ⓘ</span></div>`;
   if (anim && v != null) {
     requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById('fg-fire'); if (f) f.style.left = v + '%'; }));
@@ -580,7 +592,7 @@ function cfgHtml(idp) {
   const anim = cfgShown[idp] !== v; cfgShown[idp] = v;
   const html = `<div class="fg-top"><span class="fg-t">Angstmeter crypto</span><b id="${idp}-num" style="color:${col}">${fmt(anim ? 0 : v, 0)}</b><span class="fg-l" style="color:${col}">${lbl}</span><span class="grow"></span>
       <span class="muted">week eerder <b>${m.week != null ? fmt(m.week, 0) : '—'}</b></span></div>
-    <div class="fg-bar">${m.week != null ? `<s style="left:${Math.max(0, Math.min(100, m.week))}%"></s>` : ''}<span class="fg-fire ${v < 25 || v > 75 ? 'hot' : ''}" id="${idp}-fire" style="left:${anim ? 0 : v}%"><em>🔥</em></span></div>
+    <div class="fg-bar">${m.week != null ? `<s style="left:${Math.max(0, Math.min(100, m.week))}%"></s>` : ''}<span class="fg-fire ${v < 25 || v > 75 ? 'hot' : ''}" id="${idp}-fire" style="left:${anim ? 0 : v}%"><em>${meterIcon(v)}</em></span></div>
     <div class="fg-src">${new Date(m.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} · Crypto Fear &amp; Greed Index (alternative.me) · geen advies</div>`;
   return { html, anim, v, idp };
 }
