@@ -173,7 +173,7 @@ fun AppRoot() {
     }
 
     BackHandler(enabled = screen == Screen.Guide || screen == Screen.Settings || screen == Screen.Movies || screen == Screen.Series || screen == Screen.Gemist) {
-        screen = Screen.Home
+        screen = if (screen == Screen.Settings) settingsFrom else Screen.Home
     }
 }
 
