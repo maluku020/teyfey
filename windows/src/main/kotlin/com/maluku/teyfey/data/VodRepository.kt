@@ -19,6 +19,8 @@ class VodRepository(private val repo: Repository) {
     private val dir = AppDirs.data
     // One lock per kind: a background refresh of films must not make Series wait (and back).
     private val locks = VodKind.entries.associateWith { Mutex() }
+    /** Login ("server|user") whose list is now in memory, per kind. */
+    private val loadedFor = java.util.concurrent.ConcurrentHashMap<VodKind, String>()
 
     class Library(val categories: List<Category> = emptyList(), val items: List<VodItem> = emptyList())
 
@@ -51,11 +53,18 @@ class VodRepository(private val repo: Repository) {
         if (cfg.type != SourceType.XTREAM) return@withLock
         val flow = if (kind == VodKind.MOVIES) _movies else _series
         val timeKey = "time_${kind.name}_${cfg.server}_${cfg.user}"
+        // Which login a list belongs to: after logging in with another account, never show
+        // (or keep) the old account's films.
+        val owner = "${cfg.server.trim()}|${cfg.user.trim()}"
+        val ownerKey = "owner_${kind.name}"
+        if (loadedFor[kind] != null && loadedFor[kind] != owner) flow.value = Library()
+        // (Lists saved before this check have no owner: trust them only if this login loaded films before.)
+        val cacheIsMine = prefs.getString(ownerKey, null).let { if (it == null) prefs.contains(timeKey) else it == owner }
         val fresh = System.currentTimeMillis() - prefs.getLong(timeKey, 0) < 24 * 3_600_000L
 
         withContext(Dispatchers.IO) {
             if (!force && flow.value.items.isNotEmpty() && fresh) return@withContext
-            if (!force && flow.value.items.isEmpty()) {
+            if (!force && flow.value.items.isEmpty() && cacheIsMine) {
                 // Show the saved list right away, even when it is older than a day.
                 // Reading 128k films from disk takes a few seconds: show "loading", not "no list".
                 busy(kind, true)
@@ -64,6 +73,7 @@ class VodRepository(private val repo: Repository) {
                         XtreamVod.catsFromJson(file(kind, "cats").readText()),
                         XtreamVod.readItems(file(kind, "items")),
                     )
+                    loadedFor[kind] = owner
                 }
                 if (flow.value.items.isNotEmpty() && fresh) {
                     busy(kind, false)
@@ -93,14 +103,15 @@ class VodRepository(private val repo: Repository) {
                     )
                 }
                 flow.value = Library(cats, items)
+                loadedFor[kind] = owner
                 file(kind, "cats").writeText(XtreamVod.catsToJson(cats))
                 XtreamVod.writeItems(file(kind, "items"), items)
-                prefs.edit().putLong(timeKey, System.currentTimeMillis()).apply()
+                prefs.edit().putLong(timeKey, System.currentTimeMillis()).putString(ownerKey, owner).apply()
             } catch (e: OutOfMemoryError) {
                 // Memory full while reading the new list: keep the old one instead of crashing,
                 // or put the saved list back (after "Lijst vernieuwen" let go of it).
                 System.gc()
-                if (flow.value.items.isEmpty()) {
+                if (flow.value.items.isEmpty() && cacheIsMine) {
                     runCatching {
                         flow.value = Library(
                             XtreamVod.catsFromJson(file(kind, "cats").readText()),
@@ -112,7 +123,7 @@ class VodRepository(private val repo: Repository) {
             } catch (e: Exception) {
                 // Server or internet down: keep showing the list we already have (even if it
                 // is older than a day) instead of an empty screen.
-                if (flow.value.items.isEmpty()) {
+                if (flow.value.items.isEmpty() && cacheIsMine) {
                     runCatching {
                         flow.value = Library(
                             XtreamVod.catsFromJson(file(kind, "cats").readText()),
