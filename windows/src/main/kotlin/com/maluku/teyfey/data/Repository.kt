@@ -107,7 +107,8 @@ class Repository {
             _account.value = null
             prefs.edit().remove("account").apply()
         }
-        if (cfg != _config.value) {
+        // Only another login/server/guide link needs a new TV guide; the stream format (TS/HLS) does not.
+        if (cfg.copy(xtreamFormat = "") != _config.value?.copy(xtreamFormat = "")) {
             _epg.value = emptyMap()
             epgFile.delete()
             prefs.edit().putLong("epgTime", 0).apply()
