@@ -60,7 +60,7 @@ class VodRepository(ctx: Context, private val repo: Repository) {
         val ownerKey = "owner_${kind.name}"
         if (loadedFor[kind] != null && loadedFor[kind] != owner) flow.value = Library()
         // (Lists saved before this check have no owner: trust them only if this login loaded films before.)
-        val cacheIsMine = prefs.getString(ownerKey, null).let { if (it == null) prefs.contains(timeKey) else it == owner }
+        val cacheIsMine = prefs.getString(ownerKey, null).let { if (it == null) prefs.getLong(timeKey, 0L) != 0L else it == owner }
         val fresh = System.currentTimeMillis() - prefs.getLong(timeKey, 0) < 24 * 3_600_000L
 
         withContext(Dispatchers.IO) {
