@@ -194,7 +194,12 @@ fun SeriesDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> U
                     loading = state is Load.Loading,
                 ) {
                     if (seasons.isNotEmpty()) {
-                        val target = lastEp ?: seasons.values.first().first()
+                        // Last episode already watched to the end? Then go on with the next one.
+                        val allEps = seasons.values.flatten()
+                        val nextAfterLast = lastEp
+                            ?.takeIf { vod.watched("e:${it.id}") }
+                            ?.let { le -> allEps.getOrNull(allEps.indexOfFirst { it.id == le.id } + 1) }
+                        val target = nextAfterLast ?: lastEp ?: seasons.values.first().first()
                         val list = seasons[target.season].orEmpty()
                         val idx = list.indexOfFirst { it.id == target.id }.coerceAtLeast(0)
                         val label = if (lastEp != null) "Verder kijken · S${target.season} A${target.number}"

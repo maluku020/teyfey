@@ -191,7 +191,8 @@ class VodRepository(private val repo: Repository) {
     }
 
     fun watched(key: String): Boolean =
-        prefs.getLong("dur_$key", 0) > 0 && prefs.getLong("pos_$key", 0) == 0L
+        // dur 1 = "Vanaf begin" was pressed (not watched yet); a real length is in milliseconds.
+        prefs.getLong("dur_$key", 0) > 60_000L && prefs.getLong("pos_$key", 0) == 0L
 
     // ---------- recently watched (for the "Verder kijken" row) ----------
 
