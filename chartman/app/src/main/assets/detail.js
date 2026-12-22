@@ -722,3 +722,13 @@ window.onBack = () => {
   if (detailOpen()) { closeDetail(); return true; }
   return _onBack();
 };
+
+// terug na een tijdje weg (telefoon sliep): korte grafieken (1D/5D) opnieuw ophalen, zodat er geen rechte streep over het gat komt
+(() => {
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 10 * 60000 && DET.key && (DET.range === '1D' || DET.range === '5D')) loadRange();
+    hiddenAt = 0;
+  });
+})();

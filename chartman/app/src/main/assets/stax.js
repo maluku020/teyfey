@@ -40,6 +40,7 @@ store.set('stax', S.stax);
 S.staxZone = store.get('stax_zone', {}); // laatst gemelde zone per aandeel
 S.buys = store.get('buys', {});          // eigen aankopen: { key: {price, qty, date} }
 S.earn = store.get('earn', {});          // volgende kwartaalcijfers uit Yahoo: { key: ms }
+(() => { const old = Date.now() - 400 * 86400000; let ch = false; Object.keys(S.earn).forEach(k => { if (!(S.earn[k] > old)) { delete S.earn[k]; ch = true; } }); if (ch) store.set('earn', S.earn); })();
 
 /* ================================================================ rekenen */
 const dash = v => (v == null || v === '' ? '—' : v);

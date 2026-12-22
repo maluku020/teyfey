@@ -243,7 +243,7 @@ const Q = {}; // key -> {price, chg, chgPct, prev}
 const quoteListeners = new Set();
 function onQuote(fn) { quoteListeners.add(fn); }
 function setQuote(key, price, prev) {
-  if (price == null || isNaN(price)) return;
+  if (price == null || !isFinite(price) || price <= 0) return; // 0 of leeg = foute tik, geen nep-alarm
   const old = Q[key];
   const q = Q[key] = { price, prev: prev != null ? prev : (old && old.prev), dir: old ? Math.sign(price - old.price) : 0 };
   if (q.prev) { q.chg = price - q.prev; q.chgPct = q.chg / q.prev * 100; }
@@ -730,9 +730,12 @@ class Pane {
   startLive(gen) {
     const st = this.st, iv = ivOf(st.iv);
     if (src(st.key) === 'B') {
+      let first = true;
       const open = () => {
         if (gen !== this.gen) return;
         const ws = new WebSocket(`${BN_WS}/ws/${sym(st.key).toLowerCase()}@kline_${iv.bn}`);
+        // na een onderbreking (telefoon sliep, internet weg): gemiste kaarsjes bijvullen
+        ws.onopen = () => { if (!first) this.backfill(); first = false; };
         ws.onmessage = e => {
           try {
             const k = JSON.parse(e.data).k;
@@ -781,6 +784,19 @@ class Pane {
   stopLive() {
     if (this.ws) { const w = this.ws; this.ws = null; w.onclose = null; try { w.close(); } catch (e) {} }
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+  }
+  async backfill() {
+    const gen = this.gen, st = this.st;
+    if (!this.chart || !this.data.length) return;
+    try {
+      const rows = await loadCandles(st.key, st.iv);
+      if (gen !== this.gen || !this.data.length) return;
+      const lastT = this.data[this.data.length - 1].time, fresh = rows.filter(r => r.time >= lastT);
+      if (!fresh.length) return;
+      if (fresh[0].time !== lastT) return this.load(); // gat groter dan de opgehaalde reeks: alles opnieuw
+      if (fresh.length > 40) return this.load();       // veel gemist: in één keer opnieuw tekenen
+      fresh.forEach(r => this.upsert(r));
+    } catch (e) {}
   }
   upsert(c) {
     if (!this.chart || !this.data.length) return;
@@ -1285,7 +1301,7 @@ onQuote((k, q) => {
   const st = S.panes[S.active];
   if (st && st.key === k && curView === 'chart') renderHeader();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncTickerWS(); pollYahoo(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncTickerWS(); pollYahoo(); panes.forEach(p => p.st && src(p.st.key) === 'B' && p.backfill()); } });
 
 renderWatch();
 syncTickerWS();

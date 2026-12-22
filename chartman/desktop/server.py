@@ -231,6 +231,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         ys = YahooStream(symbols)
         stop = threading.Event()
+        lock = threading.Lock()  # twee draadjes schrijven naar de browser: nooit tegelijk
+
+        def send(b):
+            with lock:
+                self.wfile.write(b)
+                self.wfile.flush()
         try:
             ys.connect()
 
@@ -238,8 +244,7 @@ class Handler(BaseHTTPRequestHandler):
                 while not stop.wait(15):
                     try:
                         ys.subscribe()
-                        self.wfile.write(b": ping\n\n")
-                        self.wfile.flush()
+                        send(b": ping\n\n")
                     except Exception:
                         stop.set()
                         ys.close()
@@ -251,8 +256,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     msg = ""
                 if msg:
-                    self.wfile.write(f"data: {msg}\n\n".encode())
-                    self.wfile.flush()
+                    send(f"data: {msg}\n\n".encode())
         except Exception:
             pass
         finally:

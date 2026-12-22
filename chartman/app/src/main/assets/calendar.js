@@ -239,6 +239,12 @@ function openCalSettings() {
 /* ---------- koppelen ---------- */
 /* ---------------------------------------------------------------- een nieuwsbericht aantikken */
 CAL.remind = store.get('cal_remind', {}); // eigen herinneringen per bericht
+// oude berichten (ouder dan 2 weken) opruimen, zodat het geheugen niet blijft groeien
+(() => {
+  const old = Date.now() - 14 * 86400000;
+  const prune = (o, name) => { let ch = false; Object.keys(o).forEach(id => { const t = new Date(id.split('|')[1]).getTime(); if (isFinite(t) && t < old) { delete o[id]; ch = true; } }); if (ch) store.set(name, o); };
+  prune(CAL.done, 'cal_done'); prune(CAL.remind, 'cal_remind');
+})();
 const EV_UITLEG = [
   [/non-farm|nfp/i, 'Hoeveel banen er in Amerika bij kwamen (zonder boeren). Een van de grootste cijfers van de maand: de dollar en aandelen kunnen hard bewegen.'],
   [/unemployment|claimant|jobless/i, 'Hoeveel mensen geen werk hebben of een uitkering aanvragen. Zegt iets over hoe goed het met de economie gaat.'],
