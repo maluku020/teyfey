@@ -9,6 +9,7 @@ import com.maluku.teyfey.data.Channel
 import com.maluku.teyfey.data.Net
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +56,19 @@ class PlaybackManager {
             MediaPlayerFactory("--no-video-title-show", "--quiet", "--network-caching=1500")
         }.getOrNull() else null
 
-    private val player: EmbeddedMediaPlayer? = factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
+    private val vlc: EmbeddedMediaPlayer? = factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
+
+    /** True once the app is closing and VLC has been cleaned up. */
+    @Volatile private var released = false
+
+    /** Load, stop and clean-up never run at the same time. */
+    private val lock = Any()
+
+    /**
+     * Null after [release]: when the window closes, the film screen still says "stop" a moment
+     * later, and calling VLC after it was cleaned up crashed the whole app.
+     */
+    private val player: EmbeddedMediaPlayer? get() = if (released) null else vlc
 
     /** The latest video frame, drawn by VideoView. */
     var frame by mutableStateOf<ImageBitmap?>(null)
@@ -250,7 +263,11 @@ class PlaybackManager {
         load(p, startMs)
     }
 
-    private fun load(p: Playable, startMs: Long) {
+    private fun load(p: Playable, startMs: Long) = synchronized(lock) {
+        if (!released) loadNow(p, startMs)
+    }
+
+    private fun loadNow(p: Playable, startMs: Long) {
         val mp = player ?: run {
             _error.value = VlcLocations.diagnosis()
             return
@@ -287,8 +304,8 @@ class PlaybackManager {
         player?.controls()?.pause()
     }
 
-    fun position(): Long = player?.status()?.time() ?: 0L
-    fun duration(): Long = player?.status()?.length() ?: 0L
+    fun position(): Long = player?.status()?.time() ?: lastTimeMs   // (last known one while closing)
+    fun duration(): Long = player?.status()?.length() ?: lengthMs
 
     fun seekTo(ms: Long) {
         player?.controls()?.setTime(ms.coerceAtLeast(0))
@@ -395,16 +412,21 @@ class PlaybackManager {
     }
 
     fun stop() {
-        player?.controls()?.stop()
+        synchronized(lock) { player?.controls()?.stop() }
         _current.value = null
         _media.value = null
         _playing.value = false
         frame = null
     }
 
-    fun release() {
-        runCatching { player?.controls()?.stop() }
-        runCatching { player?.release() }
+    /** Clean up VLC when the app closes. Nothing may talk to VLC after this. */
+    fun release() = synchronized(lock) {
+        if (released) return@synchronized
+        released = true
+        _media.value = null // no reconnecting any more
+        scope.cancel()
+        runCatching { vlc?.controls()?.stop() }
+        runCatching { vlc?.release() }
         runCatching { factory?.release() }
     }
 }
