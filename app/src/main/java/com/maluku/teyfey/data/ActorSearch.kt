@@ -12,7 +12,8 @@ import java.net.URLEncoder
  */
 object ActorSearch {
 
-    data class Result(val actor: String, val items: List<VodItem>)
+    /** [busy] = Wikidata said "too many requests" for now; try again in a moment. */
+    data class Result(val actor: String, val items: List<VodItem>, val busy: Boolean = false)
 
     private data class Work(val full: Set<String>, val short: Set<String>, val year: Int?)
 
@@ -48,7 +49,9 @@ object ActorSearch {
         val known: Pair<String, List<Work>>? = synchronized(cache) { cache[k] }
         val found: Pair<String, List<Work>> = known ?: run {
             // A network error throws and is NOT remembered, so the next try asks again.
-            val fresh: Pair<String, List<Work>> = runCatching { lookup(q) }.getOrElse { return null } ?: ("" to emptyList())
+            val fresh: Pair<String, List<Work>> = runCatching { lookup(q) }.getOrElse { e ->
+                return if (e.message.orEmpty().contains("429")) Result("", emptyList(), busy = true) else null
+            } ?: ("" to emptyList())
             synchronized(cache) { cache[k] = fresh }
             fresh
         }
@@ -75,36 +78,45 @@ object ActorSearch {
     }
 
     private fun lookup(q: String): Pair<String, List<Work>>? {
-        // 1. Find the person.
-        val s = Net.getText(
-            "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=7&format=json" +
-                "&language=en&uselang=en&search=" + enc(q),
-            Net.INFO_AGENT,
-        )
-        val hits = JSONObject(s).optJSONArray("search") ?: return null
-        if (hits.length() == 0) return null
-        val job = Regex("actor|actress|comedian|performer|singer|rapper|musician|presenter|director|filmmaker|wrestler|model|voice|youtuber|personality|player|host|artist")
-        var id: String? = null
-        var label = q
-        for (i in 0 until hits.length()) {
-            val h = hits.getJSONObject(i)
-            val d = h.optString("description").lowercase()
-            if (job.containsMatchIn(d)) { id = h.optString("id"); label = h.optString("label", q); break }
+        // 1. Find the person. Done through the query service (its own search), because the
+        //    normal Wikidata API now limits anonymous apps hard ("too many requests").
+        val who = """
+            SELECT ?p ?num ?name ?desc WHERE {
+              SERVICE wikibase:mwapi {
+                bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch";
+                                mwapi:search "${q.replace("\\", " ").replace("\"", " ")}"; mwapi:language "en"; mwapi:limit "7" .
+                ?p wikibase:apiOutputItem mwapi:item .
+                ?num wikibase:apiOrdinal true .
+              }
+              ?p wdt:P31 wd:Q5 .
+              OPTIONAL { ?p rdfs:label ?name . FILTER(LANG(?name) IN ("en","mul")) }
+              OPTIONAL { ?p schema:description ?desc . FILTER(LANG(?desc) = "en") }
+            } ORDER BY ?num
+        """.trimIndent()
+        val people = JSONObject(sparql(who)).getJSONObject("results").getJSONArray("bindings")
+        if (people.length() == 0) return null
+        val job = Regex("actor|actress|comedian|performer|singer|rapper|musician|presenter|director|filmmaker|wrestler|model|voice|youtuber|personality|host|artist")
+        var pick: JSONObject? = null
+        for (i in 0 until people.length()) {
+            val o = people.getJSONObject(i)
+            if (job.containsMatchIn(o.optJSONObject("desc")?.optString("value").orEmpty().lowercase())) { pick = o; break }
         }
-        if (id == null) return null
+        val chosen = pick ?: people.getJSONObject(0)
+        val id = chosen.getJSONObject("p").getString("value").substringAfterLast('/')
+        if (!Regex("Q\\d+").matches(id)) return null
+        val label = chosen.optJSONObject("name")?.optString("value")?.takeIf { it.isNotBlank() } ?: q
 
         // 2. Everything this person played in (P161) or did a voice for (P725), with titles
         //    in a few languages and the year.
-        val sparql = """
+        val worksQuery = """
             SELECT ?w (MIN(?y) AS ?year) (GROUP_CONCAT(DISTINCT ?t; separator="|") AS ?titles) WHERE {
               { ?w wdt:P161 wd:$id } UNION { ?w wdt:P725 wd:$id }
               OPTIONAL { ?w wdt:P577 ?d . BIND(YEAR(?d) AS ?y) }
-              { ?w rdfs:label ?t . FILTER(LANG(?t) IN ("en","nl","de","fr","es","tr","it")) }
+              { ?w rdfs:label ?t . FILTER(LANG(?t) IN ("en","mul","nl","de","fr","es","tr","it")) }
               UNION { ?w wdt:P1476 ?t }
             } GROUP BY ?w
         """.trimIndent()
-        val r = Net.getText("https://query.wikidata.org/sparql?format=json&query=" + enc(sparql), Net.INFO_AGENT)
-        val rows = JSONObject(r).getJSONObject("results").getJSONArray("bindings")
+        val rows = JSONObject(sparql(worksQuery)).getJSONObject("results").getJSONArray("bindings")
         val works = ArrayList<Work>()
         for (i in 0 until rows.length()) {
             val o = rows.getJSONObject(i)
@@ -158,6 +170,9 @@ object ActorSearch {
 
     private fun yearOf(item: VodItem): Int? =
         item.year?.take(4)?.toIntOrNull() ?: anyYear.findAll(item.name).lastOrNull()?.value?.toIntOrNull()
+
+    private fun sparql(query: String): String =
+        Net.getText("https://query.wikidata.org/sparql?format=json&query=" + enc(query), Net.INFO_AGENT)
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }

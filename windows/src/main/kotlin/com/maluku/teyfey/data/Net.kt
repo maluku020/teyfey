@@ -39,5 +39,6 @@ object Net {
     fun getText(url: String, userAgent: String = USER_AGENT): String = open(url, userAgent) { it.bufferedReader().readText() }
 
     /** Wikidata asks apps to name themselves with a contact address, or it may refuse them. */
-    const val INFO_AGENT = "Teyfey/1.0 (https://github.com/maluku020/teyfey) okhttp"
+    // No library name (like "okhttp") in it: Wikimedia slows down or blocks those.
+    const val INFO_AGENT = "Teyfey/1.0 (https://github.com/maluku020/teyfey)"
 }

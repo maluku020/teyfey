@@ -158,6 +158,7 @@ fun VodBrowseScreen(
         if (searching && a != null) (items + a.items).distinctBy { it.id } else items
     }
     val title = when {
+        searching && actorRes?.busy == true -> "Zoeken · Wikidata is even druk, probeer het zo opnieuw"
         searching && (actorRes?.items?.isNotEmpty() == true) -> "Zoeken · ook met ${actorRes!!.actor} (${actorRes!!.items.size})"
         searching && actorBusy -> "Zoeken… (ook op acteur)"
         searching -> "Zoeken"
