@@ -38,7 +38,7 @@ object Xtream {
         fun s(k: String) = u.optString(k).takeIf { it.isNotBlank() && it != "null" }
         return AccountInfo(
             status = s("status"),
-            expiresAt = s("exp_date")?.toLongOrNull()?.let { it * 1000 },
+            expiresAt = s("exp_date")?.toLongOrNull()?.takeIf { it > 0 }?.let { it * 1000 },
             maxConnections = s("max_connections")?.toIntOrNull(),
             activeConnections = s("active_cons")?.toIntOrNull(),
             trial = s("is_trial") == "1",
@@ -139,8 +139,13 @@ data class AccountInfo(
     val createdAt: Long?,
     val timezone: String? = null,
 ) {
-    fun daysLeft(now: Long = System.currentTimeMillis()): Long? =
-        expiresAt?.let { ((it - now) / 86_400_000L) }
+    /** Calendar days until the end: 0 = ends later today, 1 = tomorrow, below 0 = already ended. */
+    fun daysLeft(now: Long = System.currentTimeMillis()): Long? = expiresAt?.let { end ->
+        val zone = java.time.ZoneId.systemDefault()
+        fun day(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
+        val days = day(end) - day(now)
+        if (end <= now) minOf(days, -1L) else days
+    }
 
     fun toJson(): String = JSONObject()
         .put("status", status ?: "")

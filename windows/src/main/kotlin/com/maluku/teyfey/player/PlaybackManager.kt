@@ -277,7 +277,7 @@ class PlaybackManager {
         val pos = if (p.live) 0L else lastTimeMs
         scope.launch {
             delay(delayMs)
-            if (_media.value == p) load(p, pos)
+            if (_media.value === p) load(p, pos)
         }
     }
 

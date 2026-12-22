@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
@@ -54,7 +55,11 @@ import java.util.Date
 import java.util.Locale
 
 private val hhmm = SimpleDateFormat("HH:mm", Locale.getDefault())
-fun timeOf(ms: Long): String = hhmm.format(Date(ms))
+fun timeOf(ms: Long): String {
+    // Ask for the time zone every time: it can change while the app stays open (travel, or a Chromecast that just started).
+    hhmm.timeZone = java.util.TimeZone.getDefault()
+    return hhmm.format(Date(ms))
+}
 fun range(p: Program) = "${timeOf(p.start)} – ${timeOf(p.stop)}"
 
 
@@ -110,11 +115,14 @@ fun ChannelLogo(url: String?, name: String, size: Dp = 44.dp) {
             .background(Z.surface),
         contentAlignment = Alignment.Center,
     ) {
-        if (url != null) {
+        // Many providers have dead logo links: show the first letters then, instead of an empty box.
+        var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+        if (url != null && !failed) {
             AsyncImage(
                 model = url,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
+                onError = { failed = true },
                 modifier = Modifier.fillMaxSize().padding(4.dp),
             )
         } else {
@@ -167,7 +175,9 @@ fun ChannelRow(
             channel.number.toString(),
             color = if (selected) Z.accent else Z.textDim,
             fontSize = 13.sp,
-            modifier = Modifier.width(40.dp),
+            maxLines = 1, // five digits with large text used to break over two lines
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 40.dp).padding(end = 4.dp),
         )
         ChannelLogo(channel.logo, channel.name, 38.dp)
         Spacer(Modifier.width(12.dp))
@@ -349,6 +359,7 @@ fun SubscriptionWarning(modifier: Modifier = Modifier) {
     ) {
         Text(
             if (days < 0) "Abbo gestopt op ${dateOf(acc!!.expiresAt!!)}"
+            else if (days == 0L) "Abbo stopt vandaag"
             else "Abbo stopt ${dateOf(acc!!.expiresAt!!)} — nog $days ${if (days == 1L) "dag" else "dagen"}",
             color = Z.text,
             fontSize = 13.sp,

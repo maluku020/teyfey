@@ -83,7 +83,7 @@ class PlaybackManager(private val ctx: Context) {
                 if (state == Player.STATE_ENDED) {
                     if (_media.value?.live == true) {
                         // A live stream should never "end": reconnect.
-                        main.postDelayed({ reconnect() }, 500)
+                        reconnectLater(500)
                     } else {
                         _ended.value++
                     }
@@ -110,7 +110,7 @@ class PlaybackManager(private val ctx: Context) {
                     retries < 4 -> {
                         retries++
                         _error.value = "Verbinding herstellen… ($retries)"
-                        main.postDelayed({ reconnect() }, 1500L * retries)
+                        reconnectLater(1500L * retries)
                     }
                     // Still refused: often "too many screens at the same time".
                     http == 401 || http == 403 || http == 429 || http == 458 || http == 509 ->
@@ -254,6 +254,12 @@ class PlaybackManager(private val ctx: Context) {
         _error.value = null
         retries = 0
         load(activePlayer, p, startMs)
+    }
+
+    /** Only when the same video is still wanted: after zapping, the old retry must not restart the new channel. */
+    private fun reconnectLater(delayMs: Long) {
+        val p = _media.value ?: return
+        main.postDelayed({ if (_media.value === p) reconnect() }, delayMs)
     }
 
     private fun reconnect() {
