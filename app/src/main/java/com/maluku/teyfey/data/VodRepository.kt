@@ -72,10 +72,17 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 }
                 // Older than a day: the list is already on screen; now get the new one
                 // below (only the small spinner in the menu shows that it is busy).
-                // While the new list comes in, the old one is in memory too. On a device with
-                // little memory (Chromecast) skip it this time instead of risking a crash.
-                if (flow.value.items.isNotEmpty() && freeMemoryMb() < 250) return@withContext
             }
+            // While a new list comes in, the old one is in memory too. On a device with little
+            // memory (Chromecast) skip the automatic refresh this time instead of risking a crash.
+            // ("Lijst vernieuwen" = force still refreshes.)
+            if (!force && flow.value.items.isNotEmpty() && freeMemoryMb() < 250) {
+                busy(kind, false)
+                return@withContext
+            }
+            // "Lijst vernieuwen" with little memory: let go of the old list first (the saved one
+            // comes back below if getting the new list fails).
+            if (force && flow.value.items.isNotEmpty() && freeMemoryMb() < 250) flow.value = Library()
             busy(kind, true)
             try {
                 val cats = if (kind == VodKind.MOVIES) XtreamVod.movieCategories(cfg) else XtreamVod.seriesCategories(cfg)
