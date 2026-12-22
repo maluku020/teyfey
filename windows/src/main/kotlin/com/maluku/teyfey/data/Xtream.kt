@@ -14,6 +14,10 @@ object Xtream {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    /** User + password as a safe part of a stream link (a "#", "&", "/" or space would break it). */
+    fun cred(cfg: PlaylistConfig): String = seg(cfg.user) + "/" + seg(cfg.pass)
+    private fun seg(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
     private fun api(cfg: PlaylistConfig, action: String): String =
         "${base(cfg.server)}/player_api.php?username=${enc(cfg.user)}&password=${enc(cfg.pass)}&action=$action"
 
@@ -83,7 +87,7 @@ object Xtream {
         val start = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd:HH-mm")
             .withZone(zone).format(java.time.Instant.ofEpochMilli(p.start))
         val minutes = ((p.stop - p.start) / 60_000L).coerceAtLeast(1) + 2
-        return "${base(cfg.server)}/timeshift/${cfg.user}/${cfg.pass}/$minutes/$start/$streamId.ts"
+        return "${base(cfg.server)}/timeshift/${cred(cfg)}/$minutes/$start/$streamId.ts"
     }
 
     fun load(cfg: PlaylistConfig): List<Channel> {
@@ -103,7 +107,7 @@ object Xtream {
                 i++
                 val id = o.v("stream_id") ?: return@readObjects null
                 if (!seen.add(id)) return@readObjects null
-                val url = "$base/live/${cfg.user}/${cfg.pass}/$id.$ext"
+                val url = "$base/live/${cred(cfg)}/$id.$ext"
                 Channel(
                     id = "x:$id", // stable even if stream format changes
                     number = o.v("num")?.toIntOrNull() ?: i,

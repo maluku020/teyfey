@@ -61,10 +61,10 @@ object XtreamVod {
         "${Xtream.base(cfg.server)}/player_api.php?username=${enc(cfg.user)}&password=${enc(cfg.pass)}&action=$action$extra"
 
     fun movieUrl(cfg: PlaylistConfig, item: VodItem) =
-        "${Xtream.base(cfg.server)}/movie/${cfg.user}/${cfg.pass}/${item.id}.${item.ext.ifBlank { "mp4" }}"
+        "${Xtream.base(cfg.server)}/movie/${Xtream.cred(cfg)}/${item.id}.${item.ext.ifBlank { "mp4" }}"
 
     fun episodeUrl(cfg: PlaylistConfig, ep: Episode) =
-        "${Xtream.base(cfg.server)}/series/${cfg.user}/${cfg.pass}/${ep.id}.${ep.ext.ifBlank { "mp4" }}"
+        "${Xtream.base(cfg.server)}/series/${Xtream.cred(cfg)}/${ep.id}.${ep.ext.ifBlank { "mp4" }}"
 
     fun movieCategories(cfg: PlaylistConfig) = categories(Net.getText(api(cfg, "get_vod_categories")))
     fun seriesCategories(cfg: PlaylistConfig) = categories(Net.getText(api(cfg, "get_series_categories")))
