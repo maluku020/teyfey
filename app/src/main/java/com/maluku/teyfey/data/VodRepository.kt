@@ -98,8 +98,17 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 XtreamVod.writeItems(file(kind, "items"), items)
                 prefs.edit().putLong(timeKey, System.currentTimeMillis()).apply()
             } catch (e: OutOfMemoryError) {
-                // Memory full while reading the new list: keep the old one instead of crashing.
+                // Memory full while reading the new list: keep the old one instead of crashing,
+                // or put the saved list back (after "Lijst vernieuwen" let go of it).
                 System.gc()
+                if (flow.value.items.isEmpty()) {
+                    runCatching {
+                        flow.value = Library(
+                            XtreamVod.catsFromJson(file(kind, "cats").readText()),
+                            XtreamVod.readItems(file(kind, "items")),
+                        )
+                    }
+                }
                 if (flow.value.items.isEmpty()) throw e
             } catch (e: Exception) {
                 // Server or internet down: keep showing the list we already have (even if it
