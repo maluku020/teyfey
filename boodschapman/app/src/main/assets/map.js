@@ -85,10 +85,14 @@
   }
 
   /* ---------- supermarkten uit OpenStreetMap ---------- */
+  // eerst het merk, dan de naam; niet de uitbater (een Spar van "Dirk Jansen" is geen Dirk)
   function chainOf(tags) {
-    var txt = ((tags.brand || '') + ' | ' + (tags.name || '') + ' | ' + (tags.operator || '')).toLowerCase();
-    var C = A.CHAINS;
-    for (var k in C) if (C.hasOwnProperty(k) && C[k].osm.test(txt)) return k;
+    var C = A.CHAINS, fields = [tags.brand, tags.name, tags['brand:nl']];
+    for (var f = 0; f < fields.length; f++) {
+      var txt = String(fields[f] || '').toLowerCase().trim();
+      if (!txt) continue;
+      for (var k in C) if (C.hasOwnProperty(k) && C[k].osm.test(txt)) return k;
+    }
     return null;
   }
   function overpass(query, i) {

@@ -23,7 +23,7 @@
   function num(t) { return parseFloat(String(t).replace(',', '.')); }
   function parseSize(text) {
     var s = String(text || '').toLowerCase().replace(/\(.*?\)/g, ' ');
-    var m = s.match(/(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml)\b/);
+    var m = s.match(/(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml|stuks|stuk|st|rollen|wasbeurten)\b/);
     if (m) { var u = UNIT[m[3]]; return { u: u[0], v: num(m[1]) * num(m[2]) * u[1] }; }
     m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml|stuks|stuk|stk|st|rollen|rol|tabletten|wasbeurten|wasbeurt|sc)\b/);
     if (m) { var u2 = UNIT[m[2]]; return { u: u2[0], v: num(m[1]) * u2[1] }; }
@@ -39,9 +39,15 @@
   }
 
   /* ---------- wat de gebruiker typt: "2x melk 1l", "eieren 10", "koffie 500 gram" ---------- */
+  // hele woordgroepen die anders heten in de winkel
+  var PHRASE = [[/jus\s*d['’ ]?\s*orange/g, 'sinaasappelsap'], [/\bwc[\s-]*papier\b/g, 'toiletpapier'],
+    [/\bspa\s+blauw\b/g, 'spa reine'], [/\bspa\s+rood\b/g, 'spa intense'], [/\bspa\s+groen\b/g, 'spa'], [/\bkoffie\s*pads\b/g, 'koffiepads'], [/\bthee\s*zakjes\b/g, 'thee'],
+    [/\bpinda\s*kaas\b/g, 'pindakaas'], [/\bfrikandel(len)?\b/g, 'frikandellen'], [/\bpatat\b/g, 'friet']];
   function parseQuery(q) {
     var raw = String(q || '').trim();
-    var qty = 1, size = null, s = ' ' + raw.toLowerCase() + ' ';
+    var low = raw.toLowerCase().replace(/½/g, '0,5').replace(/¼/g, '0,25').replace(/¾/g, '0,75');
+    PHRASE.forEach(function (p) { low = low.replace(p[0], p[1]); });
+    var qty = 1, size = null, s = ' ' + low + ' ';
     var m = s.match(/\s(\d+)\s*x\s/) || s.match(/\sx\s*(\d+)\s/);
     if (m) { qty = parseInt(m[1], 10) || 1; s = s.replace(m[0], ' '); }
     m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|liter|ltr|lt|l|cl|ml|stuks|stuk|st|rollen|rol|wasbeurten)\b/);
@@ -51,7 +57,8 @@
     if (m && !size) { qty = parseInt(m[1], 10) || 1; s = s.replace(m[0], ' '); }
     m = s.match(/\s(\d+)\s*$/);
     if (m && !size) { size = { u: 'st', v: parseInt(m[1], 10) }; s = s.replace(m[0], ' '); }
-    var toks = words(s).filter(function (w) { return !STOP[w]; });
+    if (size && !(size.v > 0)) size = null;          // "melk 0l" → geen maat
+    var toks = words(s).filter(function (w) { return !STOP[w] && !SIZEW[w] && (w.length > 1 || /\d/.test(w)); });
     toks = toks.map(function (w) { return ALIAS[w] || w; });
     return { raw: raw, qty: Math.max(1, Math.min(qty, 50)), size: size, toks: toks, key: toks.join(' ') + (size ? ' |' + size.u + size.v : '') };
   }
@@ -70,6 +77,12 @@
     champignon: ['champignons'], paprika: ['paprika', 'paprikas'], komkommer: ['komkommer', 'komkommers'],
     mandarijn: ['mandarijnen'], avocado: ['avocado', 'avocados'], kiwi: ['kiwi', 'kiwis'], meloen: ['meloen'],
     wcpapier: ['toiletpapier', 'wcpapier'], wc: ['toiletpapier', 'wc'],
+    bloem: ['bloem', 'tarwebloem', 'patentbloem'],
+    kipdijen: ['kipdijen', 'kippendijen', 'kipdijfilet', 'kippendijfilet', 'dijfilet'], kippendijen: ['kipdijen', 'kippendijen', 'kipdijfilet', 'kippendijfilet'],
+    keukenrol: ['keukenrol', 'keukenrollen', 'keukenpapier'], keukenpapier: ['keukenrol', 'keukenrollen', 'keukenpapier'],
+    spekjes: ['spekjes', 'spekblokjes', 'spekreepjes'], spek: ['spek', 'spekblokjes', 'spekreepjes', 'ontbijtspek', 'buikspek'],
+    afwastabletten: ['vaatwastabletten', 'vaatwastabs', 'afwastabletten'], zout: ['zout', 'zeezout', 'keukenzout', 'jodiumzout', 'tafelzout'],
+    peper: ['peper', 'zwarte peper', 'peperkorrels'], theezakjes: ['thee'], water: ['water', 'mineraalwater', 'bronwater'],
     pasta: ['penne', 'fusilli', 'macaroni', 'spaghetti', 'farfalle', 'tagliatelle', 'pasta'], pinda: ['pindas', 'pinda'], noot: ['noten'], koekje: ['koekjes'], broodje: ['broodjes', 'bolletjes', 'bollen', 'broodje'],
     kip: ['kip', 'kipfilet', 'kippendijen', 'kippenpoten'], yoghurt: ['yoghurt', 'yogurt'], boter: ['boter', 'roomboter'],
     vaatwastabletten: ['vaatwastabletten', 'vaatwasmiddel', 'vaatwastabs', 'vaatwas'], luier: ['luiers'], zalm: ['zalm', 'zalmfilet']
@@ -83,7 +96,13 @@
     'kattenbak', 'vogel', 'vogelvoer', 'konijn', 'knaagdier', 'cat', 'dog', 'opvolgmelk', 'zuigelingenvoeding', 'babyvoeding',
     'baby', 'maanden', 'olvarit', 'bonbebe', 'nutrilon', 'hero baby', 'reinigingsmelk', 'bodymilk', 'bodymelk', 'zonnebrand',
     'aftersun', 'shampoo', 'douchegel', 'deodorant', 'lippenbalsem', 'gevulde', 'kaars', 'kaarsen', 'geurkaars', 'speelgoed',
-    'puzzel', 'servet', 'servetten', 'verspilmijniet', 'display', 'cadeau', 'cadeaubox', 'giftbox', 'mok']);
+    'puzzel', 'servet', 'servetten', 'verspilmijniet', 'display', 'cadeau', 'cadeaubox', 'giftbox', 'mok',
+    'gourmet', 'katreepjes', 'pets', 'delisticks', 'catisfactions', 'dreamies', 'kattenmelk', 'hondensnacks', 'torentje',
+    'kattensnoepjes', 'hondenkoekjes', 'kauwstaaf', 'kauwsnack', 'vitakraft', 'pedigree', 'cesar', 'frolic', 'friskies',
+    'ella', 'olvarit', 'hipp', 'kruidvat', 'conditioner', 'lotion', 'creme', 'bodylotion', 'handzeep', 'zeep', 'haarolie',
+    'bodyolie', 'massage', 'parfum', 'wasverzachter', 'allesreiniger', 'allesreinigersdoekjes', 'luchtverfrisser',
+    'reinigingsdoekjes', 'vaatwasmiddel', 'toiletreiniger', 'wc-eend', 'bleek', 'gedemineraliseerd', 'strijkwater',
+    'bindtouw', 'touw', 'vlas', 'adventuros', 'treats', 'training', 'whimzees', 'dentastix', 'kaarsjes', 'waxinelichtjes', 'batterij', 'batterijen', 'lamp', 'led']);
 
   /* Andere soort product: "koffie wafels", "mix voor gehakt", "kaas chips". Telt ook aan het eind
      van een samenstelling (kruidenmix, appelsap). Mag wel als je het zelf typt. */
@@ -99,14 +118,21 @@
     'bladerdeeg', 'deeg', 'speculaas', 'speculoos', 'stoof', 'stoofpot', 'stoofpotje', 'carbonara', 'bolognese',
     'pomodoro', 'boursin', 'eats', 'spinazie', 'cordon', 'nuggets', 'kroket', 'kroketten', 'loempia', 'wraps', 'tosti',
     'cordonbleu', 'cordonbleus', 'kano', 'kanos', 'carrees', 'carre', 'cakejes', 'croissant', 'croissants', 'grillworst', 'worst',
-    'crunchers', 'kaasrolletjes', 'rolletjes', 'krakelingen', 'krakeling', 'toffee', 'toffees', 'stroop', 'chocolonely', 'bonbon', 'koekje', 'drop', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'farfalle', 'tagliatelle', 'lasagne'];
+    'crunchers', 'kaasrolletjes', 'rolletjes', 'yoghurt', 'roomyoghurt', 'tortelini', 'tortellini', 'ravioli', 'croqui',
+    'salami', 'picco', 'cornets', 'cornet', 'soesjes', 'taartjes', 'gebakjes', 'smeerkaas', 'filet', 'americain', 'pate',
+    'fuet', 'jubes', 'salmiak', 'zwartwitjes', 'pepsels', 'rondos', 'partjes', 'venco', 'klene', 'katjes', 'haribo', 'tony',
+    'sticks', 'tonic', 'reepjes', 'visreepjes', 'pretzels', 'pretzel', 'karamel', 'dropmix', 'roerbak', 'kokosbrood',
+    'scrocchi', 'goudkuipje', 'doritos', 'lays', 'lay', 'croky', 'tuc', 'pringles', 'cheetos', 'smiths', 'duyvis', 'bolletje',
+    'verkade', 'handgebrand', 'kettle', 'epixs', 'kronkels', 'hamka', 'tyrrells', 'croutons', 'confiture', 'vlaaifruit', 'vlaai',
+    'spa', 'o2', 'sint', 'baguette', 'baguettes', 'focaccia', 'ciabatta', 'pepernoten', 'kruidnoten', 'chocoladeletter', 'poeder', 'kindly', 'poke', 'bowl', 'airwick', 'navul', 'toiletblok', 'ambi', 'sandwich', 'sandwiches', 'tosti', 'borrelnootjes', 'nootjes', 'krakelingen', 'krakeling', 'toffee', 'toffees', 'stroop', 'chocolonely', 'bonbon', 'koekje', 'drop', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'farfalle', 'tagliatelle', 'lasagne'];
   var HEADSET = makeSet(HEADS);
   /* Varianten die je niet bedoelt als je ze niet noemt (vallen terug als er niets anders is) */
   var VARIANT = makeSet(['light', 'zero', 'cherry', 'lactosevrij', 'lactose', 'glutenvrij', 'suikervrij', 'decaf', 'cafeinevrij',
     'plantaardig', 'plantaardige', 'vega', 'vegan', 'vegetarisch', 'vegetarische', 'vochtig', 'vochtige', 'junior', 'kinder',
     'kids', 'mini', 'minis', 'proteine', 'protein', 'keto', 'navulling', 'navul', 'reisverpakking', 'sample', 'proefverpakking',
     'gekookte', 'gekleurde', 'cappuccino', 'latte', 'instant', 'aardbei', 'vanille', 'perzik', 'framboos', 'bosvruchten',
-    'stracciatella', 'kers', 'mango', 'turkse', 'actie', 'gesuikerde', 'gedroogde', 'gekonfijte', 'koolhydraatarm', 'eiwitrijk', 'glutenvrije']);
+    'stracciatella', 'kers', 'mango', 'turkse', 'actie', 'gesuikerde', 'gedroogde', 'gekonfijte', 'koolhydraatarm', 'eiwitrijk', 'glutenvrije', 'alcoholvrij', 'alcoholvrije',
+    '0', 'decafe', 'vivera', 'plant', 'eiwit', 'electrolyte', 'vitamin', 'sugarfree', 'suikervrije', 'edition', 'twist']);
   /* "zonder suiker", "0% vet", "geen zout": dan is het juist NIET het product */
   var NEG = makeSet(['zonder', 'geen', 'minder', 'weinig', 'min', '0', 'nul']);
   /* Na deze woorden komt een bijzaak: "mix voor gehakt", "kipfilet in olijfolie", "pasta met kaas" */
@@ -118,7 +144,11 @@
     'karnemelk', 'koffiemelk', 'koffiecreamer', 'tandpasta', 'kindertandpasta', 'sinaasappel', 'sinaasappels',
     'sinaasappelen', 'theelichtjes', 'kokosolie', 'babyolie', 'massageolie', 'lijnzaadolie', 'kipkerrie', 'kaasstengels',
     'eierkoeken', 'paaseieren', 'chocolade-eieren', 'boterkoek', 'pindakaas', 'kruidenboter', 'knoflookboter',
-    'cacaoboter', 'sheaboter', 'kokosboter', 'rijstwafels', 'rijstazijn']);
+    'cacaoboter', 'sheaboter', 'kokosboter', 'rijstwafels', 'rijstazijn', 'sinaasappelsap', 'sinaasappelsappen']);
+  // woorden die je niet in het meervoud wilt vinden (bloemen = bloemetjes, vlas ≠ vla)
+  // en niet als einde van een samenstelling (zonnebloem, kersenbloem, toiletwater)
+  var NOCOMPOUND = makeSet(['bloem', 'zout', 'peper', 'water', 'olie', 'ham', 'jam', 'thee', 'vla']);
+  var NOPLURAL = makeSet(['bloem', 'vla', 'ham', 'jam', 'ei', 'ui', 'thee', 'olie', 'zout', 'peper', 'rum', 'gin', 'wijn']);
 
   /* hoe goed past één zoekwoord: 2 = precies het woord, 1 = einde van een samenstelling, 0 = niet.
      Geeft ook de positie terug, zodat we zien wat ervoor staat. */
@@ -126,10 +156,19 @@
     var forms = SYN[tok] || [tok], best = null;
     for (var f = 0; f < forms.length; f++) {
       var t = forms[f];
+      if (t.indexOf(' ') > 0) {   // woordgroep, bv. "zwarte peper"
+        var tw = t.split(' ');
+        for (var g = 0; g + tw.length <= ws.length; g++) {
+          var okg = true;
+          for (var h = 0; h < tw.length; h++) if (ws[g + h] !== tw[h]) { okg = false; break; }
+          if (okg && (!best || best.sc < 2)) best = { sc: 2, i: g + tw.length - 1 };
+        }
+        continue;
+      }
       for (var i = 0; i < ws.length; i++) {
         var w = ws[i], sc = 0;
-        if (w === t || w === t + 's' || w === t + 'en' || w === t + 'n') sc = 2;
-        else if (t.length >= 4 && w.length > t.length + 2 && !FALSE_HEAD[w] &&
+        if (w === t || (!NOPLURAL[t] && t.length >= 3 && (w === t + 's' || w === t + 'en' || w === t + 'n'))) sc = 2;
+        else if (t.length >= 4 && !NOCOMPOUND[t] && w.length > t.length + 2 && !FALSE_HEAD[w] &&
             (w.slice(-t.length) === t || w.slice(-t.length - 2) === t + 'en' || w.slice(-t.length - 1) === t + 's')) sc = 1;
         else if (t.length >= 7 && i + 1 < ws.length && (w + ws[i + 1] === t || w + ws[i + 1] === t + 'en')) sc = 2; // "volkoren brood"
         if (sc && (!best || sc > best.sc)) best = { sc: sc, i: i };
@@ -163,6 +202,7 @@
       var w = ws[j];
       if (qset[w]) continue;
       if (BADSET[w]) return 0;
+      if (/^\d{1,2}m$/.test(w) || w.indexOf('katten') === 0 || w.indexOf('honden') === 0) return 0;  // babyvoeding "7m+", dierenvoer
       if (HEADSET[w]) return 0;
       if (w.length >= 7) {
         for (var hh = 0; hh < HEADS.length; hh++) {
@@ -208,7 +248,7 @@
     if (!q.toks.length) return out;
     var list = chain.d;
     // snelle voorselectie: elk zoekwoord (of een vorm ervan) moet ergens in de naam staan
-    var need = q.toks.map(function (t) { return SYN[t] || [t]; });
+    var need = q.toks.map(function (t) { return (SYN[t] || [t]).map(function (f) { return f.replace(/ /g, ''); }); });
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
       if (!(p.p > 0)) continue;
@@ -296,7 +336,25 @@
 
   /* Eén boodschap zoeken bij alle ketens.
      chains = [{n,c,d,u}], chosen = {chainName: productNaam} (zelf gekozen product) */
+  // Niets gevonden met álle woorden ("kipfilet beleg")? Dan één woord weglaten: de keuze die
+  // in de meeste winkels iets oplevert wint (bij gelijkspel het laatst getypte woord weg).
   function findItem(q, chains, chosen) {
+    var r = findItem0(q, chains, chosen);
+    if (Object.keys(r.stores).length || q.toks.length < 2) return r;
+    var best = null;
+    for (var i = q.toks.length - 1; i >= 0; i--) {
+      var q2 = {}; for (var k in q) if (q.hasOwnProperty(k) && k !== '_set') q2[k] = q[k];
+      q2.toks = q.toks.filter(function (t, j) { return j !== i; });
+      var r2 = findItem0(q2, chains, chosen);
+      var n = Object.keys(r2.stores).length;
+      if (n && (!best || n > best.n)) best = { n: n, r: r2, drop: q.toks[i] };
+    }
+    if (!best) return r;
+    best.r.q = q;
+    best.r.dropped = [best.drop];
+    return best.r;
+  }
+  function findItem0(q, chains, chosen) {
     var per = {}, all = [];
     chains.forEach(function (ch) { var c = candidates(q, ch); per[ch.n] = c; all = all.concat(c); });
     // Hoe "gewoon" is een product? Een woord dat bij veel ketens in de treffers staat is normaal
