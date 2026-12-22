@@ -57,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import coil3.compose.AsyncImage
 import com.maluku.teyfey.App
 import com.maluku.teyfey.data.Category
+import com.maluku.teyfey.data.ActorSearch
 import com.maluku.teyfey.data.VodItem
 import com.maluku.teyfey.data.VodKind
 import kotlinx.coroutines.launch
@@ -132,7 +133,28 @@ fun VodBrowseScreen(
             else -> lib.items.filter { it.categoryId == selected }
         }
     }
+    // Also search by actor (Wikidata), a moment after typing stops.
+    var actorRes by remember(kind) { mutableStateOf<ActorSearch.Result?>(null) }
+    var actorBusy by remember(kind) { mutableStateOf(false) }
+    LaunchedEffect(query, searching, lib) {
+        actorRes = null
+        val q = query.trim()
+        if (!searching || q.length < 3 || lib.items.isEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.delay(800)
+        actorBusy = true
+        try {
+            actorRes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
+        } finally {
+            actorBusy = false
+        }
+    }
+    val shown = remember(items, actorRes, searching) {
+        val a = actorRes
+        if (searching && a != null) (items + a.items).distinctBy { it.id } else items
+    }
     val title = when {
+        searching && (actorRes?.items?.isNotEmpty() == true) -> "Zoeken · ook met ${actorRes!!.actor} (${actorRes!!.items.size})"
+        searching && actorBusy -> "Zoeken… (ook op acteur)"
         searching -> "Zoeken"
         selected.startsWith(FOLDER_KEY) -> folderLabel(selected.removePrefix(FOLDER_KEY))
         else -> cats.firstOrNull { it.id == selected }?.name ?: ""
@@ -152,8 +174,9 @@ fun VodBrowseScreen(
                     Text(if (kind == VodKind.MOVIES) "Films laden…" else "Series laden…", color = Z.textDim)
                 }
             }
-            items.isEmpty() && lib.items.isEmpty() -> Message(mod, "Nog geen lijst geladen.") { reload(true) }
-            items.isEmpty() -> Message(mod, "Niets gevonden.")
+            shown.isEmpty() && lib.items.isEmpty() -> Message(mod, "Nog geen lijst geladen.") { reload(true) }
+            shown.isEmpty() && actorBusy -> Message(mod, "Zoeken, ook op acteur…")
+            shown.isEmpty() -> Message(mod, "Niets gevonden.")
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(124.dp),
                 state = gridState,
@@ -162,7 +185,7 @@ fun VodBrowseScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(items, key = { it.id }) { item ->
+                items(shown, key = { it.id }) { item ->
                     val progress = if (kind == VodKind.MOVIES) vod.progress("m:${item.id}") else null
                     PosterCard(item, progress) { onOpen(item) }
                 }
@@ -185,7 +208,7 @@ fun VodBrowseScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(if (kind == VodKind.MOVIES) "Zoek film…" else "Zoek serie…") },
+                placeholder = { Text(if (kind == VodKind.MOVIES) "Zoek film of acteur…" else "Zoek serie of acteur…") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(searchFocus),
             )
