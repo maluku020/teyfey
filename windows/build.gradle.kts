@@ -1,3 +1,5 @@
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -32,7 +34,7 @@ compose.desktop {
     application {
         mainClass = "com.maluku.teyfey.MainKt"
         // Build date + code version, shown at the bottom of Instellingen (to see if an update worked).
-        val built = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d-M-yyyy"))
+        val built = LocalDate.now().format(DateTimeFormatter.ofPattern("d-M-yyyy"))
         val sha = (System.getenv("GITHUB_SHA") ?: "lokaal").take(7)
         jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8", "-Dteyfey.built=$built", "-Dteyfey.sha=$sha")
         nativeDistributions {
