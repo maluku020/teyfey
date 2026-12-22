@@ -45,7 +45,39 @@ import com.maluku.teyfey.ui.WindowCtl
 import com.maluku.teyfey.ui.Z
 import java.awt.Cursor
 
-fun main() = application {
+/**
+ * Logbook in the home folder (~/Teyfey-logs/teyfey.log on the Mac, C:\Users\<naam>\Teyfey-logs on Windows):
+ * everything the app prints, and the full error when it crashes. Kept below ~2 MB.
+ */
+private fun startLog() {
+    runCatching {
+        val dir = java.io.File(System.getProperty("user.home"), "Teyfey-logs").apply { mkdirs() }
+        val f = java.io.File(dir, "teyfey.log")
+        if (f.length() > 2_000_000) {
+            val old = java.io.File(dir, "teyfey-oud.log")
+            old.delete()
+            f.renameTo(old)
+        }
+        val out = java.io.PrintStream(java.io.FileOutputStream(f, true), true, "UTF-8")
+        out.println()
+        out.println("==== Teyfey start ${java.time.LocalDateTime.now()} · ${System.getProperty("os.name")} ${System.getProperty("os.version")} ${System.getProperty("os.arch")} · Java ${System.getProperty("java.version")}")
+        System.setOut(out)
+        System.setErr(out)
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            out.println("!!!! CRASH ${java.time.LocalDateTime.now()} in thread ${t.name}")
+            e.printStackTrace(out)
+            out.flush()
+        }
+        Runtime.getRuntime().addShutdownHook(Thread { out.println("==== Teyfey stop ${java.time.LocalDateTime.now()}"); out.flush() })
+    }
+}
+
+fun main() {
+    startLog()
+    runApp()
+}
+
+private fun runApp() = application {
     val state = rememberWindowState(width = 1320.dp, height = 820.dp, position = WindowPosition(Alignment.Center))
     WindowCtl.state = state
     val close = {
