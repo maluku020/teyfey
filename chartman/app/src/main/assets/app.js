@@ -17,6 +17,15 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cm_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cm_' + k, JSON.stringify(v)); } catch (e) {} },
 };
+// getal uit een invulveld: "95,15", "95.15", "1.234,56" en "1,234.56" werken allemaal
+function parseNum(v) {
+  let s = String(v == null ? '' : v).replace(/[\s€$]/g, '');
+  const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+  if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (c >= 0) s = s.replace(',', '.');
+  const x = parseFloat(s);
+  return isFinite(x) ? x : NaN;
+}
 const S = {
   watch: store.get('watch', DEFAULT_WL),
   layout: store.get('layout', 1),
@@ -779,6 +788,8 @@ class Pane {
       const bucket = Math.floor(t / iv.sec) * iv.sec + TZ;
       if (bucket > last.time) { this.upsert({ time: bucket, open: last.close, high: Math.max(last.close, price), low: Math.min(last.close, price), close: price, volume: vol }); return; }
     }
+    // dag/week/maand: hoort de tik al bij de volgende kaars, dan niet in die van gisteren stoppen (de poll maakt de nieuwe kaars zo aan)
+    else if (iv.sec >= 2592000 ? new Date(t * 1000).getUTCMonth() !== new Date((last.time - TZ + 43200) * 1000).getUTCMonth() : t >= last.time - TZ + iv.sec - 3600) { this.lastDayVol = null; return; }
     this.upsert({ time: last.time, open: last.open, high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, volume: last.volume + vol });
   }
   stopLive() {
@@ -991,6 +1002,10 @@ function sectionSheet(idx) {
   setTimeout(() => $('#sec-n').focus(), 150);
   $('#sec-ok').onclick = () => {
     const n = $('#sec-n').value.trim(); if (!n) return;
+    if (idx != null && n === old) { closeSheet(); return; }
+    // STAX zoekt de mapjes STOX en XTRA op naam: die niet hernoemen
+    if (idx != null && (old === 'STOX' || old === 'XTRA')) return toast(`De sectie ${old} gebruikt STAX: die naam kan niet veranderen`);
+    if (S.watch.some(w => isSec(w) && w.slice(1).toUpperCase() === n.toUpperCase())) return toast('Er is al een sectie met die naam');
     if (idx != null) { if (S.collapsed[old]) { S.collapsed[n] = true; delete S.collapsed[old]; } S.watch[idx] = '#' + n; }
     else S.watch.push('#' + n);
     save(); closeSheet(); renderWatch();
@@ -1143,14 +1158,14 @@ function openAlertSheet(preset) {
   const p = activePane(), price = preset != null ? preset : q ? q.price : (p && p.data.length ? p.data[p.data.length - 1].close : 0);
   const lines = S.lines[k] || [], als = S.alerts.filter(a => a.key === k && a.on);
   sheet(`<div class="sh-title">Alarm · ${esc(displaySym(k))}</div>
-    <div class="pad"><input id="al-p" type="number" inputmode="decimal" step="any" value="${price ? +price.toPrecision(6) : ''}"></div>
+    <div class="pad"><input id="al-p" type="text" inputmode="decimal" autocomplete="off" step="any" value="${price ? +price.toPrecision(6) : ''}"></div>
     <div class="note">Je krijgt een melding zodra de koers deze prijs raakt (nu ${fmt(price)}). Werkt zolang CHARTMAN open is of op de achtergrond draait.</div>
     <div class="pad" style="margin-top:10px"><input id="al-n" placeholder="Notitie (optioneel)"></div>
     <button class="btn" id="al-make">Alarm maken</button>
     ${als.length ? '<div class="sh-sub">Actieve alarmen</div>' + als.map(a => `<div class="opt"><span class="dot" style="background:#ff9800"></span>${a.dir === 'up' ? '▲ boven' : '▼ onder'} ${fmt(a.price)}<button class="x" data-al="${a.id}">✕</button></div>`).join('') : ''}
     ${lines.length ? '<div class="sh-sub">Lijnen op deze grafiek</div>' + lines.map((l, i) => `<div class="opt"><span class="dot" style="background:#2962ff"></span>Lijn op ${fmt(l)}<button class="x" data-ln="${i}">✕</button></div>`).join('') : ''}`);
   $('#al-make').onclick = () => {
-    const v = parseFloat(String($('#al-p').value).replace(',', '.'));
+    const v = parseNum($('#al-p').value);
     if (!v) return toast('Vul een prijs in');
     const cur = (Q[k] && Q[k].price) || price;
     if (v === cur) return toast('Kies een prijs boven of onder de huidige koers');
@@ -1211,7 +1226,7 @@ function openIndSheet() {
   const st = S.panes[S.active];
   const active = st.inds.map((ind, i) => {
     const def = IND[ind.t]; const p = ind.p || def.params || [];
-    const inputs = p.map((v, j) => `<input class="num" type="number" inputmode="decimal" step="any" value="${v}" data-i="${i}" data-j="${j}" title="${def.labels[j]}">`).join('');
+    const inputs = p.map((v, j) => `<input class="num" type="text" inputmode="decimal" autocomplete="off" step="any" value="${v}" data-i="${i}" data-j="${j}" title="${def.labels[j]}">`).join('');
     return `<div class="opt"><span class="dot" style="background:${ind.c || '#787b86'}"></span><span style="flex:1">${def.short}</span>${inputs}<button class="x" data-rm="${i}">✕</button></div>`;
   }).join('');
   sheet(`<div class="sh-title">Indicatoren</div>
@@ -1236,7 +1251,7 @@ function openIndSheet() {
   };
   body.onchange = e => {
     const inp = e.target.closest('input[data-i]'); if (!inp) return;
-    const v = parseFloat(inp.value.replace(',', '.')); if (!(v > 0)) return;
+    const v = parseNum(inp.value); if (!(v > 0)) return;
     const ind = st.inds[+inp.dataset.i]; ind.p = (ind.p || IND[ind.t].params.slice());
     // lengtes zijn hele getallen (14,5 kaarsjes bestaat niet); alleen StdDev mag een komma hebben
     ind.p[+inp.dataset.j] = IND[ind.t].labels[+inp.dataset.j] === 'StdDev' ? v : Math.max(1, Math.round(v));

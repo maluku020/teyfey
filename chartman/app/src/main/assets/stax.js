@@ -301,13 +301,13 @@ function openBuyEdit(k) {
   const b = S.buys[k] || {};
   const today = new Date().toLocaleDateString('sv-SE');
   sheet(`<div class="sh-title">Mijn aankoop · ${esc(displaySym(k))}</div>
-    <div class="pad"><label class="lbl">Aankoopprijs</label><input id="bu-price" type="number" inputmode="decimal" step="any" value="${b.price != null ? b.price : ''}" placeholder="bijv. 95,15"></div>
-    <div class="pad" style="margin-top:10px"><label class="lbl">Aantal (stuks)</label><input id="bu-qty" type="number" inputmode="decimal" step="any" value="${b.qty != null ? b.qty : ''}" placeholder="bijv. 2"></div>
+    <div class="pad"><label class="lbl">Aankoopprijs</label><input id="bu-price" type="text" inputmode="decimal" autocomplete="off" step="any" value="${b.price != null ? b.price : ''}" placeholder="bijv. 95,15"></div>
+    <div class="pad" style="margin-top:10px"><label class="lbl">Aantal (stuks)</label><input id="bu-qty" type="text" inputmode="decimal" autocomplete="off" step="any" value="${b.qty != null ? b.qty : ''}" placeholder="bijv. 2"></div>
     <div class="pad" style="margin-top:10px"><label class="lbl">Datum</label><input id="bu-date" type="date" value="${b.date || today}"></div>
     <div class="note">Alleen voor jezelf: bewaard op dit toestel, geen advies.</div>
     <button class="btn" id="bu-save">Opslaan</button>
     ${S.buys[k] ? '<button class="btn ghost" id="bu-del">Aankoop weghalen</button>' : ''}`);
-  const num = v => parseFloat(String(v).replace(',', '.'));
+  const num = parseNum;
   $('#sheet-body').onclick = e => {
     if (e.target.closest('#bu-del')) { delete S.buys[k]; store.set('buys', S.buys); closeSheet(); afterStaxChange(k); return; }
     if (!e.target.closest('#bu-save')) return;
@@ -631,15 +631,15 @@ function openStaxImport() {
 function openStaxEdit(k) {
   const it = S.stax.items[k] || {};
   sheet(`<div class="sh-title">STAX-cijfers · ${esc(displaySym(k))}</div>
-    <div class="pad"><label class="lbl">Score (0–10)</label><input id="se-score" type="number" inputmode="decimal" step="0.1" value="${it.score != null ? it.score : ''}" placeholder="bijv. 6,7"></div>
-    <div class="pad" style="margin-top:10px"><label class="lbl">Intrinsieke waarde ($)</label><input id="se-iw" type="number" inputmode="decimal" step="any" value="${it.iw != null ? it.iw : ''}" placeholder="bijv. 18,50"></div>
+    <div class="pad"><label class="lbl">Score (0–10)</label><input id="se-score" type="text" inputmode="decimal" autocomplete="off" step="0.1" value="${it.score != null ? it.score : ''}" placeholder="bijv. 6,7"></div>
+    <div class="pad" style="margin-top:10px"><label class="lbl">Intrinsieke waarde ($)</label><input id="se-iw" type="text" inputmode="decimal" autocomplete="off" step="any" value="${it.iw != null ? it.iw : ''}" placeholder="bijv. 18,50"></div>
     <div class="sh-sub">Betrouwbaarheid</div>
     <div class="grid-btns" style="grid-template-columns:repeat(3,1fr)">${['Hoog', 'Middel', 'Laag'].map(r => `<button data-rel="${r}" class="${(it.rel || 'Middel') === r ? 'sel' : ''}">${r}</button>`).join('')}</div>
     <div class="note" id="se-prev"></div>
     <button class="btn" id="se-save">Opslaan</button>
     ${S.stax.items[k] ? '<button class="btn ghost" id="se-del">STAX-cijfers weghalen</button>' : ''}`);
   let rel = it.rel && it.rel !== '—' ? it.rel : 'Middel';
-  const num = v => parseFloat(String(v).replace(',', '.'));
+  const num = parseNum;
   const prev = () => { const iw = num($('#se-iw').value); $('#se-prev').textContent = iw > 0 ? 'Zones: ' + ZONE_PCT.map((p, i) => `Z${i + 1} $${fmt(iw * p)}`).join(' · ') : ''; };
   $('#se-iw').oninput = prev; prev();
   $('#sheet-body').onclick = e => {
