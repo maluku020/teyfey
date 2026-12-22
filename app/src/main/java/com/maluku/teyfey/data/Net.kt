@@ -20,8 +20,8 @@ object Net {
         .build()
 
     /** Opens a URL and hands the (transparently un-gzipped) body to [block]. */
-    fun <T> open(url: String, block: (InputStream) -> T): T {
-        val req = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+    fun <T> open(url: String, userAgent: String = USER_AGENT, block: (InputStream) -> T): T {
+        val req = Request.Builder().url(url).header("User-Agent", userAgent).build()
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("Server gaf fout ${resp.code}")
             val body = resp.body ?: throw IOException("Leeg antwoord van server")
@@ -36,5 +36,8 @@ object Net {
         }
     }
 
-    fun getText(url: String): String = open(url) { it.bufferedReader().readText() }
+    fun getText(url: String, userAgent: String = USER_AGENT): String = open(url, userAgent) { it.bufferedReader().readText() }
+
+    /** Wikidata asks apps to name themselves with a contact address, or it may refuse them. */
+    const val INFO_AGENT = "Teyfey/1.0 (https://github.com/maluku020/teyfey) okhttp"
 }

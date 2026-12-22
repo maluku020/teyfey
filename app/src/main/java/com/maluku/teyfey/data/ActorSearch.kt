@@ -51,7 +51,8 @@ object ActorSearch {
         // 1. Find the person.
         val s = Net.getText(
             "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&limit=7&format=json" +
-                "&language=en&uselang=en&search=" + enc(q)
+                "&language=en&uselang=en&search=" + enc(q),
+            Net.INFO_AGENT,
         )
         val hits = JSONObject(s).optJSONArray("search") ?: return null
         if (hits.length() == 0) return null
@@ -74,7 +75,7 @@ object ActorSearch {
               UNION { ?w wdt:P1476 ?t }
             } GROUP BY ?w
         """.trimIndent()
-        val r = Net.getText("https://query.wikidata.org/sparql?format=json&query=" + enc(sparql))
+        val r = Net.getText("https://query.wikidata.org/sparql?format=json&query=" + enc(sparql), Net.INFO_AGENT)
         val rows = JSONObject(r).getJSONObject("results").getJSONArray("bindings")
         val works = ArrayList<Work>()
         for (i in 0 until rows.length()) {
