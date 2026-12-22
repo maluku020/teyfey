@@ -96,12 +96,27 @@ class PlaybackManager(private val ctx: Context) {
                     exo.prepare()
                     return
                 }
-                if (retries < 4) {
-                    retries++
-                    _error.value = "Verbinding herstellen… ($retries)"
-                    main.postDelayed({ reconnect() }, 1500L * retries)
-                } else {
-                    _error.value = "Dit kanaal speelt nu niet af (${error.errorCodeName})."
+                // What the provider answered (HTTP code), if it answered at all.
+                var cause: Throwable? = error
+                while (cause != null && cause !is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) cause = cause.cause
+                val http = (cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+                val what = if (_media.value?.live == false) "Deze film of aflevering" else "Dit kanaal"
+                when {
+                    // Not there: retrying doesn't help.
+                    http == 404 ->
+                        _error.value = "$what bestaat niet (meer) bij je aanbieder (code 404)."
+                    // Try again first: right after zapping the provider often still counts the
+                    // previous channel for a few seconds and refuses (403/509) until then.
+                    retries < 4 -> {
+                        retries++
+                        _error.value = "Verbinding herstellen… ($retries)"
+                        main.postDelayed({ reconnect() }, 1500L * retries)
+                    }
+                    // Still refused: often "too many screens at the same time".
+                    http == 401 || http == 403 || http == 429 || http == 458 || http == 509 ->
+                        _error.value = "Je aanbieder weigert (code $http). Misschien kijk je al op een ander scherm " +
+                            "(te veel schermen tegelijk). Stop dat scherm en probeer opnieuw."
+                    else -> _error.value = "$what speelt nu niet af (${http?.let { "code $it" } ?: error.errorCodeName})."
                 }
             }
         })
