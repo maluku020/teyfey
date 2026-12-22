@@ -198,10 +198,11 @@ function attachSlider() {
     clearInterval(DET.slider.edgeT); DET.slider.edgeT = null;
     if (y <= top || y >= bot) {
       const up = y <= top;
-      DET.slider.edgeT = setInterval(() => {
-        if (!drag || !DET.slider) return clearInterval(DET.slider && DET.slider.edgeT);
+      const id = setInterval(() => {
+        if (!drag || !DET.slider || DET.slider.edgeT !== id) { clearInterval(id); return; } // altijd zelf opruimen, ook als het schuifje al weg is
         DET.slider.price = sliderPrice(DET.slider.price * (up ? 1.004 : 0.996)); placeSlider();
       }, 60);
+      DET.slider.edgeT = id;
     }
   };
   const down = (ev, el) => { if (!DET.slider) return; drag = true; try { el.setPointerCapture(ev.pointerId); } catch (e) {} ev.stopPropagation(); ev.preventDefault(); moveTo(ev.clientY); };

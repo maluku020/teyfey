@@ -122,6 +122,15 @@ function get(url) {
   return fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
 }
 const getJSON = url => get(url).then(t => JSON.parse(t));
+// foutmelding in gewone taal (de echte fout staat er klein achter, handig bij een screenshot)
+function nlErr(e) {
+  const m = String((e && e.message) || e || '');
+  if (/failed to fetch|networkerror|unknownhost|unable to resolve|no address|network is unreachable|connect|econn|internet/i.test(m)) return 'Geen internet? Controleer je verbinding.';
+  if (/timeout|timed out/i.test(m)) return 'Het duurde te lang. Probeer het zo nog eens.';
+  if (/429/.test(m)) return 'Te veel verzoeken bij de bron. Wacht even.';
+  if (/JSON|Unexpected token/i.test(m)) return 'De bron gaf een vreemd antwoord.';
+  return m || 'Onbekende fout';
+}
 
 const BN = 'https://data-api.binance.vision/api/v3';
 const BN_WS = 'wss://data-stream.binance.vision';
@@ -284,7 +293,13 @@ function syncTickerWS() {
     .catch(() => keys.forEach(k => getJSON(`${BN}/ticker/24hr?symbol=${sym(k)}&type=MINI`).then(t => setQuote(k, +t.lastPrice, +t.openPrice)).catch(() => {})));
   const ws = new WebSocket(`${BN_WS}/stream?streams=` + keys.map(k => sym(k).toLowerCase() + '@miniTicker').join('/'));
   ws.onmessage = e => {
-    try { const d = JSON.parse(e.data).data; if (d && d.s) setQuote('B:' + d.s, +d.c, +d.o); } catch (er) {}
+    try {
+      const d = JSON.parse(e.data).data; if (!d || !d.s) return;
+      const k = 'B:' + d.s, first = !isBLive(k); bLive[k] = Date.now();
+      setQuote(k, +d.c, +d.o);
+      // eerste echte live-tik: LIVE-labeltje tonen (samengevoegd, niet per munt opnieuw tekenen)
+      if (first && curView === 'watch' && !wlEdit) { clearTimeout(window.__rwT); window.__rwT = setTimeout(() => { if (curView === 'watch' && !wlEdit) renderWatch(); }, 300); }
+    } catch (er) {}
   };
   ws.onopen = () => { tickRetry = 0; };
   ws.onclose = () => { tickWS = null; setTimeout(syncTickerWS, Math.min(30000, 1000 * 2 ** tickRetry++)); };
@@ -441,6 +456,9 @@ function inUSSession() {
 }
 window.__ystate = on => { yStreamOn = on; if (curView === 'watch' && !wlEdit) renderWatch(); };
 const isYLive = k => yLive[k] && Date.now() - yLive[k] < 120000;
+// crypto: LIVE alleen als er echt live-tikken van Binance binnenkomen (niet als er geen verbinding is)
+const bLive = {};
+const isBLive = k => bLive[k] && Date.now() - bLive[k] < 120000;
 let ySig = '';
 function syncYahooStream() {
   if (!(window.Native && Native.yahooStream)) return;
@@ -633,7 +651,7 @@ class Pane {
     } catch (e) {
       if (gen !== this.gen) return;
       if (this.chart) { this.chart.remove(); this.chart = null; }
-      this.showMsg('Kon geen data laden.\n' + e.message);
+      this.showMsg('Kon geen data laden.\n' + nlErr(e));
       setTimeout(() => { if (gen === this.gen) this.load(); }, 15000);
     }
   }
@@ -988,7 +1006,7 @@ function renderWatch() {
     }
     if (hidden) return;
     const q = Q[k], id = cssId(k);
-    const badge = src(k) === 'B' || isYLive(k) ? '<span class="badge rt">LIVE</span>' : '';
+    const badge = (src(k) === 'B' ? isBLive(k) : isYLive(k)) ? '<span class="badge rt">LIVE</span>' : '';
     const nm = esc((nameOf(k) || '').split(' · ')[0]);
     const right = wlEdit
       ? `<div class="ed"><button class="mv" data-up="${i}">▲</button><button class="del" data-del="${i}">✕</button></div>`

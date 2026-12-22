@@ -257,7 +257,7 @@ function staxBlock(k) {
     return `<div class="zr ${here ? 'here' : ''}"><span class="zb z${i + 1}">Z${i + 1}</span><span class="muted">zone ${i + 1}</span><b>${curSym(k)}${fmt(v)}</b><span class="zd">${d == null ? '' : (d >= 0 ? '+' : '') + fmt(d, 1) + '%'}</span></div>`;
   }).join('');
   const wd = p ? (p / info.warnUnder - 1) * 100 : null;
-  let state = 'Boven zone 1';
+  let state = p ? 'Boven zone 1' : 'Koers onbekend'; // zonder koers niet doen alsof we het weten
   if (info.zone) state = `In zone ${info.zone}`; else if (info.near) state = 'Dichtbij zone 1';
   const od = info.oordeelDatum && ymdToMs(info.oordeelDatum) ? new Date(ymdToMs(info.oordeelDatum)).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
   const em = earnMs(k);
@@ -503,10 +503,10 @@ async function staxAutoLoad(manual) {
       const newList = r.datum !== S.stax.updated;
       S.staxAuto.hash = h;
       applyStax(r.items, r.order, r.datum, S.staxAuto.order && newList, r.markt);
-      if (manual) toast(`STAX geladen: ${Object.keys(r.items).length} aandelen (${r.datum})`);
+      if (manual) toast(`STAX geladen: ${Object.keys(r.items).length} aandelen (${niceYmd(r.datum)})`);
     } else if (manual) toast('STAX is al bijgewerkt (' + niceYmd(S.stax.updated) + ')');
   } catch (e) {
-    S.staxAuto.err = String(e && e.message || e).slice(0, 120); // laatste lijst blijft gewoon staan
+    S.staxAuto.err = nlErr(e).slice(0, 120); // laatste lijst blijft gewoon staan
     if (manual) toast('STAX-lijst ophalen lukte niet; de laatste lijst blijft staan');
   }
   store.set('stax_auto', S.staxAuto);

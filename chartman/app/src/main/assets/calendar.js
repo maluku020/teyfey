@@ -49,7 +49,7 @@ async function loadCalendar(force, srcKey) {
     try {
       const arr = await getJSON(url);
       if (Array.isArray(arr)) { all.push(...arr); ok = true; }
-    } catch (e) { if (url === S_.urls[0]) D.err = e.message; }
+    } catch (e) { if (url === S_.urls[0]) D.err = nlErr(e); }
   }
   D.loading = false;
   if (ok) {
