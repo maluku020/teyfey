@@ -98,6 +98,13 @@ const PERIODS = [['komend', 'Komend'], ['gisteren', 'Gisteren'], ['vandaag', 'Va
 if (CAL.filt.per == null) CAL.filt.per = 'komend';
 if (CAL.filt.cat == null) CAL.filt.cat = '';
 if (CAL.filt.important == null) CAL.filt.important = false;
+// landenfilter apart per bron: Forex (USD, EUR…) en Crypto (andere 'landen') hebben elk hun eigen keuze;
+// voorheen bleef bijv. USD aan staan na wisselen naar Crypto en zag je daar niets
+if (!CAL.filt.curBy) CAL.filt.curBy = { ff: Array.isArray(CAL.filt.cur) ? CAL.filt.cur : [], cc: [] };
+delete CAL.filt.cur;
+Object.defineProperty(CAL.filt, 'cur', { enumerable: false, configurable: true,
+  get() { return this.curBy[CAL.src] || (this.curBy[CAL.src] = []); },
+  set(v) { this.curBy[CAL.src] = v; } });
 
 function dayStartMs(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function periodRange(per) {
@@ -229,7 +236,7 @@ function calPick(kind) {
     sheet(`<div class="sh-title">Soort nieuws</div>` + radio(!f.cat, 'Alle soorten', 'data-set-cat=""') + ids.map(id => radio(f.cat === id, esc(catName(id)), `data-set-cat="${id}"`)).join(''), true);
   }
   if (kind === 'cur') {
-    const curList = [...new Set(CURS.concat(CAL.events.map(e => e.country).filter(Boolean)))];
+    const curList = [...new Set((CAL.src === 'ff' ? CURS : []).concat(CAL.events.map(e => e.country).filter(Boolean)))];
     sheet(`<div class="sh-title">Landen / munten</div><div class="note" style="padding:0 16px 6px">Je kunt er meer kiezen.</div>` + radio(!f.cur.length, '🌍 Alle landen', 'data-set-cur=""') +
       curList.map(c => `<button class="opt radio" data-set-cur="${c}"><span style="flex:1">${FLAG[c] || ''} ${c}</span><span class="rd sq ${f.cur.includes(c) ? 'on' : ''}"></span></button>`).join(''), true);
   }
@@ -304,7 +311,8 @@ function calTick() {
     const id = evId(e), mine = !!CAL.remind[id];
     if (!mine) {
       if (!CAL.notify.on || !CAL.notify.imp.includes(e.impact)) continue;
-      if (CAL.filt.cur.length && !CAL.filt.cur.includes(e.country)) continue;
+      const cf = CAL.data.cc.events.includes(e) ? CAL.filt.curBy.cc : CAL.filt.curBy.ff; // filter van de bron waar dit bericht vandaan komt
+      if (cf.length && !cf.includes(e.country)) continue;
     }
     const t = new Date(e.date).getTime();
     if (t - now <= win && t - now > -60000 && !CAL.done[id]) {
