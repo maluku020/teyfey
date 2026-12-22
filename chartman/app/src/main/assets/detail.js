@@ -64,6 +64,7 @@ function openDetail(key) {
   $('#d-scroll').onscroll = () => {
     const sc = $('#d-scroll').scrollTop > 120;
     $('#d-mini').classList.toggle('hidden', !sc);
+    const g = document.querySelector('#detail .grip'); if (g) g.style.visibility = sc ? 'hidden' : ''; // streepje weg, anders zit het door de mini-kop heen
   };
   buildDChart();
   loadRange();

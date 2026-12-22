@@ -39,6 +39,7 @@ if (!S.stax.items['Y:FRSH'] && !store.get('stax_frsh', 0)) {
 store.set('stax', S.stax);
 S.staxZone = store.get('stax_zone', {}); // laatst gemelde zone per aandeel
 S.buys = store.get('buys', {});          // eigen aankopen: { key: {price, qty, date} }
+S.staxNoti = store.get('stax_noti', {}); // laatste zone-melding per aandeel { z, at }
 S.earn = store.get('earn', {});          // volgende kwartaalcijfers uit Yahoo: { key: ms }
 (() => { const old = Date.now() - 400 * 86400000; let ch = false; Object.keys(S.earn).forEach(k => { if (!(S.earn[k] > old)) { delete S.earn[k]; ch = true; } }); if (ch) store.set('earn', S.earn); })();
 
@@ -351,10 +352,14 @@ function detailOverlayTags(h, w) {
     else logical = (n - 1) + (target - last) / ((last - first) / (n - 1));
     const ts = DET.chart.timeScale(), xa = ts.logicalToCoordinate(n - 1), xb = ts.logicalToCoordinate(n - 2);
     let x = logical <= n - 1 ? ts.logicalToCoordinate(Math.round(logical)) : (xa != null && xb != null ? xa + (logical - (n - 1)) * (xa - xb) : null);
-    if (target >= first && x != null) {
+    // ligt de datum verder weg dan nog eens de hele getoonde periode (bijv. 44 dagen bij 1D), dan geen vlag aan de rand
+    const tooFar = target > last + (last - first);
+    if (target >= first && x != null && !tooFar) {
       const off = x > w - 14;
       x = Math.min(Math.max(x, 16), w - 22);
-      out.push(`<em class="etag" style="left:${x.toFixed(0)}px;top:${h - 52}px" title="Kwartaalcijfers">E${off ? '›' : ''}</em><em class="edate" style="left:${x.toFixed(0)}px;top:${h - 30}px">${shortDate(ms)}</em>`);
+      // aan de rand: boven de kaarsjes-knop zetten, anders zit de vlag eroverheen
+      const ty = off ? h - 118 : h - 52, dy = off ? h - 96 : h - 30;
+      out.push(`<em class="etag" style="left:${x.toFixed(0)}px;top:${ty}px" title="Kwartaalcijfers">E${off ? '›' : ''}</em><em class="edate" style="left:${x.toFixed(0)}px;top:${dy}px">${shortDate(ms)}</em>`);
     }
   }
   return out;
@@ -368,7 +373,10 @@ onQuote((k, q) => {
   const prev = S.staxZone[k] || 0;
   if (info.zone !== prev) {
     S.staxZone[k] = info.zone; store.set('stax_zone', S.staxZone);
-    if (info.zone > prev && info.zone > 0) {
+    // niet steeds opnieuw melden als de koers rond een zonegrens heen en weer wiebelt: zelfde of ondiepere zone pas na 12 uur weer
+    const nt = S.staxNoti[k] || {}, fresh = !(nt.z >= info.zone && Date.now() - nt.at < 12 * 3600000);
+    if (info.zone > prev && info.zone > 0 && fresh) {
+      S.staxNoti[k] = { z: info.zone, at: Date.now() }; store.set('stax_noti', S.staxNoti);
       const name = displaySym(k), title = `🟢 ${name} in zone ${info.zone}${info.warn ? ' ⚠' : ''}`;
       const text = `Koers ${curSym(k)}${fmt(q.price)} · Z${info.zone} = ${curSym(k)}${fmt(info.z[info.zone - 1])} · STAX ${info.score != null ? fmt(info.score, 1) : '—'}${info.oordeel ? ' · oordeel ' + info.oordeel : ''}${info.warn ? ' · onder ⚠-grens' : ''}`;
       try { Native.notify(title, text); Native.vibrate(300); } catch (e) {}
