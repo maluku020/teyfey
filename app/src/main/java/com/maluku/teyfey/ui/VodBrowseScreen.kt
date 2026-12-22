@@ -141,13 +141,17 @@ fun VodBrowseScreen(
         actorRes = null
         val q = query.trim()
         if (!searching || q.length < 3 || lib.items.isEmpty()) return@LaunchedEffect
-        kotlinx.coroutines.delay(800)
+        kotlinx.coroutines.delay(600)
         actorBusy = true
         try {
             actorRes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ActorSearch.search(q, lib.items) }
         } finally {
             actorBusy = false
         }
+    }
+    // Make the title index of the whole list in the background as soon as the list is there.
+    LaunchedEffect(lib) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ActorSearch.prepare(lib.items) }
     }
     val shown = remember(items, actorRes, searching) {
         val a = actorRes
