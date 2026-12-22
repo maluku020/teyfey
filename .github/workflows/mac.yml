@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest   # Apple Silicon (M1/M2/M3/M4)
+    runs-on: macos-15   # Apple Silicon; macos-latest sometimes got no machine (cancelled after 15 min)
     defaults:
       run:
         working-directory: windows   # same desktop code as Windows
