@@ -152,6 +152,8 @@ class PlaybackManager {
                 _buffering.value = false
                 _error.value = null
                 retries = 0
+                if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted
+                scope.launch { delay(400); if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
                 if (!subsChosen && _media.value?.live == false) chooseSubtitles()
             }
 
@@ -344,7 +346,11 @@ class PlaybackManager {
         player?.audio()?.setVolume(v.coerceIn(0, 150))
     }
 
+    /** Remembered so it can be set again after zapping (VLC forgets it with a new stream). */
+    private var wantMuted = false
+
     fun setMuted(muted: Boolean) {
+        wantMuted = muted
         player?.audio()?.isMute = muted
     }
 

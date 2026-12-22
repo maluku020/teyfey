@@ -123,13 +123,14 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
         }
     }
     // Sound on/off in full screen: M, or ◀ ▶ to select the speaker + Enter, or click the speaker
-    var muted by remember { mutableStateOf(false) }
+    // One shared sound switch: the same as the speaker button next to the small preview.
+    val muted by App.instance.repo.previewMuted.collectAsState()
+    fun setMute(m: Boolean) = App.instance.repo.setPreviewMuted(m)
     LaunchedEffect(muted) { pb.setMuted(muted) }
-    DisposableEffect(Unit) { onDispose { pb.setMuted(App.instance.repo.previewMuted.value) } }
     var speakerSel by remember { mutableStateOf(false) }
     LaunchedEffect(overlay) { if (!overlay) speakerSel = false }
     fun toggleMute() {
-        muted = !muted
+        setMute(!muted)
         Toaster.show(if (muted) "Geluid uit" else "Geluid aan")
     }
     DisposableEffect(Unit) {

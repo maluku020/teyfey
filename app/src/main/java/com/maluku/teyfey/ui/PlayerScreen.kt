@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -127,15 +128,16 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
 
     BackHandler { handleBack() }
     // Sound on/off in full screen: ◀ ▶ or the mute key on the remote, or tap the speaker icon
-    var muted by remember { mutableStateOf(false) }
+    // One shared sound switch: the same as the speaker button next to the small preview.
+    val muted by App.instance.repo.previewMuted.collectAsState()
+    fun setMute(m: Boolean) = App.instance.repo.setPreviewMuted(m)
     var speakerSel by remember { mutableStateOf(false) }   // speaker icon selected with ◀ ▶
     LaunchedEffect(overlay) { if (!overlay) speakerSel = false }
     fun toggleMute() {
-        muted = !muted
+        setMute(!muted)
         android.widget.Toast.makeText(view.context, if (muted) "Geluid uit" else "Geluid aan", android.widget.Toast.LENGTH_SHORT).show()
     }
     LaunchedEffect(muted) { pb.setMuted(muted) }
-    DisposableEffect(Unit) { onDispose { pb.setMuted(App.instance.repo.previewMuted.value) } }
 
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -259,7 +261,7 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
                             .background(Z.focus.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                         else Modifier.background(Color(0x88000000), RoundedCornerShape(8.dp))
                     )
-                    .pointerInput(Unit) { detectTapGestures(onTap = { muted = !muted }) }
+                    .pointerInput(Unit) { detectTapGestures(onTap = { setMute(!muted) }) }
                     .padding(8.dp).size(if (speakerSel && overlay) 40.dp else 32.dp),
             )
             if (speakerSel && overlay) Text(
