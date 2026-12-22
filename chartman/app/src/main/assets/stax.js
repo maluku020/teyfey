@@ -16,7 +16,7 @@
  *   METER_ANGST     = getal 0 t/m 49  (angst)
  *   METER_HEBZUCHT  = getal 50 t/m 100 (hebzucht)                                    */
 const METER_ANGST = '🔥';
-const METER_HEBZUCHT = '🔥';
+const METER_HEBZUCHT = '167.gif';
 function meterIcon(v) {
   const x = (+v >= 50) ? METER_HEBZUCHT : METER_ANGST;
   return /\.(png|gif|webp|jpe?g|svg)$/i.test(x) ? `<img src="${esc(x)}" alt="">` : esc(x);
