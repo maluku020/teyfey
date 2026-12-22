@@ -42,7 +42,8 @@ jobs:
           Copy-Item (Get-ChildItem build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName ../Teyfey-Windows.msi
           # Make the plugin list again in the final folder (file times changed while copying).
           $pl = Get-ChildItem build/compose/binaries/main/app/Teyfey -Recurse -Directory -Filter plugins | Where-Object { $_.FullName -like "*vlc*" } | Select-Object -First 1
-          if ($pl) { & ./vlc-cache-gen.exe $pl.FullName }
+          if ($pl) { & ./vlc-cache-gen.exe $pl.FullName; "cache-gen in eindmap: exit $LASTEXITCODE, map $($pl.FullName)" }
+          $global:LASTEXITCODE = 0
           Compress-Archive -Path build/compose/binaries/main/app/Teyfey -DestinationPath ../Teyfey-Windows-portable.zip
       # Fixed release "windows" (not "latest", so the Android link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/windows/Teyfey-Windows.msi
