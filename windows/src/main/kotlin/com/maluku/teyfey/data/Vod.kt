@@ -216,21 +216,49 @@ object XtreamVod {
 
     // ---------- cache (de)serialisation ----------
 
+    // Saved film/series list: a compact binary file ("TVB1"), several times faster to read
+    // than the old JSON text. Old JSON files are still read (first start after the update).
+    private const val MAGIC = 0x54564231
+
     fun writeItems(file: java.io.File, items: List<VodItem>) {
-        com.google.gson.stream.JsonWriter(file.bufferedWriter()).use { w ->
-            w.beginArray()
+        val tmp = java.io.File(file.path + ".tmp")
+        java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 1 shl 16)).use { o ->
+            fun str(s: String?) = o.writeUTF((s ?: "").let { if (it.length > 15_000) it.take(15_000) else it })
+            o.writeInt(MAGIC)
+            o.writeInt(items.size)
             for (v in items) {
-                w.beginObject()
-                w.name("i").value(v.id).name("n").value(v.name).name("p").value(v.image ?: "")
-                    .name("c").value(v.categoryId).name("r").value(v.rating ?: "").name("e").value(v.ext)
-                    .name("a").value(v.added.toString()).name("y").value(v.year ?: "")
-                w.endObject()
+                str(v.id); str(v.name); str(v.image); str(v.categoryId)
+                str(v.rating); str(v.ext); o.writeLong(v.added); str(v.year)
             }
-            w.endArray()
         }
+        // Replace in one step, so a crash halfway never leaves a broken list behind.
+        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
     }
 
-    fun readItems(file: java.io.File): List<VodItem> = file.inputStream().buffered().use { input ->
+    fun readItems(file: java.io.File): List<VodItem> {
+        val isBinary = file.inputStream().use { i ->
+            val b = ByteArray(4)
+            i.read(b) == 4 && java.nio.ByteBuffer.wrap(b).int == MAGIC
+        }
+        if (isBinary) {
+            java.io.DataInputStream(java.io.BufferedInputStream(file.inputStream(), 1 shl 16)).use { d ->
+                d.readInt()
+                val n = d.readInt()
+                val pool = Pool()
+                val out = ArrayList<VodItem>(n)
+                repeat(n) {
+                    val id = d.readUTF(); val name = d.readUTF(); val image = d.readUTF(); val cat = d.readUTF()
+                    val rating = d.readUTF(); val ext = d.readUTF(); val added = d.readLong(); val year = d.readUTF()
+                    out += VodItem(
+                        id = id, name = name, image = image.ifEmpty { null }, categoryId = pool(cat).orEmpty(),
+                        rating = pool(rating.ifEmpty { null }), ext = pool(ext.ifEmpty { null }) ?: "mp4",
+                        added = added, year = year.ifEmpty { null },
+                    )
+                }
+                return out
+            }
+        }
+        return file.inputStream().buffered().use { input ->
         val pool = Pool()
         JsonStream.readObjects(input) { o ->
             val id = o.v("i") ?: return@readObjects null
@@ -238,6 +266,7 @@ object XtreamVod {
                 id = id, name = o["n"].orEmpty(), image = o.v("p"), categoryId = pool(o["c"]).orEmpty(),
                 rating = pool(o.v("r")), ext = pool(o.v("e")) ?: "mp4", added = o.v("a")?.toLongOrNull() ?: 0L, year = o.v("y"),
             )
+        }
         }
     }
 

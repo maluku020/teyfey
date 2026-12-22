@@ -52,19 +52,22 @@ class VodRepository(ctx: Context, private val repo: Repository) {
 
         withContext(Dispatchers.IO) {
             if (!force && flow.value.items.isNotEmpty() && fresh) return@withContext
-            if (!force && fresh) {
+            if (!force && flow.value.items.isEmpty()) {
+                // Show the saved list right away, even when it is older than a day.
                 // Reading 128k films from disk takes a few seconds: show "loading", not "no list".
                 _loading.value = kind
-                val ok = runCatching {
+                runCatching {
                     flow.value = Library(
                         XtreamVod.catsFromJson(file(kind, "cats").readText()),
                         XtreamVod.readItems(file(kind, "items")),
                     )
-                }.isSuccess
-                if (ok && flow.value.items.isNotEmpty()) {
+                }
+                if (flow.value.items.isNotEmpty() && fresh) {
                     _loading.value = null
                     return@withContext
                 }
+                // Older than a day: the list is already on screen; now get the new one
+                // below (only the small spinner in the menu shows that it is busy).
             }
             _loading.value = kind
             try {
