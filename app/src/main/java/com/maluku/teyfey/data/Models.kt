@@ -85,7 +85,13 @@ fun List<Program>.liveAt(now: Long): Program? {
 
 fun List<Program>.nextAfter(now: Long): Program? = firstOrNull { it.start >= now }
 
-fun normalizeName(s: String): String =
-    s.lowercase()
-        .replace(Regex("""\b(hd|fhd|uhd|4k|sd|hevc|h265)\b"""), "")
+fun normalizeName(s: String): String {
+    var t = s.lowercase().trim()
+    // Provider prefix like "NL | ", "16K | ", "UK: ", "DE - " (country or quality label in front).
+    t = t.replace(Regex("""^[\p{L}0-9 ]{1,6}\s*[|:]\s*"""), "")
+    // XMLTV ids like "NPO1.nl" or "rtl4.nl@HD": drop the country ending.
+    t = t.replace(Regex("""\.[a-z]{2,3}(@.*)?$"""), "")
+    return t
+        .replace(Regex("""\b(hd|fhd|uhd|sd|4k|8k|16k|hevc|h264|h265|raw|50fps|60fps|backup)\b"""), "")
         .replace(Regex("""[^a-z0-9]"""), "")
+}
