@@ -29,6 +29,10 @@ jobs:
           New-Item -ItemType Directory -Force $dst | Out-Null
           Copy-Item "vlctmp/vlc-$v/libvlc.dll", "vlctmp/vlc-$v/libvlccore.dll" $dst
           Copy-Item -Recurse "vlctmp/vlc-$v/plugins" "$dst/plugins"
+          # plugins.dat = VLC's list of its 365 plugins; without it VLC scans them all at every start.
+          & "vlctmp/vlc-$v/vlc-cache-gen.exe" "$dst/plugins"
+          Copy-Item "vlctmp/vlc-$v/vlc-cache-gen.exe" vlc-cache-gen.exe
+          if (Test-Path "$dst/plugins/plugins.dat") { "plugins.dat OK" } else { "plugins.dat ontbreekt" }
       - name: Build installer + portable
         shell: bash
         run: ./gradlew packageMsi createDistributable --no-daemon --stacktrace
@@ -36,6 +40,9 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item (Get-ChildItem build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName ../Teyfey-Windows.msi
+          # Make the plugin list again in the final folder (file times changed while copying).
+          $pl = Get-ChildItem build/compose/binaries/main/app/Teyfey -Recurse -Directory -Filter plugins | Where-Object { $_.FullName -like "*vlc*" } | Select-Object -First 1
+          if ($pl) { & ./vlc-cache-gen.exe $pl.FullName }
           Compress-Archive -Path build/compose/binaries/main/app/Teyfey -DestinationPath ../Teyfey-Windows-portable.zip
       # Fixed release "windows" (not "latest", so the Android link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/windows/Teyfey-Windows.msi
