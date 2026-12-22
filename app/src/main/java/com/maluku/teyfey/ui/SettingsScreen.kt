@@ -162,11 +162,14 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
 
             SectionTitle("Bediening")
             Info("Kanaal kiezen", "Eén keer klikken = voorbeeld, nog een keer = volledig scherm")
-            Info("Favoriet", "Houd een kanaal lang ingedrukt (of lang OK op de afstandsbediening)")
+            Info("Favoriet", "Knop \"Favoriet maken\" onder het beeld, of houd een kanaal lang ingedrukt op je telefoon")
             Info("Zappen", "Op volledig scherm: omhoog/omlaag vegen of ▲▼ op de afstandsbediening")
             Info("Taal en ondertitels kiezen", "In de filmspeler: CC-knop = ondertitels, tandwiel ⚙️ = audiotaal en snelheid")
             Spacer(Modifier.height(24.dp))
-            Text("Teyfey 1.0", color = Z.textDim, fontSize = 12.sp)
+            val version = remember {
+                runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+            }
+            Text("Teyfey $version", color = Z.textDim, fontSize = 12.sp)
             Spacer(Modifier.height(24.dp))
         }
     }

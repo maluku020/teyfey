@@ -151,9 +151,13 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
             Info("Toetsenbord", "Pijltjes = bewegen (gele rand), Enter = kiezen, Esc = terug, F11 = volledig scherm")
             Info("Live kijken", "↑/↓ of Page Up/Down = zappen, dubbelklik = volledig scherm")
             Info("Films", "Spatie = pauze, ←/→ = 10 sec, ↑/↓ = volume, audio en ondertitels via de knoppen rechtsonder")
-            Info("VLC nodig", "Teyfey speelt af via VLC media player (64-bit), gratis via videolan.org")
             Spacer(Modifier.height(24.dp))
-            Text("Teyfey voor Windows 1.0", color = Z.textDim, fontSize = 12.sp)
+            Text(
+                "Teyfey voor " + (if (WindowCtl.isMac) "Mac" else "Windows") +
+                    " · gebouwd op " + (System.getProperty("teyfey.built") ?: "?") +
+                    " · " + (System.getProperty("teyfey.sha") ?: "lokaal"),
+                color = Z.textDim, fontSize = 12.sp,
+            )
             Spacer(Modifier.height(24.dp))
         }
     }

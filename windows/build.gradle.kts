@@ -31,7 +31,10 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "com.maluku.teyfey.MainKt"
-        jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8")
+        // Build date + code version, shown at the bottom of Instellingen (to see if an update worked).
+        val built = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d-M-yyyy"))
+        val sha = (System.getenv("GITHUB_SHA") ?: "lokaal").take(7)
+        jvmArgs += listOf("-Xmx2g", "-Dfile.encoding=UTF-8", "-Dteyfey.built=$built", "-Dteyfey.sha=$sha")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg)
             packageName = "Teyfey"
