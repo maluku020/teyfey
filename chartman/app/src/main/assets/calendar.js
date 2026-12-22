@@ -70,15 +70,16 @@ function loadAllCalendars() { loadCalendar(false, 'ff'); loadCalendar(false, 'cc
 
 /* ---------------------------------------------------------------- soorten (zoals TradingView) */
 // de gratis feed zegt niet welke soort nieuws het is; we lezen het af aan de naam
+// volgorde telt: de eerste die past wint (huizen vóór prijzen, bedrijven vóór consumenten)
 const CATS = [
   ['earn', 'Kwartaalcijfers (jouw aandelen)'],
   ['money', 'Rente & centrale bank', /rate decision|interest rate|cash rate|bank rate|federal funds|policy rate|refinancing|fomc|ecb|boe|boj|rba|rbnz|snb|boc|monetary|minutes|press conference|speaks|testifies|money supply|\bm2\b|lending|reserve/i],
+  ['housing', 'Huizen', /housing|\bhomes?\b|building|mortgage|\bhouse|construction|\bpending\b|\bhpi\b|homebuilder|nahb/i],
   ['prices', 'Prijzen & inflatie', /\bcpi\b|\bppi\b|\bpce\b|inflation|price|deflator|\bhicp\b/i],
   ['labor', 'Banen', /employment|payroll|non-farm|jobless|unemployment|claimant|jolts|job|wage|hourly earnings|labor|labour/i],
   ['gdp', 'BBP (economie)', /\bgdp\b/i],
-  ['consumer', 'Consumenten', /retail|consumer|spending|personal income|confidence|sentiment|\bsales\b/i],
   ['business', 'Bedrijven & industrie', /pmi|\bism\b|industrial|manufacturing|durable|factory|business|production|orders|capacity|inventor|empire|philly|services|output|capital/i],
-  ['housing', 'Huizen', /housing|home|building|mortgage|house|construction|pending/i],
+  ['consumer', 'Consumenten', /retail|consumer|spending|personal income|confidence|sentiment|\bsales\b/i],
   ['bonds', 'Obligaties', /auction|bond|\bbill\b|\bnote\b|yield|gilt|bund|\bbtp\b|\boat\b|treasury/i],
   ['trade', 'Handel', /trade|current account|import|export/i],
   ['gov', 'Overheid', /budget|government|federal|debt|election|fiscal|parliament/i],
