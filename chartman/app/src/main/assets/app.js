@@ -513,7 +513,7 @@ function computeInd(ind, data, ivSec) {
       const g = [0], l = [0];
       for (let i = 1; i < c.length; i++) { const ch = c[i] - c[i - 1]; g.push(Math.max(ch, 0)); l.push(Math.max(-ch, 0)); }
       const ag = rmaArr(g.slice(1), p[0]), al = rmaArr(l.slice(1), p[0]);
-      const r = [null].concat(ag.map((a, i) => a == null ? null : al[i] === 0 ? 100 : 100 - 100 / (1 + a / al[i])));
+      const r = [null].concat(ag.map((a, i) => a == null ? null : al[i] === 0 ? (a === 0 ? 50 : 100) : 100 - 100 / (1 + a / al[i])));
       return [{ kind: 'line', color: '#7e57c2', data: toLine(data, r), levels: [70, 30], range: [0, 100] }];
     }
     case 'macd': {

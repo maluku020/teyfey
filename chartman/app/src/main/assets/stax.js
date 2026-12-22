@@ -210,11 +210,11 @@ function rsiSeries(closes, n = 14) {
   for (let i = 1; i <= n; i++) { const d = closes[i] - closes[i - 1]; if (d > 0) g += d; else l -= d; }
   g /= n; l /= n;
   const out = new Array(n).fill(null);
-  out.push(l === 0 ? 100 : 100 - 100 / (1 + g / l));
+  out.push(l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l)); // vlak (geen beweging) = neutraal 50
   for (let i = n + 1; i < closes.length; i++) {
     const d = closes[i] - closes[i - 1];
     g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n;
-    out.push(l === 0 ? 100 : 100 - 100 / (1 + g / l));
+    out.push(l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l)); // vlak (geen beweging) = neutraal 50
   }
   return out;
 }
