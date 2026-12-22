@@ -181,7 +181,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '
 function nameOf(k) {
   if (S.names[k]) return S.names[k];
   if (src(k) === 'B') return displaySym(k).split('/')[0] + ' · Binance';
-  return '';
+  // nog geen naam van Yahoo (bijv. eerste keer of Yahoo lukt niet): de naam uit het STAX-bestand
+  const it = S.stax && S.stax.items && S.stax.items[k];
+  return it && it.naam ? it.naam : '';
 }
 
 /* ================================================================ data ophalen */

@@ -46,6 +46,8 @@ S.earn = store.get('earn', {});          // volgende kwartaalcijfers uit Yahoo: 
 /* ================================================================ rekenen */
 const dash = v => (v == null || v === '' ? '—' : v);
 const ymdToMs = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 12) : null; };
+// "2026-12-21" → "21 dec 2026" (lukt het niet, dan de tekst zoals hij is)
+const niceYmd = v => { const ms = v ? ymdToMs(v) : null; return ms ? new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : (v || '—'); };
 const shortDate = ms => { const d = new Date(ms); return d.getDate() + '-' + (d.getMonth() + 1); };
 function staxInfo(key, price) {
   const it = S.stax.items[key]; if (!it) return null;
@@ -277,7 +279,7 @@ function staxBlock(k) {
     <div class="zones">${zrows}</div>
     ${info.warn ? `<div class="sx-warn">⚠ Koers ligt ${info.warnHigh ? 'boven de bovenste ⚠-grens (meer dan 2× de intrinsieke waarde)' : 'onder de ⚠-grens (meer dan een derde onder de intrinsieke waarde)'}. Volgens STAX: eerst controleren.</div>` : ''}
     ${warns}
-    <div class="note" style="padding:8px 0 0">Bron: ${info.fromFile ? 'STAX-bestand van ' + esc(S.stax.updated) : info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(S.stax.updated)}. Percentages = afstand van de koers nu.</div>
+    <div class="note" style="padding:8px 0 0">Bron: ${info.fromFile ? 'STAX-bestand van ' + esc(niceYmd(S.stax.updated)) : info.extra ? 'zelf ingevuld' : 'jouw STAX-lijst van ' + esc(niceYmd(S.stax.updated))}. Percentages = afstand van de koers nu.</div>
     <button class="btn ghost" data-stax-edit="${esc(k)}" style="width:100%;margin:10px 0 0">Cijfers aanpassen</button>
   </div>`;
 }
@@ -502,7 +504,7 @@ async function staxAutoLoad(manual) {
       S.staxAuto.hash = h;
       applyStax(r.items, r.order, r.datum, S.staxAuto.order && newList, r.markt);
       if (manual) toast(`STAX geladen: ${Object.keys(r.items).length} aandelen (${r.datum})`);
-    } else if (manual) toast('STAX is al bijgewerkt (' + S.stax.updated + ')');
+    } else if (manual) toast('STAX is al bijgewerkt (' + niceYmd(S.stax.updated) + ')');
   } catch (e) {
     S.staxAuto.err = String(e && e.message || e).slice(0, 120); // laatste lijst blijft gewoon staan
     if (manual) toast('STAX-lijst ophalen lukte niet; de laatste lijst blijft staan');
@@ -610,7 +612,7 @@ function openStaxImport() {
     <div class="note" id="sx-msg"></div>
     <div class="sh-sub">Automatisch laden</div>
     <div class="note" style="padding:0 16px 6px">Bij openen en elk uur: ${IS_PC ? 'eerst het bestand op je Mac (~/STAXMAN/uitvoer/chartman/stax_chartman.json), anders ' : ''}GitHub <i>maluku020/Staxdata</i>.<br>
-      ${S.staxAuto.at ? `Laatst gelukt: ${new Date(S.staxAuto.at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (${esc(S.staxAuto.from)})` : 'Nog niet gelukt'}${S.staxAuto.err ? `<br><span class="down">Laatste poging mislukt: ${esc(S.staxAuto.err)}</span>` : ''}<br>Lijst nu: ${esc(S.stax.updated)}</div>
+      ${S.staxAuto.at ? `Laatst gelukt: ${new Date(S.staxAuto.at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (${esc(S.staxAuto.from)})` : 'Nog niet gelukt'}${S.staxAuto.err ? `<br><span class="down">Laatste poging mislukt: ${esc(S.staxAuto.err)}</span>` : ''}<br>Lijst nu: ${esc(niceYmd(S.stax.updated))}</div>
     <button class="opt" id="sx-auto"><span style="flex:1">Automatisch laden aan</span><span class="sw ${S.staxAuto.on ? 'on' : ''}"></span></button>
     <button class="btn ghost" id="sx-now">Nu ophalen</button>`, true);
   $('#sx-auto').onclick = () => { S.staxAuto.on = !S.staxAuto.on; store.set('stax_auto', S.staxAuto); $('#sx-auto .sw').classList.toggle('on', S.staxAuto.on); };
