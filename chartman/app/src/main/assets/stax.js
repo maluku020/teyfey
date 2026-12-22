@@ -65,9 +65,10 @@ const priceOf = k => (Q[k] && Q[k].price) || null;
 function earnMs(k) {
   const it = S.stax.items[k];
   const f = it && ymdToMs(it.cijfers);
-  if (f) return f;
-  const y = S.earn[k];
-  return y && y > Date.now() - 86400000 ? y : null;
+  const y = S.earn[k] && S.earn[k] > Date.now() - 86400000 ? S.earn[k] : null;
+  // STAX kan de VORIGE cijferdag geven; weet Yahoo al een nieuwe datum, dan die
+  if (f && daysUntil(f) < 0 && y && daysUntil(y) >= 0) return y;
+  return f || y;
 }
 function setEarn(k, sec) {
   if (!sec) return;
@@ -431,7 +432,14 @@ function applyStax(items, maps, datum, order, markt) {
   const keep = Object.fromEntries(Object.entries(S.stax.items).filter(([key, v]) => v.extra && !v.fromFile && !items[key]));
   S.stax = { updated: datum, items: Object.assign({}, items, keep), markt: markt === undefined ? S.stax.markt : markt };
   store.set('stax', S.stax);
-  S.staxZone = {}; store.set('stax_zone', S.staxZone);
+  // zones stil bijwerken naar de huidige koers: anders krijg je na elke nieuwe lijst (elke avond)
+  // opnieuw een melding voor ieder aandeel dat al in een zone stond
+  const zNew = {};
+  for (const key of Object.keys(S.stax.items)) {
+    const p = priceOf(key), info = p ? staxInfo(key, p) : null;
+    zNew[key] = info ? info.zone : (S.staxZone[key] || 0);
+  }
+  S.staxZone = zNew; store.set('stax_zone', S.staxZone);
   if (order) {
     for (const [sec, keys] of Object.entries(maps)) {
       if (!keys) continue;
