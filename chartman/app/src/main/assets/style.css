@@ -338,9 +338,13 @@ svg .dv { font-size: 22px; font-weight: 600; fill: #22ab94; }
 .sl-handle i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
 .sl-label { position: absolute; left: 50%; top: -62px; transform: translateX(-50%); background: #e0e0e0; color: #000; font-size: 16px; padding: 6px 12px; border-radius: 4px; pointer-events: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sl-label span { margin-left: 8px; }
-.sl-hint { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; color: var(--muted); font-size: 14px; z-index: 3; pointer-events: none; }
+.sl-label small { font-size: 12px; color: #555; margin-left: 4px; }
+.d-alert.on { background: #2962ff; color: #fff; border-color: #2962ff; }
+.sl-hint { position: absolute; left: 84px; right: 12px; bottom: 50px; text-align: left; color: var(--muted); font-size: 14px; z-index: 3; pointer-events: none; }
 .pill.on { border-color: #ff9800; color: #ff9800; }
-.d-chart.sliding .pill { display: none; }
+.d-chart.sliding .pill:not(.d-alert) { display: none; } /* klokje blijft: nog eens tikken = stoppen */
+.d-chart.sliding #d-touch { touch-action: none; } /* tijdens het schuifje: verticaal vegen verplaatst de lijn i.p.v. de pagina te scrollen */
+#d-slider.below .sl-label { top: 30px; } /* lijn bovenin: prijsvakje onder het handvat, niet over de koers heen */
 
 .seg2 { display: inline-flex; background: var(--panel); border-radius: 10px; padding: 3px; }
 .seg2 button { padding: 8px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }

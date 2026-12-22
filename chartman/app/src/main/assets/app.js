@@ -1172,10 +1172,15 @@ function checkAlerts(key, price, prevPrice) {
     if (curView === 'alerts') renderAlerts();
   }
 }
-function openAlertSheet(preset) {
-  const st = S.panes[S.active], k = st.key, q = Q[k];
+// key: voor welk symbool (vanaf de symboolpagina); zonder key = het symbool van de grote grafiek
+function openAlertSheet(preset, key) {
+  const st = S.panes[S.active], k = key || st.key, q = Q[k];
   if (typeof preset !== 'number' || !isFinite(preset)) preset = null;
-  const p = activePane(), price = preset != null ? preset : q ? q.price : (p && p.data.length ? p.data[p.data.length - 1].close : 0);
+  const p = activePane();
+  const lastKnown = q ? q.price
+    : (p && p.st && p.st.key === k && p.data.length) ? p.data[p.data.length - 1].close
+    : (typeof DET !== 'undefined' && DET.key === k && DET.pts && DET.pts.length) ? DET.pts[DET.pts.length - 1].value : 0;
+  const price = preset != null ? preset : lastKnown;
   const lines = S.lines[k] || [], als = S.alerts.filter(a => a.key === k && a.on);
   sheet(`<div class="sh-title">Alarm · ${esc(displaySym(k))}</div>
     <div class="pad"><input id="al-p" type="text" inputmode="decimal" autocomplete="off" step="any" value="${price ? +price.toPrecision(6) : ''}"></div>
@@ -1187,7 +1192,7 @@ function openAlertSheet(preset) {
   $('#al-make').onclick = () => {
     const v = parseNum($('#al-p').value);
     if (!v) return toast('Vul een prijs in');
-    const cur = (Q[k] && Q[k].price) || price;
+    const cur = (Q[k] && Q[k].price) || lastKnown || price; // richting t.o.v. de echte koers, niet t.o.v. het ingevulde getal
     if (v === cur) return toast('Kies een prijs boven of onder de huidige koers');
     S.alerts.unshift({ id: Date.now(), key: k, price: v, dir: v >= cur ? 'up' : 'down', note: $('#al-n').value.trim(), on: true, created: Date.now() });
     save(); syncTickerWS(); closeSheet();
@@ -1200,7 +1205,7 @@ function openAlertSheet(preset) {
     if (a) { S.alerts = S.alerts.filter(x => x.id !== +a.dataset.al); }
     else if (l) { S.lines[k].splice(+l.dataset.ln, 1); }
     else return;
-    save(); panes.forEach(pp => pp.st && pp.st.key === k && pp.drawPriceLines()); if (typeof drawDAlerts === 'function') drawDAlerts(); openAlertSheet();
+    save(); panes.forEach(pp => pp.st && pp.st.key === k && pp.drawPriceLines()); if (typeof drawDAlerts === 'function') drawDAlerts(); openAlertSheet(null, k);
   };
 }
 function renderAlerts() {

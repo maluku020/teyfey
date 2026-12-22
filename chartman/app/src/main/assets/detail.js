@@ -36,7 +36,7 @@ function openDetail(key) {
     <div class="d-scroll" id="d-scroll">
       <div class="d-head" id="d-head"></div>
       <div class="d-price" id="d-price"></div>
-      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div><div id="d-ohlc" class="hidden"></div><div id="d-slider" class="hidden"><div class="sl-label" id="sl-label"></div><div class="sl-handle" id="sl-handle"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sl-hint hidden" id="sl-hint">Tik buiten het schuifje om te annuleren</div>
+      <div class="d-chart"><div id="d-cv"></div><div id="d-axis"></div><div id="d-touch"></div><div id="d-ohlc" class="hidden"></div><div id="d-slider" class="hidden"><div class="sl-label" id="sl-label"></div><div class="sl-handle" id="sl-handle"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="sl-hint hidden" id="sl-hint">Sleep naar je prijs, tik dan op het vakje</div>
         <button class="pill d-alert" id="d-alert" title="Alarm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="13" r="7"/><path d="M11 9.5V13l2 1.5M4 5.5 6.5 3M18 5.5 15.5 3M18.5 15.5v5M16 18h5"/></svg></button>
         <button class="pill d-candle" id="d-candle" title="Grafiek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v3M8 17v4M16 3v5M16 16v5"/><rect x="5.5" y="6" width="5" height="11" rx="1" fill="currentColor"/><rect x="13.5" y="8" width="5" height="8" rx="1"/></svg></button></div>
       <div class="d-ranges" id="d-ranges">${RANGES.map(r => `<button data-r="${r}">${r}</button>`).join('')}<button data-full="1" class="full">⛶</button></div>
@@ -152,43 +152,70 @@ function startSlider() {
   const q = Q[DET.key], now = q ? q.price : DET.pts[DET.pts.length - 1].value;
   DET.slider = { price: sliderPrice(now * 1.01) };
   $('#d-slider').classList.remove('hidden'); $('#sl-hint').classList.remove('hidden');
-  $('.d-chart').classList.add('sliding');
+  $('.d-chart').classList.add('sliding'); $('#d-alert').classList.add('on');
+  try { Native.vibrate(20); } catch (e) {}
   placeSlider();
 }
 function stopSlider() {
   if (!DET.slider) return;
   if (DET.slider.line) { try { DET.series.removePriceLine(DET.slider.line); } catch (e) {} }
+  clearInterval(DET.slider.edgeT);
   DET.slider = null;
   const s = $('#d-slider'); if (s) s.classList.add('hidden');
   const h = $('#sl-hint'); if (h) h.classList.add('hidden');
   const c = $('.d-chart'); if (c) c.classList.remove('sliding');
+  const a = $('#d-alert'); if (a) a.classList.remove('on');
+  try { DET.series && DET.series.priceScale().applyOptions({ autoScale: true }); } catch (e) {} // schaal weer passend maken zonder het schuifje
+  requestAnimationFrame(() => requestAnimationFrame(drawDAxis));
 }
 function placeSlider() {
   const sl = DET.slider; if (!sl || !DET.series) return;
-  if (sl.line) { try { DET.series.removePriceLine(sl.line); } catch (e) {} }
-  sl.line = DET.series.createPriceLine({ price: sl.price, color: '#d1d4dc', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
-  const y = DET.series.priceToCoordinate(sl.price);
-  const box = $('#d-slider');
-  if (y == null) return;
-  box.style.top = y.toFixed(0) + 'px';
-  $('#sl-label').innerHTML = `${fmt(sl.price)} <span>✎</span>`;
+  // lijn verplaatsen i.p.v. steeds opnieuw maken: soepeler slepen
+  if (sl.line) { try { sl.line.applyOptions({ price: sl.price }); } catch (e) { sl.line = null; } }
+  if (!sl.line) sl.line = DET.series.createPriceLine({ price: sl.price, color: '#d1d4dc', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: false });
+  const q = Q[DET.key], now = q ? q.price : (DET.pts.length ? DET.pts[DET.pts.length - 1].value : null);
+  const d = now ? (sl.price / now - 1) * 100 : null;
+  $('#sl-label').innerHTML = `${fmt(sl.price)}${d != null ? ` <small>${d >= 0 ? '+' : ''}${fmt(d, 2)}%</small>` : ''} <span>🔔</span>`;
+  // de schaal kan meeschuiven (schuifje buiten beeld): pas daarna de plek bepalen
+  try { const ps = DET.series.priceScale(); ps.applyOptions({ autoScale: true }); } catch (e) {}
+  requestAnimationFrame(() => {
+    if (!DET.slider || !DET.series) return;
+    const y = DET.series.priceToCoordinate(DET.slider.price);
+    if (y != null) { const box = $('#d-slider'); box.style.top = y.toFixed(0) + 'px'; box.classList.toggle('below', y < 80); }
+    drawDAxis();
+  });
 }
 function attachSlider() {
-  const handle = $('#sl-handle'), label = $('#sl-label'), cv = $('#d-cv');
-  let drag = false;
-  handle.addEventListener('pointerdown', ev => { drag = true; handle.setPointerCapture(ev.pointerId); ev.stopPropagation(); });
-  handle.addEventListener('pointermove', ev => {
-    if (!drag || !DET.slider) return;
-    const r = cv.getBoundingClientRect();
-    const y = Math.max(8, Math.min(r.height - 40, ev.clientY - r.top));
-    const p = DET.series.coordinateToPrice(y);
+  const handle = $('#sl-handle'), label = $('#sl-label'), cv = $('#d-cv'), touch = $('#d-touch');
+  let drag = false, lastY = 0;
+  // vinger naar een prijs: ook boven of onder de grafiek blijft hij doorschuiven (zoals TradingView)
+  const moveTo = clientY => {
+    if (!DET.slider || !DET.series) return;
+    const r = cv.getBoundingClientRect(), top = 10, bot = r.height - 44;
+    const y = clientY - r.top; lastY = y;
+    const p = DET.series.coordinateToPrice(Math.max(top, Math.min(bot, y)));
     if (p != null && p > 0) { DET.slider.price = sliderPrice(p); placeSlider(); }
-  });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => handle.addEventListener(t, () => { drag = false; }));
+    clearInterval(DET.slider.edgeT); DET.slider.edgeT = null;
+    if (y <= top || y >= bot) {
+      const up = y <= top;
+      DET.slider.edgeT = setInterval(() => {
+        if (!drag || !DET.slider) return clearInterval(DET.slider && DET.slider.edgeT);
+        DET.slider.price = sliderPrice(DET.slider.price * (up ? 1.004 : 0.996)); placeSlider();
+      }, 60);
+    }
+  };
+  const down = (ev, el) => { if (!DET.slider) return; drag = true; try { el.setPointerCapture(ev.pointerId); } catch (e) {} ev.stopPropagation(); ev.preventDefault(); moveTo(ev.clientY); };
+  const up = () => { drag = false; if (DET.slider) { clearInterval(DET.slider.edgeT); DET.slider.edgeT = null; } };
+  handle.addEventListener('pointerdown', ev => down(ev, handle));
+  handle.addEventListener('pointermove', ev => { if (drag) moveTo(ev.clientY); });
+  // tijdens het schuifje: overal op de grafiek slepen verplaatst de lijn (niet meer annuleren bij aanraken)
+  touch.addEventListener('pointerdown', ev => { if (DET.slider) down(ev, touch); }, true);
+  touch.addEventListener('pointermove', ev => { if (drag && DET.slider) { ev.stopPropagation(); moveTo(ev.clientY); } }, true);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => { handle.addEventListener(t, up); touch.addEventListener(t, up); });
   label.addEventListener('click', ev => {
     ev.stopPropagation(); if (!DET.slider) return;
     const price = DET.slider.price; stopSlider();
-    openSymbol(DET.key); openAlertSheet(price);
+    openAlertSheet(price, DET.key); // alarm voor dit aandeel, zonder de grote grafiek te veranderen
   });
 }
 /* bestaande alarmen als oranje stippellijn op de grafiek */
@@ -238,7 +265,7 @@ function attachDTouch() {
     renderDPrice();
     const ob = $('#d-ohlc'); if (ob) ob.classList.add('hidden');
   };
-  el.addEventListener('pointerdown', ev => { if (DET.slider) { stopSlider(); return; } active = true; show(ev); });
+  el.addEventListener('pointerdown', ev => { if (DET.slider) return; active = true; show(ev); }); // schuifje actief: dat handelt de aanraking af
   el.addEventListener('pointermove', ev => { if (active) show(ev); });
   ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(t => el.addEventListener(t, end));
 }
@@ -251,12 +278,21 @@ function setModeIcon() {
   b.innerHTML = DET.mode === 'candle' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8 3 3"/><path d="M3 21h18" opacity=".5"/></svg>' : b.dataset.ci;
   b.title = DET.mode === 'candle' ? 'Lijn' : 'Kaarsjes';
 }
+// prijs-schaal: ook de lijn van het alarm-schuifje moet in beeld passen
+function dAutoscale(orig) {
+  const r = orig();
+  if (r && r.priceRange && DET.slider && DET.slider.price > 0) {
+    r.priceRange.minValue = Math.min(r.priceRange.minValue, DET.slider.price);
+    r.priceRange.maxValue = Math.max(r.priceRange.maxValue, DET.slider.price);
+  }
+  return r;
+}
 function makeDSeries() {
   const c = DET.chart; if (!c) return;
   if (DET.series) { try { c.removeSeries(DET.series); } catch (e) {} DET.series = null; DET.baseLine = null; DET.alertLines = []; DET.zoneLines = []; if (DET.slider) DET.slider.line = null; }
   DET.series = DET.mode === 'candle'
-    ? c.addSeries(LW.CandlestickSeries, { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, lastValueVisible: false, priceLineVisible: false })
-    : c.addSeries(LW.AreaSeries, { lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
+    ? c.addSeries(LW.CandlestickSeries, { autoscaleInfoProvider: dAutoscale, upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, lastValueVisible: false, priceLineVisible: false })
+    : c.addSeries(LW.AreaSeries, { autoscaleInfoProvider: dAutoscale, lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerRadius: 5,
         lastPriceAnimation: LW.LastPriceAnimationMode ? LW.LastPriceAnimationMode.Continuous : 1 });
 }
 /* data in de serie zetten (+ lege rest van de handelsdag bij 1D, zoals TradingView) */
