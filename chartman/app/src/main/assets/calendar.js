@@ -79,7 +79,8 @@ function untilTxt(ms) {
   if (h < 24) return h + 'u ' + (r ? r + 'm' : '');
   const d = Math.floor(h / 24); return d + 'd ' + (h % 24) + 'u';
 }
-function isAllDay(e) { const d = new Date(e.date); return e.impact === 'Holiday' || (d.getUTCHours() === 4 && d.getUTCMinutes() === 0 && /Day|Holiday/i.test(e.title)); }
+// hele-dag-bericht: middernacht in de tijd van de bron (New York: -04:00 in de zomer, -05:00 in de winter; vroeger alleen zomer)
+function isAllDay(e) { return e.impact === 'Holiday' || (/T00:00(:00)?/.test(String(e.date)) && /Day|Holiday/i.test(e.title)); }
 
 function renderCal() {
   const box = $('#cal-list'); if (!box) return;
