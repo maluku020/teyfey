@@ -1,0 +1,37 @@
+name: BOODSCHAPMAN prijzen (dagelijks)
+# Elke ochtend: open prijsdata van Checkjebon ophalen, schoonmaken, acties zoeken
+# en als prices.json + meta.json op de tak "boodschapdata" zetten.
+# De app leest: https://raw.githubusercontent.com/maluku020/teyfey/boodschapdata/prices.json
+on:
+  schedule:
+    - cron: '20 7 * * *'     # 08:20 Nederlandse wintertijd (Checkjebon werkt rond 07:00 bij)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['boodschapman/data/**', '.github/workflows/boodschapdata.yml']
+permissions:
+  contents: write
+concurrency:
+  group: boodschapdata
+  cancel-in-progress: false
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: boodschapman/data }
+      - name: Open prijsdata ophalen (met geschiedenis)
+        run: git clone -q --filter=blob:none --no-checkout https://github.com/supermarkt/checkjebon /tmp/cjb
+      - name: Prijzen + acties maken
+        run: python3 boodschapman/data/build.py /tmp/cjb /tmp/out
+      - name: Op de tak boodschapdata zetten
+        run: |
+          cd /tmp/out
+          git init -q -b boodschapdata
+          git config user.name "boodschapman-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# BOODSCHAPMAN prijzen\nAutomatisch gemaakt uit de open data van Checkjebon.nl. Niet met de hand aanpassen.\n' > README.md
+          git add -A
+          git commit -q -m "Prijzen $(date -u +%F)"
+          # altijd maar 1 versie bewaren, zodat de repo niet elke dag 10 MB groter wordt
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" boodschapdata

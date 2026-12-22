@@ -492,7 +492,18 @@
     }).sort(function (a, b) { return a.missing - b.missing || a.total - b.total; });
   }
 
+  // dierenvoer, verzorging, schoonmaak, babyvoeding… (voor de actielijst)
+  function isBad(name) {
+    var ws = words(name);
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (BADSET[w] || /^\d{1,2}m$/.test(w) || w.indexOf('katten') === 0 || w.indexOf('honden') === 0) return true;
+    }
+    return false;
+  }
+
   root.BM = {
+    isBad: isBad,
     norm: norm, words: words, parseSize: parseSize, sizeLabel: sizeLabel, parseQuery: parseQuery,
     findItem: findItem, bestPlans: bestPlans, perStore: perStore, unitPrice: unitPrice
   };

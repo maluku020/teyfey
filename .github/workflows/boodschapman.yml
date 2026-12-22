@@ -2,7 +2,7 @@ name: Build BOODSCHAPMAN APK
 on:
   push:
     branches: [main]
-    paths: ['boodschapman/**', '.github/workflows/boodschapman.yml', '!boodschapman/**.md']
+    paths: ['boodschapman/**', '.github/workflows/boodschapman.yml', '!boodschapman/**.md', '!boodschapman/data/**']
   workflow_dispatch:
 permissions:
   contents: write

@@ -48,6 +48,14 @@
   <div id="mapinfo" class="mapinfo"></div>
 </section>
 
+<!-- ===== ACTIES ===== -->
+<section id="v-deals" class="view">
+  <header class="top"><div class="brand">🏷️ Acties</div><div id="dstatus" class="status"></div></header>
+  <div class="dbar"><input id="dq" type="text" placeholder="Zoek in de acties, bv. koffie" autocomplete="off" enterkeyhint="search"></div>
+  <div id="dchips" class="dchips"></div>
+  <div id="dlist"></div>
+</section>
+
 <!-- ===== INSTELLINGEN ===== -->
 <section id="v-set" class="view">
   <header class="top"><div class="brand">⚙︎ Instellingen</div></header>
@@ -56,6 +64,7 @@
 
 <nav class="tabs">
   <button data-v="v-list" class="on"><span>🛒</span>Lijst</button>
+  <button data-v="v-deals"><span>🏷️</span>Acties</button>
   <button data-v="v-map"><span>🗺️</span>Kaart</button>
   <button data-v="v-set"><span>⚙︎</span>Instellingen</button>
 </nav>
@@ -67,5 +76,6 @@
 <script src="match.js"></script>
 <script src="app.js"></script>
 <script src="map.js"></script>
+<script src="deals.js"></script>
 </body>
 </html>
