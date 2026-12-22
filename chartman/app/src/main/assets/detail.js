@@ -705,9 +705,9 @@ function technicals(r) {
   // oscillatoren
   const rsiL = computeInd({ t: 'rsi', p: [14] }, r, 86400)[0].data, rsi = rsiL[rsiL.length - 1].value, rsiP = rsiL[rsiL.length - 2].value;
   vote(rsi < 30 && rsi > rsiP ? 1 : rsi > 70 && rsi < rsiP ? -1 : 0);
-  const st = computeInd({ t: 'stoch', p: [14, 3, 3] }, r, 86400), k = st[0].data.at(-1).value, d = st[1].data.at(-1).value;
+  const st = computeInd({ t: 'stoch', p: [14, 3, 3] }, r, 86400), k = st[0].data[st[0].data.length - 1].value, d = st[1].data[st[1].data.length - 1].value;
   vote(k < 20 && k > d ? 1 : k > 80 && k < d ? -1 : 0);
-  const m = computeInd({ t: 'macd', p: [12, 26, 9] }, r, 86400), ml = m[1].data.at(-1).value, sg = m[2].data.at(-1).value;
+  const m = computeInd({ t: 'macd', p: [12, 26, 9] }, r, 86400), ml = m[1].data[m[1].data.length - 1].value, sg = m[2].data[m[2].data.length - 1].value;
   vote(Math.sign(ml - sg));
   const mom = last - c[c.length - 11], momP = c[c.length - 2] - c[c.length - 12];
   vote(mom > momP ? 1 : mom < momP ? -1 : 0);

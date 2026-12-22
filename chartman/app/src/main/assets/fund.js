@@ -38,11 +38,16 @@ function barSvg(labels, series, opts = {}) {
   const all = series.flatMap(s => s.values).filter(v => v != null);
   if (!all.length) return '<div class="empty">Geen data</div>';
   let mx = Math.max(0, ...all), mn = Math.min(0, ...all); if (mx === mn) mx = mn + 1;
+  // mooie ronde stappen op de as (zoals 0 / 50 / 100 in plaats van 162,50)
+  const raw = (mx - mn) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  const tick = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  mx = Math.ceil(mx / tick - 1e-9) * tick; mn = Math.floor(mn / tick + 1e-9) * tick;
+  const nT = Math.round((mx - mn) / tick);
   const y = v => T + (mx - v) / (mx - mn) * ch, step = cw / n;
   const bars = series.filter(s => s.type !== 'line' && s.type !== 'dot'), bw = Math.min(14, step / (bars.length + 1.2));
   const lab = v => opts.money === false ? fmt(v, 2) : big(v).replace(/<[^>]+>/g, '');
   let s = `<svg viewBox="0 0 ${W} ${H}" class="fin">`;
-  for (let i = 0; i <= 4; i++) { const v = mx - (mx - mn) * i / 4, yy = y(v); s += `<line x1="${L}" x2="${L + cw}" y1="${yy}" y2="${yy}" stroke="#2a2e39"/><text x="${W - 2}" y="${yy + 4}" text-anchor="end" class="ax">${lab(v)}</text>`; }
+  for (let i = 0; i <= nT; i++) { const v = mx - tick * i, yy = y(v); s += `<line x1="${L}" x2="${L + cw}" y1="${yy}" y2="${yy}" stroke="#2a2e39"/><text x="${W - 2}" y="${yy + 4}" text-anchor="end" class="ax">${lab(v)}</text>`; }
   if (mn < 0) s += `<line x1="${L}" x2="${L + cw}" y1="${y(0)}" y2="${y(0)}" stroke="#787b86"/>`;
   labels.forEach((lb, i) => {
     const cx = L + step * i + step / 2;
@@ -150,7 +155,7 @@ async function renderFund(k, s) {
   // Kasstroom
   if (F && (F.annual.OperatingCashFlow || []).length) {
     renders.cf = per => { const { dates, get } = pick(F, per, ['OperatingCashFlow', 'CapitalExpenditure', 'FreeCashFlow'], 5);
-      return barSvg(dates.map(per === 'annual' ? yr : qlab), [{ name: 'Operationeel', color: '#2962ff', values: get('OperatingCashFlow') }, { name: 'Investeringen', color: '#ff4081', values: get('CapitalExpenditure') }, { name: 'Vrije kasstroom', color: '#ff9800', values: get('FreeCashFlow'), type: 'line' }]); };
+      return barSvg(dates.map(per === 'annual' ? yr : qlab), [{ name: 'Operationeel', color: '#2962ff', values: get('OperatingCashFlow') }, { name: 'Investering', color: '#ff4081', values: get('CapitalExpenditure') }, { name: 'Vrije kasstroom', color: '#ff9800', values: get('FreeCashFlow'), type: 'line' }]); };
     h += segCard('cf', 'Kasstroom', renders.cf, `Vrije kasstroom = geld dat overblijft na investeringen (${cur}).`);
   }
 

@@ -179,6 +179,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        # alleen verzoeken van CHARTMAN zelf (beschermt tegen andere websites die via "DNS-rebinding" binnen willen)
+        host = (self.headers.get("Host") or "").split(":")[0]
+        if host not in ("127.0.0.1", "localhost", "[::1]"):
+            return self.send_body(403, "niet toegestaan")
         u = urllib.parse.urlparse(self.path)
         if u.path == "/proxy":
             return self.proxy(urllib.parse.parse_qs(u.query).get("url", [""])[0])
@@ -196,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_body(200, open(f, "rb").read(), TYPES[os.path.splitext(f)[1]])
         path = u.path.lstrip("/") or "index.html"
         full = os.path.normpath(os.path.join(WWW, path))
-        if not full.startswith(WWW) or not os.path.isfile(full):
+        if not (full == WWW or full.startswith(WWW + os.sep)) or not os.path.isfile(full):
             return self.send_body(404, "niet gevonden")
         data = open(full, "rb").read()
         if path == "index.html":
