@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BOODSCHAPMAN</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== LIJST ===== -->
+<section id="v-list" class="view on">
+  <header class="top">
+    <div class="brand">🛒 <b>BOODSCHAP</b>MAN</div>
+    <div id="status" class="status">Prijzen laden…</div>
+  </header>
+
+  <div class="addbar">
+    <input id="add" type="text" placeholder="Wat heb je nodig? bv. melk" autocomplete="off" enterkeyhint="done">
+    <button id="addbtn" class="btn-add" aria-label="Toevoegen">＋</button>
+  </div>
+  <div class="hint">Tip: <b>2x melk</b>, <b>koffie 500g</b>, <b>eieren 10</b>. Een merk erbij mag ook: <b>calve pindakaas</b>.</div>
+
+  <div id="items"></div>
+  <div id="examples" class="examples"></div>
+
+  <div id="result"></div>
+</section>
+
+<!-- ===== KAART ===== -->
+<section id="v-map" class="view">
+  <div class="mapbar">
+    <div class="seg">
+      <button id="m-near" class="on">📍 Dichtbij</button>
+      <button id="m-route">🧭 Onderweg</button>
+    </div>
+    <div id="routeform" class="routeform" hidden>
+      <input id="dest" type="text" placeholder="Waar ga je heen? bv. Almere Centrum" autocomplete="off" enterkeyhint="search">
+      <div class="modes">
+        <button data-mode="foot">🚶</button><button data-mode="bike" class="on">🚲</button><button data-mode="car">🚗</button>
+        <button id="go" class="btn-go">Zoek</button>
+      </div>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div id="mapinfo" class="mapinfo"></div>
+</section>
+
+<!-- ===== INSTELLINGEN ===== -->
+<section id="v-set" class="view">
+  <header class="top"><div class="brand">⚙︎ Instellingen</div></header>
+  <div id="settings"></div>
+</section>
+
+<nav class="tabs">
+  <button data-v="v-list" class="on"><span>🛒</span>Lijst</button>
+  <button data-v="v-map"><span>🗺️</span>Kaart</button>
+  <button data-v="v-set"><span>⚙︎</span>Instellingen</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden><div class="sheet-in"><div class="grab"></div><div id="sheet-body"></div></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="leaflet.js"></script>
+<script src="match.js"></script>
+<script src="app.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
