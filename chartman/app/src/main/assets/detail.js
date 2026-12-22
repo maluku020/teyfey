@@ -311,7 +311,11 @@ async function loadRange() {
       if (r === '1D' && reg && Date.now() / 1000 < reg.end && pts.length && pts[pts.length - 1].time - TZ >= reg.start) sessionEnd = reg.end + TZ;
       if (r === '1D') base = res.meta.chartPreviousClose != null ? res.meta.chartPreviousClose : res.meta.previousClose;
     }
-  } catch (e) { if (gen === DET.gen) $('#d-cv').dataset.err = '1'; return; }
+  } catch (e) {
+    // laden mislukt: duidelijk melden in plaats van een lege grafiek
+    if (gen === DET.gen && $('#d-axis')) $('#d-axis').innerHTML = '<em class="derr">Grafiek laden lukte niet. Tik op een tijd hieronder (1D, 5D…) om het opnieuw te proberen.</em>';
+    return;
+  }
   if (gen !== DET.gen || !DET.chart) return;
   DET.pts = pts; DET.ohlc = ohlc; DET.base = base; DET.sessionEnd = sessionEnd;
   fillDSeries();
@@ -387,7 +391,7 @@ async function loadSummary(key) {
   }
   if (DET.key !== key) return;
   DET.sum = d || false;
-  try { const ed = d && d.calendarEvents && d.calendarEvents.earnings && d.calendarEvents.earnings.earningsDate; if (ed && ed[0] && typeof setEarn === 'function' && !S.earn[key]) setEarn(key, rv(ed[0])); } catch (e) {}
+  try { const ed = d && d.calendarEvents && d.calendarEvents.earnings && d.calendarEvents.earnings.earningsDate; if (ed && ed[0] && typeof setEarn === 'function') setEarn(key, rv(ed[0])); } catch (e) {}
   if (d) { sumCache[key] = { t: Date.now(), d }; if (d.assetProfile && d.assetProfile.website && S.sites[key] !== d.assetProfile.website) { S.sites[key] = d.assetProfile.website; store.set('sites', S.sites); } }
   renderDHead(); renderTabs();
 }

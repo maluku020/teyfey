@@ -433,3 +433,4 @@ textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px
 #d-ohlc .oh-g b { font-weight: 600; }
 #d-ohlc .oh-c { margin-top: 3px; font-weight: 600; }
 #d-ohlc .oh-t { color: var(--muted); font-size: 12px; margin-top: 2px; }
+#d-axis em.derr { position: absolute; left: 16px; right: 16px; top: 40%; font-style: normal; text-align: center; color: var(--muted); font-size: 14px; }

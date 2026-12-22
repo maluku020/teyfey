@@ -398,7 +398,8 @@ window.__yq = b64 => {
   if (EXT[key]) clearExt(key);
   const first = !isYLive(key);
   yLive[key] = Date.now();
-  if (first && curView === 'watch' && !wlEdit) setTimeout(renderWatch, 0);
+  // eerste live-tick: LIVE-labeltje tonen; samengevoegd zodat 30 aandelen niet 30× de lijst opnieuw tekenen
+  if (first && curView === 'watch' && !wlEdit) { clearTimeout(window.__rwT); window.__rwT = setTimeout(() => { if (curView === 'watch' && !wlEdit) renderWatch(); }, 300); }
   const prev = d.prevClose || (d.change != null ? d.price - d.change : undefined);
   setQuote(key, d.price, prev);
   panes.forEach(p => p.st && p.st.key === key && p.liveTick(d.price, d.time || Date.now(), d.dayVolume));
