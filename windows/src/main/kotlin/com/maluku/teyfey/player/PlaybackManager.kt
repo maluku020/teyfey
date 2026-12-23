@@ -9,7 +9,6 @@ import com.maluku.teyfey.data.Channel
 import com.maluku.teyfey.data.Net
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,19 +55,7 @@ class PlaybackManager {
             MediaPlayerFactory("--no-video-title-show", "--quiet", "--network-caching=1500")
         }.getOrNull() else null
 
-    private val vlc: EmbeddedMediaPlayer? = factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
-
-    /** True once the app is closing and VLC has been cleaned up. */
-    @Volatile private var released = false
-
-    /** Load, stop and clean-up never run at the same time. */
-    private val lock = Any()
-
-    /**
-     * Null after [release]: when the window closes, the film screen still says "stop" a moment
-     * later, and calling VLC after it was cleaned up crashed the whole app.
-     */
-    private val player: EmbeddedMediaPlayer? get() = if (released) null else vlc
+    private val player: EmbeddedMediaPlayer? = factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
 
     /** The latest video frame, drawn by VideoView. */
     var frame by mutableStateOf<ImageBitmap?>(null)
@@ -175,7 +162,7 @@ class PlaybackManager {
                 scope.launch {
                     for (wait in longArrayOf(50, 400)) {
                         delay(wait)
-                        if (!released) runCatching { if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
+                        runCatching { if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
                     }
                 }
                 if (!subsChosen && _media.value?.live == false) chooseSubtitles()
@@ -263,11 +250,7 @@ class PlaybackManager {
         load(p, startMs)
     }
 
-    private fun load(p: Playable, startMs: Long) = synchronized(lock) {
-        if (!released) loadNow(p, startMs)
-    }
-
-    private fun loadNow(p: Playable, startMs: Long) {
+    private fun load(p: Playable, startMs: Long) {
         val mp = player ?: run {
             _error.value = VlcLocations.diagnosis()
             return
@@ -304,8 +287,8 @@ class PlaybackManager {
         player?.controls()?.pause()
     }
 
-    fun position(): Long = player?.status()?.time() ?: lastTimeMs   // (last known one while closing)
-    fun duration(): Long = player?.status()?.length() ?: lengthMs
+    fun position(): Long = player?.status()?.time() ?: 0L
+    fun duration(): Long = player?.status()?.length() ?: 0L
 
     fun seekTo(ms: Long) {
         player?.controls()?.setTime(ms.coerceAtLeast(0))
@@ -344,18 +327,15 @@ class PlaybackManager {
      */
     private fun chooseSubtitles() {
         val mp = player ?: return
-        val video = _media.value
         // Tracks of an .mkv are sometimes only known a moment after "playing".
         scope.launch {
             var tracks = emptyList<uk.co.caprica.vlcj.player.base.TrackDescription>()
             for (i in 0 until 10) {
-                // Zapped or closed in the meantime: don't touch the next video.
-                if (released || _media.value !== video) return@launch
                 tracks = mp.subpictures().trackDescriptions().filter { it.id() >= 0 }
                 if (tracks.isNotEmpty()) break
                 delay(300)
             }
-            if (subsChosen || released || _media.value !== video) return@launch
+            if (subsChosen) return@launch
             subsChosen = true
             // Audio: VLC's own language match misses tracks without a language tag.
             if (audioPref != "orig") {
@@ -415,21 +395,16 @@ class PlaybackManager {
     }
 
     fun stop() {
-        synchronized(lock) { player?.controls()?.stop() }
+        player?.controls()?.stop()
         _current.value = null
         _media.value = null
         _playing.value = false
         frame = null
     }
 
-    /** Clean up VLC when the app closes. Nothing may talk to VLC after this. */
-    fun release() = synchronized(lock) {
-        if (released) return@synchronized
-        released = true
-        _media.value = null // no reconnecting any more
-        scope.cancel()
-        runCatching { vlc?.controls()?.stop() }
-        runCatching { vlc?.release() }
+    fun release() {
+        runCatching { player?.controls()?.stop() }
+        runCatching { player?.release() }
         runCatching { factory?.release() }
     }
 }
