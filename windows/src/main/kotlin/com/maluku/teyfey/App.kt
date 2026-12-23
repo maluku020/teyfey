@@ -9,6 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 
 /** App-wide singletons (same shape as the Android version). */
 class App private constructor() {
+    init { com.maluku.teyfey.data.ErrorLog.open(java.io.File(com.maluku.teyfey.data.AppDirs.data, "foutenboekje.txt")) }
     val repo = Repository()
     val playback = PlaybackManager()
     val vod = VodRepository(repo)

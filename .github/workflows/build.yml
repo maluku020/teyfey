@@ -1,13 +1,16 @@
 name: Build Teyfey APK
 on:
-  push:
+  # The test robot goes first; a red robot = no new version online.
+  workflow_run:
+    workflows: ['Teyfey testen']
+    types: [completed]
     branches: [main]
-    paths-ignore: ['**.md', 'windows/**', 'chartman/**', 'robotvinger/**', '.github/workflows/robotvinger.yml', '.github/workflows/chartman.yml', '.github/workflows/windows.yml', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +33,7 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.v }}
           name: Teyfey ${{ steps.v.outputs.v }}
-          body: ${{ github.event.head_commit.message }}
+          body: ${{ github.event.workflow_run.head_commit.message }}
           files: Teyfey.apk
           make_latest: true
       - name: Keep the build log when it fails

@@ -102,6 +102,8 @@ class PlaybackManager(private val ctx: Context) {
                 var cause: Throwable? = error
                 while (cause != null && cause !is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) cause = cause.cause
                 val http = (cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+                if (http == 404 || retries >= 4)
+                    com.maluku.teyfey.data.ErrorLog.add("Afspelen", http?.let { "code $it" } ?: error.errorCodeName)
                 val what = if (_media.value?.live == false) "Deze film of aflevering" else "Dit kanaal"
                 when {
                     // Not there: retrying doesn't help.

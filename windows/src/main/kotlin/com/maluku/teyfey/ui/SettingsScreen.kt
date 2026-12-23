@@ -145,6 +145,9 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
                 repo.subLang = subs
             }
 
+            SectionTitle("Controle")
+            CheckupSection()
+
             SectionTitle("Bediening")
             Info("Kanaal kiezen", "Eén keer klikken = voorbeeld, nog een keer = volledig scherm")
             Info("Favoriet", "Rechtermuisknop of lang indrukken op een kanaal")

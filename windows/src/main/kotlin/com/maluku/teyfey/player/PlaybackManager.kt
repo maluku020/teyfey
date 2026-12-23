@@ -224,6 +224,7 @@ class PlaybackManager {
                     _error.value = "Verbinding herstellen… ($retries)"
                     reconnect(1500L * retries)
                 } else {
+                    com.maluku.teyfey.data.ErrorLog.add("Afspelen", "speelt niet af na 4 pogingen")
                     _error.value = if (_media.value?.live == true) "Dit kanaal speelt nu niet af." else "Deze video speelt niet af."
                 }
             }

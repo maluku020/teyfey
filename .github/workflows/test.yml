@@ -1,9 +1,10 @@
 name: Teyfey testen
+# On main: only when everything here is green, the three build workflows start and publish.
 # Test robot: logs in at a pretend provider, clicks through all screens, plays with a real VLC.
 on:
   push:
     branches: ['**']
-    paths: ['windows/**', 'app/**', '.github/workflows/test.yml']
+    paths: ['windows/**', 'app/**', 'tools/**', '*.kts', 'gradle/**', 'gradle.properties', '.github/workflows/test.yml', '.github/workflows/build.yml', '.github/workflows/windows.yml', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: write

@@ -4,6 +4,7 @@ P=com.maluku.teyfey; S=/tmp/s; mkdir -p $S; n=0
 shot() { n=$((n+1)); adb exec-out screencap -p > $S/$(printf %02d $n)-android-$1.png; }
 tap() { # tap on a text/description, found in the screen tree
   for i in 1 2 3 4 5 6; do
+    [ -n "$PRE" ] && adb shell $PRE
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
     xy=$(python3 - "$1" <<'Y'
 import re,sys
@@ -37,13 +38,14 @@ start() { adb shell am start -W -n $P/.ui.MainActivity | grep -E "TotalTime|Erro
 start; shot live
 tap "Volledig scherm"; sleep 4; shot groot; back "Live TV"
 tap "TV-gids"; sleep 3; shot gids; back "Live TV"
+tap "Instellingen"; for k in 1 2 3 4; do adb shell input swipe 500 1800 500 700 200; sleep 1; seen "Test alles" && break; done; tap "Test alles"; sleep 12; adb shell input swipe 500 1500 500 900 200; sleep 2; shot testalles; back "Live TV"
 tap "Gemist"; shot gemist; tap "NL | Zender 1"; sleep 2; shot terugkijken; tap "Gemist 1"; sleep 5; shot gemist-speelt; back "Gemist 1"; back "Live TV"
 tap "Films"; sleep 6; shot films; tap "Zoeken"; adb shell input text "vin%sdiesel"; sleep 5; shot acteur
 tap "NL | Fast X (2023)"; sleep 2; tap "Afspelen"; sleep 7; shot film-speelt
 # the app must survive going away and coming back, and stay silent meanwhile
 adb shell input keyevent HOME; sleep 6; echo "geluid op achtergrond: $(adb shell dumpsys audio | grep -A40 'players:' | grep -c 'u/pid:'$U'.*state:started')"
 start; shot film-terug; back "Een film"; back "vin diesel"; shot terug-in-zoeken
-tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; tap "Volgende aflevering"; sleep 3; shot serie-speelt; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
+tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; PRE="input keyevent DPAD_UP" tap "Volgende aflevering"; sleep 3; shot serie-speelt; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
 echo "=== aapje op telefoon"
 adb shell monkey -p $P --pct-syskeys 0 --pct-anyevent 0 --throttle 40 -s 11 -v 4000 | tail -4; shot aap1
 echo "=== aapje op tv-formaat (pijltjes)"

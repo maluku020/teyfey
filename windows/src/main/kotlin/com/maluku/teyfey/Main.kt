@@ -65,6 +65,7 @@ private fun startLog() {
         System.setErr(out)
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             out.println("!!!! CRASH ${java.time.LocalDateTime.now()} in thread ${t.name}")
+            runCatching { com.maluku.teyfey.data.ErrorLog.add("CRASH", e) }
             e.printStackTrace(out)
             out.flush()
         }

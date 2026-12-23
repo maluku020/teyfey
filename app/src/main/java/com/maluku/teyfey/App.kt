@@ -20,6 +20,12 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.maluku.teyfey.data.ErrorLog.open(java.io.File(filesDir, "foutenboekje.txt"))
+        val normal = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { com.maluku.teyfey.data.ErrorLog.add("CRASH", e) }
+            normal?.uncaughtException(t, e)
+        }
         repo = Repository(this)
         playback = PlaybackManager(this)
         vod = VodRepository(this, repo)

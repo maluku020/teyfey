@@ -16,6 +16,12 @@ object ActorSearch {
     /** [busy] = Wikidata said "too many requests" for now; [failed] = no (good) answer, e.g. no internet. */
     data class Result(val actor: String, val items: List<VodItem>, val busy: Boolean = false, val failed: Boolean = false)
 
+    /** (The test robot uses its own pretend Wikidata.) */
+    @Volatile var endpoint = "https://query.wikidata.org/sparql"
+
+    /** For "Test alles": throws when Wikidata can't be reached. */
+    fun ping() { sparql("ASK { wd:Q42 wdt:P31 wd:Q5 }") }
+
     /** Answers from Wikidata per search text. A missing actor is stored with an empty name. */
     private val cache = HashMap<String, Pair<String, List<TitleMatch.Work>>>()
 
@@ -97,7 +103,7 @@ object ActorSearch {
     }
 
     private fun sparql(query: String): String {
-        val url = "https://query.wikidata.org/sparql?format=json&query=" + enc(query)
+        val url = "$endpoint?format=json&query=" + enc(query)
         return try {
             Net.getInfo(url)
         } catch (e: java.io.IOException) {

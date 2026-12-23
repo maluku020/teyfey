@@ -1,13 +1,16 @@
 name: Build Teyfey Mac
 on:
-  push:
+  # The test robot goes first; a red robot = no new version online.
+  workflow_run:
+    workflows: ['Teyfey testen']
+    types: [completed]
     branches: [main]
-    paths: ['windows/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   mac:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: macos-15   # Apple Silicon; macos-latest sometimes got no machine (cancelled after 15 min)
     defaults:
       run:
@@ -58,6 +61,6 @@ jobs:
         with:
           tag_name: mac
           name: Teyfey voor Mac
-          body: "Nieuwste Mac-versie (build ${{ github.run_number }}, Apple Silicon): ${{ github.event.head_commit.message }}"
+          body: "Nieuwste Mac-versie (build ${{ github.run_number }}, Apple Silicon): ${{ github.event.workflow_run.head_commit.message }}"
           files: Teyfey-Mac.dmg
           make_latest: false

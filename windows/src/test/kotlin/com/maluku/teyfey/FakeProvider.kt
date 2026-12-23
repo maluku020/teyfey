@@ -40,10 +40,11 @@ object FakeProvider {
         }
         when {
             path == "/player_api.php" -> {
-                val txt = if (q["password"] != "p&ss#1") """{"user_info":{"auth":0}}""" else api(q)
+                val txt = if (q["password"] != "p&ss#1") """{"user_info":{"auth":0}}""" else api(q).let { if (trouble[what] == "holes") holes(it) else it }
                 val b = txt.toByteArray()
                 if (trouble[what] == "half") send(e, 200, b.copyOf(b.size / 5)) else send(e, 200, b)
             }
+            path == "/sparql" -> send(e, 200, """{"head":{},"boolean":true,"results":{"bindings":[]}}""".toByteArray())
             path == "/xmltv.php" -> {
                 val o = java.io.ByteArrayOutputStream()
                 java.util.zip.GZIPOutputStream(o).use { it.write(guide().toByteArray()) }
@@ -55,6 +56,26 @@ object FakeProvider {
             path.endsWith(".png") -> send(e, 200, javaClass.getResourceAsStream("/icon.png")!!.readBytes())
             else -> send(e, 404, "?".toByteArray())
         }
+    }
+
+    /** Leaves out a third of all fields, or makes them null / empty / a wrong type. */
+    var seed = 1
+    private fun holes(s: String): String {
+        val r = java.util.Random(seed * 31L + s.length)
+        fun walk(x: Any?): Any? = when (x) {
+            is org.json.JSONObject -> org.json.JSONObject().also { o ->
+                for (k in x.keys()) when (r.nextInt(12)) {
+                    0, 1 -> {}
+                    2 -> o.put(k, org.json.JSONObject.NULL)
+                    3 -> o.put(k, "")
+                    4 -> o.put(k, org.json.JSONArray())
+                    else -> o.put(k, walk(x.get(k)))
+                }
+            }
+            is org.json.JSONArray -> org.json.JSONArray().also { a -> for (i in 0 until x.length()) a.put(walk(x.get(i))) }
+            else -> x
+        }
+        return if (s.startsWith("[")) walk(org.json.JSONArray(s)).toString() else walk(org.json.JSONObject(s)).toString()
     }
 
     private fun video(e: HttpExchange) {

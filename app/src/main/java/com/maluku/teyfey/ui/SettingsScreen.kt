@@ -160,6 +160,9 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
                 repo.setTvMargin(marginOpts[(i + 1) % marginOpts.size].first)
             }
 
+            SectionTitle("Controle")
+            CheckupSection()
+
             SectionTitle("Bediening")
             Info("Kanaal kiezen", "Eén keer klikken = voorbeeld, nog een keer = volledig scherm")
             Info("Favoriet", "Knop \"Favoriet maken\" onder het beeld, of houd een kanaal lang ingedrukt op je telefoon")

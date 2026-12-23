@@ -3,6 +3,8 @@ package com.maluku.teyfey
 
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
+import org.junit.FixMethodOrder
+import org.junit.runners.MethodSorters
 import com.maluku.teyfey.data.*
 import com.maluku.teyfey.ui.AppRoot
 import com.maluku.teyfey.ui.TeyfeyTheme
@@ -12,6 +14,7 @@ import java.io.File
 import javax.imageio.ImageIO
 
 /** A robot that logs in and clicks through every screen, on a wide and a narrow (phone) screen. */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class CTest_Screens {
     private fun ComposeUiTest.step(ms: Long = 300) { mainClock.advanceTimeBy(ms); Thread.sleep(40) }
     private fun ComposeUiTest.has(t: String) = onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty()
@@ -35,7 +38,55 @@ class CTest_Screens {
         runCatching { ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(dir, "%02d-%s.png".format(nr++, name.filter { it.isLetterOrDigit() || it == '-' }))) }
     }
 
-    @org.junit.Before fun fresh() { // each walk starts without anything watched
+    private val WRONG = Regex("""\\b(null|NaN|undefined|Infinity)\\b|Invalid Date|Exception|\\[\\]""")
+    private fun ComposeUiTest.lookForNonsense(where: String) {
+        val texts = onAllNodes(SemanticsMatcher("tekst") { androidx.compose.ui.semantics.SemanticsProperties.Text in it.config }).fetchSemanticsNodes()
+            .flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.map { it.text }
+        texts.firstOrNull { WRONG.containsMatchIn(it) }?.let { shot("ONZIN"); fail("onzin in beeld bij $where: $it") }
+    }
+    @Test fun a0_detectorWorks() { assertTrue(WRONG.containsMatchIn("Jaar null")); assertTrue(WRONG.containsMatchIn("NaN%")); assertFalse(WRONG.containsMatchIn("Nullify (2020)")) }
+
+    /** Everything the provider sends is broken in random ways; nothing may crash or show nonsense. */
+    @Test fun c_chaos() {
+        val actions = listOf("/player_api.php", "get_live_categories", "get_live_streams", "get_vod_categories", "get_vod_streams", "get_series_categories", "get_series", "get_vod_info", "get_series_info", "get_simple_data_table", "/xmltv.php")
+        val kinds = listOf("holes", "holes", "holes", "holes", "500", "empty", "html", "object", "half", "")
+        val repo = App.instance.repo; val vod = App.instance.vod
+        for (seed in 1..14) {
+            val r = java.util.Random(seed.toLong()); FakeProvider.seed = seed
+            // First a login that works, with all the rest broken.
+            FakeProvider.trouble.clear(); actions.drop(1).forEach { a -> kinds[r.nextInt(kinds.size)].let { if (it.isNotEmpty()) FakeProvider.trouble[a] = it } }
+            val cfg = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "chaos$seed", pass = "p&ss#1")
+            kotlinx.coroutines.runBlocking {
+                runCatching { repo.refreshPlaylist(cfg) }; repo.saveConfig(cfg); runCatching { repo.refreshEpg() }
+                for (k in VodKind.entries) runCatching { vod.load(k, true) }
+            }
+            val w = if (seed % 2 == 0) 400 else 1320
+            runSkikoComposeUiTest(androidx.compose.ui.geometry.Size(w.toFloat(), 860f)) {
+                mainClock.autoAdvance = false
+                setContent { TeyfeyTheme { AppRoot() } }
+                fun look(x: String) { repeat(4) { step(400) }; lookForNonsense("ronde $seed, $x") }
+                fun open(x: String) { onAllNodes(hasText(x)).fetchSemanticsNodes().firstOrNull() ?: return; onAllNodes(hasText(x)).onFirst().performClick(); look(x) }
+                look("live"); icon("TV-gids"); look("gids"); icon("Terug"); icon("Instellingen"); look("instellingen"); icon("Terug")
+                open("Gemist"); repo.channels.value.firstOrNull { it.archiveDays > 0 }?.let { open(it.name); if (has("Terugkijken ·")) icon("Terug") }
+                open("Films"); vod.movies.value.items.maxByOrNull { it.added }?.let { open(it.name) }; if (!has("Films")) icon("Terug")
+                step(); open("Series"); vod.series.value.items.firstOrNull()?.let { open(it.name) }; if (!has("Films")) icon("Terug")
+                step(); open("Live TV")
+            }
+        }
+        FakeProvider.trouble.clear()
+    }
+
+    @Test fun d_otherSideOfTheWorld() {
+        val z = java.util.TimeZone.getDefault(); val l = java.util.Locale.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Pacific/Auckland")); java.util.Locale.setDefault(java.util.Locale("tr", "TR"))
+            kotlinx.coroutines.runBlocking { val c = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "jan", pass = "p&ss#1"); App.instance.repo.refreshPlaylist(c); App.instance.repo.saveConfig(c); App.instance.repo.refreshEpg() }
+            walk(1320, 820, "nieuwzeeland")
+        } finally { java.util.TimeZone.setDefault(z); java.util.Locale.setDefault(l) }
+    }
+
+    @org.junit.Before fun fresh() {
+        ActorSearch.endpoint = FakeProvider.url + "/sparql" // each walk starts without anything watched
         File(AppDirs.data, "teyfey_vod.properties").delete()
         if (App.instance.repo.config.value != null) App.instance.vod.run { for (k in listOf("e:501", "e:502", "m:1001")) savePosition(k, 0, 1) }
     }
@@ -61,7 +112,9 @@ class CTest_Screens {
         // guide
         icon("TV-gids"); await("TV-gids"); await("NPO 1 show"); shot("$tag-gids"); icon("Terug")
         // settings
-        icon("Instellingen"); await("Abonnement"); shot("$tag-instellingen"); icon("Terug")
+        icon("Instellingen"); await("Abonnement"); shot("$tag-instellingen")
+        onNodeWithText("Test alles").performScrollTo().performClick(); await("Geen fouten"); assertTrue(has("Inloggen lukt")); assertTrue(has("7 kanalen")); assertFalse(has("🔴"))
+        onNodeWithText("Foutenboekje").performScrollTo(); step(); shot("$tag-testalles"); icon("Terug")
         // catch-up
         tap("Gemist", true); await("NPO 1 HD"); assertFalse(has("BBC One")); shot("$tag-gemist")
         tap("NPO 1 HD"); await("Gemist 1"); await("Gisteren"); shot("$tag-terugkijken"); icon("Terug")

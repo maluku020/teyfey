@@ -130,7 +130,7 @@ class Repository(private val ctx: Context) {
         val age = System.currentTimeMillis() - prefs.getLong("playlistTime", 0)
         val oldFormat = prefs.getInt("chFormat", 1) < 2
         if (_channels.value.isEmpty() || age > 24 * 3_600_000L || oldFormat) {
-            runCatching { refreshPlaylist(cfg) }
+            runCatching { refreshPlaylist(cfg) }.onFailure { ErrorLog.add("Kanalen laden", it) }
         } else {
             runCatching { refreshAccount() }
         }
@@ -138,7 +138,7 @@ class Repository(private val ctx: Context) {
         // epgMatch 3 = better name matching (Dec 2026): read the guide once more with it.
         val oldMatch = prefs.getInt("epgMatch", 1) < 3
         if (_epg.value.isEmpty() || epgAge > 8 * 3_600_000L || oldMatch) {
-            runCatching { refreshEpg() }
+            runCatching { refreshEpg() }.onFailure { ErrorLog.add("TV-gids laden", it) }
         }
     }
 

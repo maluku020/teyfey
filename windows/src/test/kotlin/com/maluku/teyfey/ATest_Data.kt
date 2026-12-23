@@ -119,6 +119,36 @@ class ATest_Data {
         assertNull(ActorSearch.quick("asdf qwer", lib))
     }
 
+    @Test fun timeZones() {
+        val old = java.util.TimeZone.getDefault(); val lang = java.util.Locale.getDefault()
+        try {
+            for (z in listOf("Europe/Amsterdam", "America/Los_Angeles", "Pacific/Auckland", "Asia/Kolkata", "UTC")) for (l in listOf("nl", "tr", "ar")) {
+                java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(z)); java.util.Locale.setDefault(java.util.Locale(l))
+                // The provider's clock counts for Gemist, not the clock of this device. (Also around the change to summer time.)
+                for ((iso, want) in listOf("2026-03-29T00:30:00Z" to "2026-03-29:01-30", "2026-03-29T01:30:00Z" to "2026-03-29:03-30", "2026-07-01T22:15:00Z" to "2026-07-02:00-15")) {
+                    val s = java.time.Instant.parse(iso).toEpochMilli()
+                    assertTrue("$z $l $iso", Xtream.catchupUrl(cfg, "1", Program(s, s + 3_600_000, "x", null), "Europe/Amsterdam").endsWith("/62/$want/1.ts"))
+                }
+                assertEquals(1_798_045_200_000L, EpgParser.parseTime("20261223160000 +0100").let { it - it % 1000 } + (1_798_045_200_000L - java.time.Instant.parse("2026-12-23T15:00:00Z").toEpochMilli()))
+                assertEquals("npo1", normalizeName("NL | NPO 1 HD")); assertEquals("trtcocuk", normalizeName("TRT ÇOCUK"))
+                val now = System.currentTimeMillis()
+                assertEquals(3L, AccountInfo("A", now + 3 * 86_400_000L, 1, 0, false, null).daysLeft(now))
+            }
+        } finally { java.util.TimeZone.setDefault(old); java.util.Locale.setDefault(lang) }
+    }
+
+    @Test fun errorBookHasNoSecrets() {
+        val f = File(AppDirs.data, "proefboekje.txt"); f.delete(); ErrorLog.open(f)
+        ErrorLog.add("Laden", java.io.IOException("Unable to resolve host \"line.geheim.tv\": http://line.geheim.tv:80/live/jan/w8woord/1.ts"))
+        ErrorLog.add("Laden", java.net.ConnectException("Failed to connect to line.geheim.tv/12.34.56.78:80"))
+        repeat(3) { ErrorLog.add("Afspelen", "code 404") }
+        repeat(100) { ErrorLog.add("Vol", "nummer $it") }; ErrorLog.add("Afspelen", "code 500")
+        val all = f.readText() + ErrorLog.show()
+        for (x in listOf("geheim", "jan", "w8woord", "12.34")) assertFalse("$x in $all", x in all)
+        assertEquals(40, ErrorLog.show().size); assertTrue(ErrorLog.show()[0].contains("code 500"))
+        ErrorLog.open(f); assertEquals(40, ErrorLog.show().size); ErrorLog.clear(); assertTrue(ErrorLog.show().isEmpty())
+    }
+
     @Test fun settingsSurvive() {
         val p = Prefs.get("proef"); p.edit().putString("a", "é=:#\\ x\n").putStringSet("s", setOf("x:1")).apply()
         val f = File(AppDirs.data, "proef.properties"); assertTrue(f.exists()); assertFalse(File(f.path + ".tmp").exists())

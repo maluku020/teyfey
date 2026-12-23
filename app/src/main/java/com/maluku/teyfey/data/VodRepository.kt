@@ -125,6 +125,7 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                 }
                 if (flow.value.items.isEmpty()) throw e
             } catch (e: Exception) {
+                ErrorLog.add(if (kind == VodKind.MOVIES) "Films laden" else "Series laden", e)
                 // Server or internet down: keep showing the list we already have (even if it
                 // is older than a day) instead of an empty screen.
                 if (flow.value.items.isEmpty() && cacheIsMine) {
