@@ -47,6 +47,12 @@ tap "NL | Fast X (2023)"; sleep 2; tap "Afspelen"; sleep 7; shot film-speelt
 adb shell input keyevent HOME; sleep 6; echo "geluid op achtergrond: $(adb shell dumpsys audio | grep -A40 'players:' | grep -c 'u/pid:'$U'.*state:started')"
 start; shot film-terug; back "Een film"; back "vin diesel"; shot terug-in-zoeken
 tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; OPT=1 PRE="input keyevent DPAD_UP" tap "Volgende aflevering"; sleep 3; shot serie-speelt; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
+BOOK=/data/data/$P/files/foutenboekje.txt
+echo "=== foutenboekje na de route"; adb shell cat $BOOK; echo
+adb shell cat $BOOK | grep -q "geen geluid" && { echo "VALS ALARM: geen geluid"; MISS="$MISS [vals alarm stilte]"; }
+tap "NL | Zender 2"; sleep 80
+echo "=== foutenboekje na 80 s stille zender"; adb shell cat $BOOK; echo
+adb shell cat $BOOK | grep -q "geen geluid" || { echo "STILTE NIET GEMERKT"; MISS="$MISS [stilte]"; }
 echo "=== aapje op telefoon"
 adb shell monkey -p $P --pct-syskeys 0 --pct-anyevent 0 --throttle 40 -s 11 -v 4000 | tail -4; shot aap1
 echo "=== aapje op tv-formaat (pijltjes)"

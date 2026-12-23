@@ -149,6 +149,23 @@ class ATest_Data {
         ErrorLog.open(f); assertEquals(40, ErrorLog.show().size); ErrorLog.clear(); assertTrue(ErrorLog.show().isEmpty())
     }
 
+    @Test fun noticesStutterAndSilence() {
+        val n = ArrayList<String>(); val w = PlayWatch { n += it }
+        fun stop(at: Long, ms: Long) { w.buffering(true, at); w.buffering(false, at + ms) }
+        w.start(0); stop(1_000, 5_000); repeat(3) { stop(20_000L + it, 100) }; assertTrue("gewoon laden is geen fout: $n", n.isEmpty())
+        stop(30_000, 900); stop(60_000, 900); assertTrue(n.isEmpty()); stop(90_000, 900); assertEquals(1, n.size); assertTrue(n[0].contains("hapert"))
+        n.clear(); stop(100_000, 900); stop(500_000, 900); stop(900_000, 900); assertTrue("ver uit elkaar telt niet", n.isEmpty())
+        stop(1_000_000, 11_000); assertTrue(n.single().contains("10 seconden"))
+        // Jumping in a film is not stuttering
+        n.clear(); w.start(0); for (i in 1..5) { w.calm(i * 20_000L); stop(i * 20_000L + 100, 2_000) }; assertTrue(n.isEmpty())
+        // Too slow
+        w.start(0); for (t in 1..30) w.frames(2, 123, t * 5_000L); assertTrue(n.isEmpty())
+        w.detail = "3840x2160"; for (t in 31..60) w.frames(60, 65, t * 5_000L); assertTrue(n[0], n[0].contains("bijhouden (3840x2160)"))
+        // Silence: once, and only after a minute in a row
+        n.clear(); w.start(0); repeat(11) { w.sound(false, 5_000) }; w.sound(true, 5_000); repeat(11) { w.sound(false, 5_000) }; assertTrue(n.isEmpty())
+        repeat(100) { w.sound(false, 5_000) }; assertEquals(1, n.size); assertTrue(n[0].contains("geen geluid"))
+    }
+
     @Test fun settingsSurvive() {
         val p = Prefs.get("proef"); p.edit().putString("a", "é=:#\\ x\n").putStringSet("s", setOf("x:1")).apply()
         val f = File(AppDirs.data, "proef.properties"); assertTrue(f.exists()); assertFalse(File(f.path + ".tmp").exists())

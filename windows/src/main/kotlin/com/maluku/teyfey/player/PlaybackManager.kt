@@ -70,6 +70,10 @@ class PlaybackManager {
      */
     private val player: EmbeddedMediaPlayer? get() = if (released) null else vlc
 
+    /** Notices stuttering and silence for the "foutenboekje". */
+    val watch = com.maluku.teyfey.data.PlayWatch()
+    private fun clock() = System.nanoTime() / 1_000_000
+
     /** The latest video frame, drawn by VideoView. */
     var frame by mutableStateOf<ImageBitmap?>(null)
         private set
@@ -191,6 +195,7 @@ class PlaybackManager {
 
             override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
                 _buffering.value = newCache < 100f
+                watch.buffering(newCache < 100f, clock())
             }
 
             override fun finished(mediaPlayer: MediaPlayer) {
@@ -229,6 +234,30 @@ class PlaybackManager {
                 }
             }
         })
+
+        // Every 5 seconds: how many pictures were lost, and did any sound come out?
+        scope.launch {
+            var before: LongArray? = null
+            var video: Playable? = null
+            while (true) {
+                delay(5_000)
+                val now = runCatching {
+                    synchronized(lock) {
+                        player?.media()?.info()?.statistics()?.let {
+                            longArrayOf(it.picturesDisplayed().toLong(), it.picturesLost().toLong(), it.audioBuffersPlayed().toLong(), it.decodedAudio().toLong())
+                        }
+                    }
+                }.getOrNull()
+                val b = before
+                if (now != null && b != null && video === _media.value && _playing.value && (0..3).all { now[it] >= b[it] }) {
+                    info?.let { watch.detail = "beeld ${it.width}x${it.height}" }
+                    watch.frames(now[1] - b[1], now[0] - b[0], clock())
+                    watch.sound(now[2] > b[2], 5_000)
+                }
+                before = now
+                video = _media.value
+            }
+        }
     }
 
     // ------------------------------------------------------------------ playback
@@ -261,6 +290,7 @@ class PlaybackManager {
         lengthMs = 0L
         earlyEnds = 0
         earlyEndPos = -10_000L
+        watch.start(clock())
         load(p, startMs)
     }
 
@@ -302,6 +332,7 @@ class PlaybackManager {
     // ------------------------------------------------------------------ controls (films/series)
 
     fun togglePause() {
+        watch.calm(clock())
         player?.controls()?.pause()
     }
 
@@ -309,6 +340,7 @@ class PlaybackManager {
     fun duration(): Long = player?.status()?.length() ?: lengthMs
 
     fun seekTo(ms: Long) {
+        watch.calm(clock())
         player?.controls()?.setTime(ms.coerceAtLeast(0))
     }
 

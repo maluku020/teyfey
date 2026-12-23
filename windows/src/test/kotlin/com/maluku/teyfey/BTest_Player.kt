@@ -20,6 +20,7 @@ class BTest_Player {
         val p = PlaybackManager()
         assumeTrue("VLC niet gevonden", p.vlcAvailable)
         p.play(ch(1)); waitFor("live beeld") { p.frame != null && p.playing.value }
+        waitFor("telt de beelden", 25) { p.watch.shownTotal > 0 }
         // Zap away from a dead channel: the old retry must not disturb the new one.
         p.play(ch(7)); waitFor("fout bij dode zender") { p.error.value != null }
         p.play(ch(2)); waitFor("beeld na zappen") { p.frame != null && p.playing.value }

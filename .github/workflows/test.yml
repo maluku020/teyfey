@@ -66,6 +66,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk Teyfey-test.apk
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg > /dev/null
           ffmpeg -v error -f lavfi -i testsrc=s=640x360:r=25 -f lavfi -i sine=440 -t 120 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 25 -c:a aac /tmp/v.mkv
+          ffmpeg -v error -i /tmp/v.mkv -c:v copy -af volume=0 -c:a aac /tmp/stil.mkv
           nohup python3 tools/androidtest/server.py /tmp/v.mkv > /tmp/server.log 2>&1 &
       - name: Phone
         uses: reactivecircus/android-emulator-runner@v2

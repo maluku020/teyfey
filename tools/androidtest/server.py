@@ -28,13 +28,14 @@ class H(BaseHTTPRequestHandler):
             return s.out(x.encode())
         if u.path.split('/')[1] in ('live','movie','series','timeshift'):
             if u.path.endswith('/7.ts'): return s.out(b'weg',404)
-            z=os.path.getsize(VID); r=s.headers.get('Range'); o=int(r.split('=')[1].split('-')[0]) if r else 0
+            vid='/tmp/stil.mkv' if u.path.endswith('/3.ts') else VID
+            z=os.path.getsize(vid); r=s.headers.get('Range'); o=int(r.split('=')[1].split('-')[0]) if r else 0
             if o>=z: return s.out(b'',416)
             s.send_response(206 if r else 200); s.send_header('Content-Length',str(z-o)); s.send_header('Accept-Ranges','bytes')
             if r: s.send_header('Content-Range',f'bytes {o}-{z-1}/{z}')
             s.end_headers()
             try:
-                with open(VID,'rb') as fh:
+                with open(vid,'rb') as fh:
                     fh.seek(o)
                     while (d:=fh.read(65536)): s.wfile.write(d)
             except OSError: pass

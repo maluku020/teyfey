@@ -19,12 +19,16 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import com.google.android.gms.cast.framework.CastContext
 import com.maluku.teyfey.data.Channel
 import com.maluku.teyfey.data.Net
+import com.maluku.teyfey.data.PlayWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -35,6 +39,13 @@ const val SEEK_STEP_MS = 10_000L
 class PlaybackManager(private val ctx: Context) {
 
     private val main = Handler(Looper.getMainLooper())
+
+    /** Loudest sound since the last look (0..32767), or -1 when no plain sound came by. */
+    @Volatile private var loudest = -1
+
+    /** Notices stuttering and silence for the "foutenboekje". */
+    val watch = PlayWatch()
+    private fun clock() = android.os.SystemClock.elapsedRealtime()
 
     val exo: ExoPlayer = buildExo()
 
@@ -78,6 +89,7 @@ class PlaybackManager(private val ctx: Context) {
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 _buffering.value = state == Player.STATE_BUFFERING
+                watch.buffering(state == Player.STATE_BUFFERING && exo.playWhenReady, clock())
                 if (state == Player.STATE_READY) {
                     retries = 0
                     _error.value = null
@@ -89,6 +101,20 @@ class PlaybackManager(private val ctx: Context) {
                     } else {
                         _ended.value++
                     }
+                }
+            }
+
+            override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) watch.calm(clock())
+            }
+
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                val sound = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                if (tracks.groups.none { it.type == C.TRACK_TYPE_VIDEO }) return
+                fun name(g: androidx.media3.common.Tracks.Group) = g.getTrackFormat(0).sampleMimeType?.substringAfter('/') ?: "?"
+                when {
+                    sound.isEmpty() -> watch.noSound("deze zender of film heeft geen geluidsspoor")
+                    sound.none { it.isSupported } -> watch.noSound("dit toestel kan het geluid niet afspelen: ${name(sound[0])}")
                 }
             }
 
@@ -124,6 +150,34 @@ class PlaybackManager(private val ctx: Context) {
                 }
             }
         })
+
+        main.postDelayed(object : Runnable {
+            private var lastShown = 0
+            private var lastLost = 0
+            override fun run() {
+                main.postDelayed(this, 5_000)
+                val c = exo.videoDecoderCounters
+                c?.ensureUpdated()
+                val shown = c?.renderedOutputBufferCount ?: 0
+                val lost = c?.droppedBufferCount ?: 0
+                val loud = loudest
+                loudest = -1
+                if (exo.isPlaying && !_casting.value) {
+                    val v = exo.videoFormat
+                    val a = exo.audioFormat
+                    watch.detail = listOfNotNull(
+                        v?.let { "${it.width}x${it.height} ${it.sampleMimeType?.substringAfter('/').orEmpty()}".trim() },
+                        a?.let { "geluid ${it.sampleMimeType?.substringAfter('/')} ${it.channelCount} kanalen" },
+                    ).joinToString(", ")
+                    // (The counters start again at 0 with every new picture stream.)
+                    if (shown >= lastShown && lost >= lastLost) watch.frames((lost - lastLost).toLong(), (shown - lastShown).toLong(), clock())
+                    // -1 = the TV decodes the sound itself: then we can't hear it.
+                    if (loud >= 0) watch.sound(loud > 30, 5_000)
+                }
+                lastShown = shown
+                lastLost = lost
+            }
+        }, 5_000)
 
         castPlayer?.setSessionAvailabilityListener(object : SessionAvailabilityListener {
             override fun onCastSessionAvailable() {
@@ -177,7 +231,15 @@ class PlaybackManager(private val ctx: Context) {
 
         // Prefer the FFmpeg audio decoder: it turns Dolby (AC3/E-AC3) and DTS into normal PCM sound,
         // instead of passing it to a TV that may stay silent.
-        val renderers = DefaultRenderersFactory(ctx)
+        val renderers = object : DefaultRenderersFactory(ctx) {
+            // Listens along (without changing anything) to know whether there really is sound.
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(TeeAudioProcessor(Ear())))
+                    .build()
+        }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
 
@@ -191,6 +253,19 @@ class PlaybackManager(private val ctx: Context) {
                 setWakeMode(C.WAKE_MODE_NETWORK)
                 playWhenReady = true
             }
+    }
+
+    private inner class Ear : TeeAudioProcessor.AudioBufferSink {
+        private var pcm16 = true
+        override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) { pcm16 = encoding == C.ENCODING_PCM_16BIT }
+        override fun handleBuffer(buffer: java.nio.ByteBuffer) {
+            if (!pcm16) return
+            val b = buffer.duplicate().order(java.nio.ByteOrder.nativeOrder())
+            var max = maxOf(loudest, 0)
+            var i = b.position()
+            while (i + 1 < b.limit()) { max = maxOf(max, kotlin.math.abs(b.getShort(i).toInt())); i += 14 } // a part is enough
+            loudest = max
+        }
     }
 
     /**
@@ -257,6 +332,7 @@ class PlaybackManager(private val ctx: Context) {
         _media.value = p
         _error.value = null
         retries = 0
+        watch.start(clock())
         load(activePlayer, p, startMs)
     }
 
@@ -321,6 +397,7 @@ class PlaybackManager(private val ctx: Context) {
 
     fun resumeLocal() {
         background = false
+        watch.calm(clock())
         val p = _media.value ?: return
         if (_casting.value) return
         val lost = exo.playbackState == Player.STATE_IDLE // connection broke in the meantime
