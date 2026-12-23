@@ -54,7 +54,13 @@ class Prefs private constructor(private val file: File) {
         fun apply() {
             synchronized(this@Prefs) {
                 for ((k, v) in changes) if (v == null) props.remove(k) else props.setProperty(k, v)
-                runCatching { file.outputStream().use { props.store(it, "Teyfey") } }
+                runCatching {
+                    // First a new file, then swap: a crash while writing must never cost you
+                    // your login, favourites and "Verder kijken".
+                    val tmp = File(file.path + ".tmp")
+                    tmp.outputStream().use { props.store(it, "Teyfey") }
+                    java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
             }
         }
     }

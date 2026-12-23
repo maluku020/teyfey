@@ -75,7 +75,7 @@ fun CatchupScreen(channel: Channel, onPlay: (VodPlay) -> Unit, onBack: () -> Uni
         return c.timeInMillis
     }
     val today = remember { dayKey(System.currentTimeMillis()) }
-    fun dayLabel(key: Long): String = when ((today - key) / 86_400_000L) {
+    fun dayLabel(key: Long): String = when ((today - key + 43_200_000L) / 86_400_000L) { // + half a day: days of 23/25 hours
         0L -> "Vandaag"
         1L -> "Gisteren"
         else -> dayFmt.format(Date(key)).replaceFirstChar { it.uppercase() }

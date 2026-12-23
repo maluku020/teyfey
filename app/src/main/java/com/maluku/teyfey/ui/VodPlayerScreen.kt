@@ -80,12 +80,15 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
+    // Always the episode that is on now: the clean-up below (onDispose) is made once, at the first
+    // episode, and used to save the spot of episode 2 under episode 1.
+    val entryNow by androidx.compose.runtime.rememberUpdatedState(entry)
     fun savePos() {
         val p = pb.activePlayer
         val d = p.duration
         val pos = p.currentPosition
         // pos 0 happens for a moment while reconnecting: don't overwrite the saved spot with it.
-        if (d > 0 && pos > 0) vod.savePosition(entry.key, pos, d)
+        if (d > 0 && pos > 0) vod.savePosition(entryNow.key, pos, d)
     }
 
     // Start (or switch to) the chosen film / episode.
@@ -96,7 +99,8 @@ fun VodPlayerScreen(play: VodPlay, onIndex: (Int) -> Unit, onBack: () -> Unit) {
         else pb.applyLanguages(repo.audioLang, repo.subLang.takeIf { it != "off" })
         pb.playVod(Playable(entry.key, entry.url, entry.title, play.image, live = false), vod.position(entry.key))
         pb.setMuted(false)
-        vod.markRecent(if (play.isSeries) VodKind.SERIES else VodKind.MOVIES, play.itemId)
+        // (Gemist is not a film: it would push films out of "Verder kijken".)
+        if (!entry.key.startsWith("cu:")) vod.markRecent(if (play.isSeries) VodKind.SERIES else VodKind.MOVIES, play.itemId)
         if (play.isSeries) vod.setLastEpisode(play.itemId, entry.key.removePrefix("e:"))
     }
     // Remember where you are, every few seconds.

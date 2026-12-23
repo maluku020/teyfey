@@ -103,6 +103,9 @@ class VodRepository(ctx: Context, private val repo: Repository) {
                             cats.size + " categorieën)."
                     )
                 }
+                // Connection broke halfway: keep the full list we have, instead of half a list for a day.
+                // ("Lijst vernieuwen" = force always takes the new one.)
+                if (!force && items.size < flow.value.items.size / 2) throw java.io.IOException("De lijst kwam niet helemaal binnen.")
                 flow.value = Library(cats, items)
                 loadedFor[kind] = owner
                 file(kind, "cats").writeText(XtreamVod.catsToJson(cats))
@@ -155,16 +158,21 @@ class VodRepository(ctx: Context, private val repo: Repository) {
         VodKind.entries.forEach { k -> file(k, "cats").delete(); file(k, "items").delete() }
     }
 
+    /** Another provider uses the same numbers for other films, so the login is part of the key. */
+    private fun infoKey(cfg: PlaylistConfig, id: String) = "${cfg.server}|${cfg.user}|$id"
+
     suspend fun movieInfo(id: String): MovieInfo {
-        movieInfoCache[id]?.let { return it }
         val cfg = repo.config.value ?: error("Geen login")
-        return withContext(Dispatchers.IO) { XtreamVod.movieInfo(cfg, id) }.also { movieInfoCache[id] = it }
+        val k = infoKey(cfg, id)
+        movieInfoCache[k]?.let { return it }
+        return withContext(Dispatchers.IO) { XtreamVod.movieInfo(cfg, id) }.also { movieInfoCache[k] = it }
     }
 
     suspend fun seriesInfo(id: String): SeriesInfo {
-        seriesInfoCache[id]?.let { return it }
         val cfg = repo.config.value ?: error("Geen login")
-        return withContext(Dispatchers.IO) { XtreamVod.seriesInfo(cfg, id) }.also { seriesInfoCache[id] = it }
+        val k = infoKey(cfg, id)
+        seriesInfoCache[k]?.let { return it }
+        return withContext(Dispatchers.IO) { XtreamVod.seriesInfo(cfg, id) }.also { seriesInfoCache[k] = it }
     }
 
     fun movieUrl(item: VodItem) = XtreamVod.movieUrl(repo.config.value!!, item)

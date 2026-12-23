@@ -56,7 +56,15 @@ fun AppRoot() {
     }
 
     LaunchedEffect(config) {
-        if (config != null) runCatching { repo.start() }
+        if (config != null) {
+            // Keep the guide and lists fresh while the app stays open (it only did this at the start,
+            // so after a day and a half the TV guide was empty). Not while watching full screen.
+            while (true) {
+                while ((screen == Screen.Player || screen == Screen.VodPlayer) && repo.channels.value.isNotEmpty()) delay(60_000)
+                runCatching { repo.start() }
+                delay(3_600_000)
+            }
+        }
     }
 
     val setGroup: (String) -> Unit = { group = it; repo.lastGroup = it }

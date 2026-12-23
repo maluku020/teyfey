@@ -175,7 +175,7 @@ class PlaybackManager {
                 scope.launch {
                     for (wait in longArrayOf(50, 400)) {
                         delay(wait)
-                        runCatching { if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
+                        if (!released) runCatching { if (mediaPlayer.audio().isMute != wantMuted) mediaPlayer.audio().isMute = wantMuted }
                     }
                 }
                 if (!subsChosen && _media.value?.live == false) chooseSubtitles()
@@ -344,15 +344,18 @@ class PlaybackManager {
      */
     private fun chooseSubtitles() {
         val mp = player ?: return
+        val video = _media.value
         // Tracks of an .mkv are sometimes only known a moment after "playing".
         scope.launch {
             var tracks = emptyList<uk.co.caprica.vlcj.player.base.TrackDescription>()
             for (i in 0 until 10) {
+                // Zapped or closed in the meantime: don't touch the next video.
+                if (released || _media.value !== video) return@launch
                 tracks = mp.subpictures().trackDescriptions().filter { it.id() >= 0 }
                 if (tracks.isNotEmpty()) break
                 delay(300)
             }
-            if (subsChosen) return@launch
+            if (subsChosen || released || _media.value !== video) return@launch
             subsChosen = true
             // Audio: VLC's own language match misses tracks without a language tag.
             if (audioPref != "orig") {

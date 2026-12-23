@@ -71,6 +71,8 @@ class PlaybackManager(private val ctx: Context) {
     val buffering: StateFlow<Boolean> = _buffering
 
     private var retries = 0
+    /** App not on screen: then never start playing by ourselves. */
+    private var background = false
 
     init {
         exo.addListener(object : Player.Listener {
@@ -134,7 +136,7 @@ class PlaybackManager(private val ctx: Context) {
                 _casting.value = false
                 _castDevice.value = null
                 val pos = runCatching { castPlayer.currentPosition }.getOrDefault(0L)
-                _media.value?.let { load(exo, it, if (it.live) 0 else pos) }
+                _media.value?.let { load(exo, it, if (it.live) 0 else pos, play = !background) }
             }
         })
         if (castPlayer?.isCastSessionAvailable == true) {
@@ -265,10 +267,14 @@ class PlaybackManager(private val ctx: Context) {
     private fun reconnect() {
         val p = _media.value ?: return
         if (_casting.value) return
-        load(exo, p, if (p.live) 0 else exo.currentPosition)
+        // Not on screen: [resumeLocal] starts it again later. (Before, the sound could suddenly
+        // start while the app was closed or the screen was off.)
+        if (background) return
+        // A paused film stays paused after the connection is restored.
+        load(exo, p, if (p.live) 0 else exo.currentPosition, play = p.live || exo.playWhenReady)
     }
 
-    private fun load(player: Player, p: Playable, startMs: Long) {
+    private fun load(player: Player, p: Playable, startMs: Long, play: Boolean = true) {
         val isCast = player === castPlayer
         // The Chromecast receiver can't play a raw live .ts stream, but Xtream servers
         // give every live channel as HLS (.m3u8) too: send that one when casting.
@@ -299,7 +305,7 @@ class PlaybackManager(private val ctx: Context) {
         val item = builder.build()
         if (p.live || startMs <= 0) player.setMediaItem(item) else player.setMediaItem(item, startMs)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = play
     }
 
     fun setMuted(muted: Boolean) {
@@ -307,14 +313,21 @@ class PlaybackManager(private val ctx: Context) {
     }
 
     fun pauseLocal() {
+        background = true
         if (!_casting.value) exo.pause()
     }
 
     fun resumeLocal() {
+        background = false
         val p = _media.value ?: return
         if (_casting.value) return
-        if (!p.live) return // films stay paused when you come back
-        if (exo.playbackState == Player.STATE_IDLE) load(exo, p, 0) else exo.play()
+        val lost = exo.playbackState == Player.STATE_IDLE // connection broke in the meantime
+        if (!p.live) {
+            // Films stay paused when you come back.
+            if (lost) load(exo, p, exo.currentPosition, play = false)
+            return
+        }
+        if (lost || exo.playbackState == Player.STATE_ENDED) load(exo, p, 0) else exo.play()
     }
 
     fun stop() {

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.maluku.teyfey.App
 import com.maluku.teyfey.data.Channel
 import com.maluku.teyfey.data.VodItem
@@ -55,8 +56,18 @@ fun AppRoot() {
         }
     }
 
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(config) {
-        if (config != null) runCatching { repo.start() }
+        // Only while the app is on screen, not in the background.
+        if (config != null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            // Keep the guide and lists fresh while the app stays open (it only did this at the start,
+            // so after a day and a half the TV guide was empty). Not while watching full screen.
+            while (true) {
+                while ((screen == Screen.Player || screen == Screen.VodPlayer) && repo.channels.value.isNotEmpty()) delay(60_000)
+                runCatching { repo.start() }
+                delay(3_600_000)
+            }
+        }
     }
 
     val setGroup: (String) -> Unit = { group = it; repo.lastGroup = it }

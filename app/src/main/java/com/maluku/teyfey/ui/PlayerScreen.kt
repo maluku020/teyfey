@@ -273,7 +273,7 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
                 else Icons.AutoMirrored.Filled.VolumeUp,
                 if (muted) "Geluid aan" else "Geluid uit",
                 tint = if (muted) Z.fav else Color.White,
-                modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 84.dp, top = 18.dp) // right of the back button
                     .then(
                         if (speakerSel && overlay) Modifier
                             .border(4.dp, Z.focus, RoundedCornerShape(10.dp))
@@ -286,7 +286,7 @@ fun PlayerScreen(now: Long, group: String, onBack: () -> Unit) {
             if (speakerSel && overlay) Text(
                 if (muted) "OK = geluid aan" else "OK = geluid uit",
                 color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 92.dp, top = 30.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 160.dp, top = 32.dp)
                     .background(Color(0x88000000), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
