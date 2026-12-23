@@ -126,7 +126,11 @@ fun HomeScreen(
     }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(group, query) { if (list.isNotEmpty()) listState.scrollToItem(0) }
+    var shownFor by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(group, query) {
+        val k = "$group|$query"
+        if (shownFor != k) { if (shownFor.isNotEmpty() && list.isNotEmpty()) listState.scrollToItem(0); shownFor = k }
+    }
 
     val channelList: @Composable (Modifier) -> Unit = { mod ->
         if (all.isEmpty()) {

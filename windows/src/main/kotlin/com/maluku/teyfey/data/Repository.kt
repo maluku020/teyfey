@@ -201,6 +201,8 @@ class Repository {
             _busy.value = "TV-gids laden…"
             try {
                 val map = Net.open(url) { EpgParser.parse(it, channels) }
+                // The provider sometimes answers with nonsense for a moment: keep the guide we have.
+                if (map.isEmpty()) throw java.io.IOException("Er stonden geen programma's in de TV-gids.")
                 _epg.value = map
                 writeEpg(map)
                 prefs.edit().putLong("epgTime", System.currentTimeMillis()).putInt("epgMatch", 3).apply()

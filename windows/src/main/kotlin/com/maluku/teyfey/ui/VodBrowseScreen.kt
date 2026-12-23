@@ -197,7 +197,11 @@ fun VodBrowseScreen(
     }
 
     val gridState = rememberLazyGridState()
-    LaunchedEffect(selected, query) { gridState.scrollToItem(0) }
+    var shownFor by rememberSaveable(kind) { mutableStateOf("") }
+    LaunchedEffect(selected, query) {
+        val k = "$selected|$query"
+        if (shownFor != k) { if (shownFor.isNotEmpty()) gridState.scrollToItem(0); shownFor = k }
+    }
 
     val grid: @Composable (Modifier) -> Unit = { mod ->
         when {
@@ -225,7 +229,11 @@ fun VodBrowseScreen(
             ) {
                 items(shown, key = { it.id }) { item ->
                     val progress = if (kind == VodKind.MOVIES) vod.progress("m:${item.id}") else null
-                    PosterCard(item, progress) { onOpen(item) }
+                    PosterCard(item, progress) {
+                        // Come back to this same list, not suddenly to "Verder kijken".
+                        if (cat == null) cat = selected
+                        onOpen(item)
+                    }
                 }
             }
         }

@@ -73,7 +73,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
             SectionTitle("Bron")
             if (cfg != null) {
                 Info(
-                    if (cfg.type == SourceType.XTREAM) "Xtream: ${cfg.server}" else "M3U: ${cfg.m3uUrl.take(60)}",
+                    if (cfg.type == SourceType.XTREAM) "Xtream: ${cfg.server}" else "M3U: ${cfg.m3uUrl.substringBefore('?').take(60)}",
                     if (cfg.type == SourceType.XTREAM) "Gebruiker: ${cfg.user}" else null,
                 )
             }
@@ -105,7 +105,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
 
             Action("Andere login / playlist", "Zet een nieuwe gebruiker of link erop") { onChangeSource() }
             Action("Kanalen vernieuwen", null) { run("Kanalen vernieuwen") { repo.refreshPlaylist() } }
-            Action("TV-gids vernieuwen", repo.epgSource()?.let { "Bron: ${it.take(50)}…" }) {
+            Action("TV-gids vernieuwen", repo.epgSource()?.let { "Bron: ${it.substringBefore('?').take(60)}" }) {
                 run("TV-gids") { repo.refreshEpg() }
             }
 

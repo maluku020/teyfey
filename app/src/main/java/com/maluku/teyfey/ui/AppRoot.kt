@@ -91,6 +91,7 @@ fun AppRoot() {
         }
     }
 
+    val lists = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val fullscreen = screen == Screen.Player || screen == Screen.VodPlayer
     Box(
         Modifier
@@ -98,6 +99,10 @@ fun AppRoot() {
             .background(if (fullscreen) androidx.compose.ui.graphics.Color.Black else Z.bg)
             .padding(tvSafePadding())
     ) {
+        // Remembers search text, category and scroll position of the lists while you look at a film
+        // or watch something, so "back" brings you to exactly where you were. (Per login.)
+        val listKey = "$screen|${config?.server}|${config?.user}|${config?.m3uUrl}"
+        val showScreen: @Composable () -> Unit = {
         when (screen) {
             Screen.Setup -> SetupScreen(
                 existing = config,
@@ -177,6 +182,11 @@ fun AppRoot() {
                 onBack = { screen = settingsFrom },
                 onChangeSource = { screen = Screen.Setup },
             )
+        }
+        }
+        when (screen) {
+            Screen.Home, Screen.Gemist, Screen.Movies, Screen.Series -> lists.SaveableStateProvider(listKey) { showScreen() }
+            else -> showScreen()
         }
     }
 

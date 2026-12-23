@@ -274,7 +274,12 @@ private fun GuideRow(
                             .tvClickable(shape = RoundedCornerShape(6.dp)) { onProgram(p) }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Column {
+                        // A programme that started earlier: slide its title along, so you can always read it.
+                        Column(
+                            Modifier.offset {
+                                IntOffset((hScroll.value - x.roundToPx()).coerceIn(0, (w - 90.dp).roundToPx().coerceAtLeast(0)), 0)
+                            }
+                        ) {
                             Text(
                                 p.title,
                                 color = if (past) Z.textDim else Z.text,

@@ -23,10 +23,21 @@ class CTest_Screens {
         await(t); onAllNodes(if (exact) hasText(t) else hasText(t, substring = true)).onFirst().performClick(); step()
     }
     private fun ComposeUiTest.icon(d: String) { onAllNodes(hasContentDescription(d)).onFirst().performClick(); step() }
+    /** Choose another category when the wanted item isn't in the one shown first. */
+    private fun ComposeUiTest.list(first: String, all: String, wanted: String) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!has(wanted) && System.currentTimeMillis() < end) step()
+        if (!has(wanted)) { onAllNodes(hasText(first, substring = true)).onFirst().performClick(); step(800); tap(all, true); await(wanted) }
+    }
     private var nr = 0
     private fun ComposeUiTest.shot(name: String) {
         val dir = File(System.getProperty("teyfey.shots") ?: return).apply { mkdirs() }
         runCatching { ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(dir, "%02d-%s.png".format(nr++, name.filter { it.isLetterOrDigit() || it == '-' }))) }
+    }
+
+    @org.junit.Before fun fresh() { // each walk starts without anything watched
+        File(AppDirs.data, "teyfey_vod.properties").delete()
+        if (App.instance.repo.config.value != null) App.instance.vod.run { for (k in listOf("e:501", "e:502", "m:1001")) savePosition(k, 0, 1) }
     }
 
     private fun walk(w: Int, h: Int, tag: String) = runSkikoComposeUiTest(androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())) {
@@ -55,19 +66,22 @@ class CTest_Screens {
         tap("Gemist", true); await("NPO 1 HD"); assertFalse(has("BBC One")); shot("$tag-gemist")
         tap("NPO 1 HD"); await("Gemist 1"); await("Gisteren"); shot("$tag-terugkijken"); icon("Terug")
         // films
-        tap("Films", true); await("Fast X"); step(1500); shot("$tag-films")
+        tap("Films", true); list("Verder kijken", "Alle films", "Fast X"); step(1500); shot("$tag-films")
         icon("Zoeken"); onAllNodes(hasSetTextAction()).onFirst().performTextInput("vin diesel")
         await("Met Vin Diesel: 3"); await("Bloodshot"); await("Riddick"); shot("$tag-acteur")
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("zzzzqq"); step(1000); assertFalse(has("Bloodshot"))
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("riddick"); await("EN - Riddick"); tap("EN - Riddick")
         await("Een film"); await("★ 10"); assertFalse(has("★ 10.")); shot("$tag-filminfo")
         tap("Afspelen"); step(2000); shot("$tag-filmspeler"); Thread.sleep(3000); step(1000)
-        icon("Terug"); await("Een film"); icon("Terug"); await("Films")
+        icon("Terug"); await("Een film"); icon("Terug")
+        // Back in the list: the search is still there.
+        await("EN - Riddick"); assertEquals(1, onAllNodes(hasSetTextAction() and hasText("riddick")).fetchSemanticsNodes().size)
+        icon("Zoeken"); await("Fast X"); shot("$tag-films-terug")
         // series: 2 episodes further, position must belong to the right one
-        tap("Series", true); await("Testserie"); tap("Testserie"); await("Afspelen · S1 A1"); await("Seizoen 2"); shot("$tag-serie")
-        tap("Afspelen · S1 A1"); step(2000); onAllNodes(hasText("Volgende aflevering")).onFirst().performClick(); step(2000)
+        tap("Series", true); list("Verder kijken", "Alle series", "Lege serie"); shot("$tag-series"); await("Testserie"); tap("Testserie"); await("Seizoen 2"); App.instance.vod.setLastEpisode("1", "501"); App.instance.vod.savePosition("e:501", 0, 1); await("S1 A1"); shot("$tag-serie")
+        tap("S1 A1"); step(2000); onAllNodes(hasText("Volgende aflevering")).onFirst().performClick(); step(2000)
         assertEquals("502", App.instance.vod.lastEpisode("1"))
-        icon("Terug"); await("S1 A2"); icon("Terug")
+        icon("Terug"); await("S1 A2"); step(500); shot("$tag-serie-verder"); icon("Terug")
         tap("Lege serie"); step(1500); shot("$tag-lege-serie"); icon("Terug")
         tap("Live TV", true); await("NPO 1 HD"); step(1000); shot("$tag-einde")
     }
