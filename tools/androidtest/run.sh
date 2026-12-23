@@ -19,8 +19,11 @@ Y
   done
   echo "NIET GEVONDEN: $1"; MISS="$MISS [$1]"; return 1
 }
+seen() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -qF "\"$1" /tmp/u.xml; }
+back() { for i in 1 2 3 4; do seen "$1" && return 0; adb shell input keyevent BACK; sleep 2; done; seen "$1" || { echo "NIET TERUG BIJ: $1"; MISS="$MISS [terug $1]"; }; }
 adb root; sleep 3; adb wait-for-device
 adb install -r Teyfey-test.apk
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -G 16M; adb logcat -c
 D=/data/data/$P/shared_prefs; U=$(adb shell stat -c %u /data/data/$P)
 cat > /tmp/teyfey.xml <<'X'
@@ -30,22 +33,22 @@ X
 adb shell mkdir -p $D; adb push /tmp/teyfey.xml $D/teyfey.xml; adb shell "chown -R $U:$U $D; chmod 771 $D; chmod 660 $D/teyfey.xml; restorecon -R /data/data/$P"
 start() { adb shell am start -W -n $P/.ui.MainActivity | grep -E "TotalTime|Error"; sleep 8; }
 start; shot live
-tap "Volledig scherm"; sleep 4; shot groot; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
-tap "TV-gids"; sleep 3; shot gids; adb shell input keyevent BACK; sleep 2
-tap "Gemist"; shot gemist; tap "NL | Zender 1"; sleep 2; shot terugkijken; tap "Gemist 1"; sleep 5; shot gemist-speelt; adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
+tap "Volledig scherm"; sleep 4; shot groot; back "Live TV"
+tap "TV-gids"; sleep 3; shot gids; back "Live TV"
+tap "Gemist"; shot gemist; tap "NL | Zender 1"; sleep 2; shot terugkijken; tap "Gemist 1"; sleep 5; shot gemist-speelt; back "Gemist 1"; back "Live TV"
 tap "Films"; sleep 6; shot films; tap "Zoeken"; adb shell input text "vin%sdiesel"; sleep 5; shot acteur
 tap "NL | Fast X (2023)"; sleep 2; tap "Afspelen"; sleep 7; shot film-speelt
-# sound must not go on in the background; the app must survive going away and coming back
-adb shell input keyevent HOME; sleep 6; adb shell dumpsys media_session | grep -A3 -i teyfey | head -5
-start; shot film-terug; adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 3; shot terug-in-zoeken
-tap "Series"; sleep 4; tap "Serie 1"; sleep 2; tap "Afspelen*"; sleep 5; tap "Volgende aflevering"; sleep 5; shot serie; adb shell input keyevent BACK; sleep 2; shot serie-info; adb shell input keyevent BACK; sleep 2
+# the app must survive going away and coming back, and stay silent meanwhile
+adb shell input keyevent HOME; sleep 6; echo "geluid op achtergrond: $(adb shell dumpsys audio | grep -A40 'players:' | grep -c 'u/pid:'$U'.*state:started')"
+start; shot film-terug; back "Een film"; back "vin diesel"; shot terug-in-zoeken
+tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; sleep 5; shot serie-speelt; tap "Volgende aflevering"; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
 echo "=== aapje op telefoon"
 adb shell monkey -p $P --pct-syskeys 0 --pct-anyevent 0 --throttle 40 -s 11 -v 6000 | tail -4; shot aap1
 echo "=== aapje op tv-formaat (pijltjes)"
 adb shell am force-stop $P; adb shell wm size 1920x1080; adb shell wm density 320; start; shot tv
 adb shell monkey -p $P --pct-syskeys 0 --pct-anyevent 0 --pct-nav 45 --pct-majornav 25 --throttle 40 -s 22 -v 6000 | tail -4; shot aap2
 adb shell wm size reset; adb shell wm density reset
-adb logcat -d > $S/logcat.txt
+cp /tmp/server.log $S/server.txt; curl -s -m 5 -o /dev/null -w "server leeft: %{http_code}\n" http://127.0.0.1:8099/player_api.php; adb shell settings get global airplane_mode_on; adb logcat -d > $S/logcat.txt
 echo "=== crashes"; grep -E -A25 "FATAL EXCEPTION|ANR in $P|Fatal signal" $S/logcat.txt | head -120
 echo "=== geheugen"; adb shell dumpsys meminfo $P | grep -E "TOTAL|Java Heap" | head -3
 gzip -f $S/logcat.txt

@@ -82,7 +82,7 @@ class CTest_Screens {
         tap("S1 A1"); step(2000); onAllNodes(hasText("Volgende aflevering")).onFirst().performClick(); step(2000)
         assertEquals("502", App.instance.vod.lastEpisode("1"))
         icon("Terug"); await("S1 A2"); step(500); shot("$tag-serie-verder"); icon("Terug")
-        tap("Lege serie"); step(1500); shot("$tag-lege-serie"); icon("Terug")
+        tap("Lege serie"); await("nog geen afleveringen"); shot("$tag-lege-serie"); icon("Terug")
         tap("Live TV", true); await("NPO 1 HD"); step(1000); shot("$tag-einde")
     }
 

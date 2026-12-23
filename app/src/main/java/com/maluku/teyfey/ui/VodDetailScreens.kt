@@ -211,6 +211,7 @@ fun SeriesDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> U
             item {
                 Column(Modifier.widthIn(max = 820.dp).padding(top = 18.dp)) {
                     (state as? Load.Fail)?.let { Text(it.msg, color = Z.live) }
+                    if (info != null && seasons.isEmpty()) Text("Je aanbieder heeft nog geen afleveringen van deze serie.", color = Z.textDim, fontSize = 15.sp)
                     info?.plot?.let { Text(it, color = Z.text, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 6, overflow = TextOverflow.Ellipsis) }
                     info?.cast?.let { InfoLine("Cast", it) }
                 }
