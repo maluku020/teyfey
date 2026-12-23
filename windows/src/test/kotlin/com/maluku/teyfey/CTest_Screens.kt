@@ -52,7 +52,7 @@ class CTest_Screens {
         val kinds = listOf("holes", "holes", "holes", "holes", "500", "empty", "html", "object", "half", "")
         val repo = App.instance.repo; val vod = App.instance.vod
         for (seed in 1..14) {
-            val r = java.util.Random(seed.toLong()); FakeProvider.seed = seed
+            println("chaos ronde $seed"); val r = java.util.Random(seed.toLong()); FakeProvider.seed = seed
             // First a login that works, with all the rest broken.
             FakeProvider.trouble.clear(); actions.drop(1).forEach { a -> kinds[r.nextInt(kinds.size)].let { if (it.isNotEmpty()) FakeProvider.trouble[a] = it } }
             val cfg = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "chaos$seed", pass = "p&ss#1")
@@ -64,7 +64,7 @@ class CTest_Screens {
             runSkikoComposeUiTest(androidx.compose.ui.geometry.Size(w.toFloat(), 860f)) {
                 mainClock.autoAdvance = false
                 setContent { TeyfeyTheme { AppRoot() } }
-                fun look(x: String) { repeat(4) { step(400) }; lookForNonsense("ronde $seed, $x") }
+                fun look(x: String) { println("  $seed: $x"); repeat(4) { step(400) }; lookForNonsense("ronde $seed, $x") }
                 fun open(x: String) { onAllNodes(hasText(x)).fetchSemanticsNodes().firstOrNull() ?: return; onAllNodes(hasText(x)).onFirst().performClick(); look(x) }
                 look("live"); icon("TV-gids"); look("gids"); icon("Terug"); icon("Instellingen"); look("instellingen"); icon("Terug")
                 open("Gemist"); repo.channels.value.firstOrNull { it.archiveDays > 0 }?.let { open(it.name); if (has("Terugkijken ·")) icon("Terug") }
