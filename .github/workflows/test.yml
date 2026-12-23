@@ -24,7 +24,7 @@ jobs:
         env: { TESTVIDEO: /tmp/v.mkv }
         run: |
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1600x1200x24" ./gradlew test --no-daemon 2>&1 | tail -n 400
+          xvfb-run -a -s "-screen 0 1600x1200x24" ./gradlew test --no-daemon 2>&1 | grep -v "^\s*at org\.\(junit\|gradle\)"
       - name: Keep the pictures (branch controle-beelden)
         if: always() && github.ref != 'refs/heads/main'
         run: |

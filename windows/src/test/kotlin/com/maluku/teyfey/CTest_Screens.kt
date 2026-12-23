@@ -1,12 +1,8 @@
 @file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 package com.maluku.teyfey
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
-import androidx.compose.ui.unit.dp
 import com.maluku.teyfey.data.*
 import com.maluku.teyfey.ui.AppRoot
 import com.maluku.teyfey.ui.TeyfeyTheme
@@ -33,9 +29,9 @@ class CTest_Screens {
         runCatching { ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(dir, "%02d-%s.png".format(nr++, name.filter { it.isLetterOrDigit() || it == '-' }))) }
     }
 
-    private fun walk(w: Int, h: Int, tag: String) = runComposeUiTest {
+    private fun walk(w: Int, h: Int, tag: String) = runSkikoComposeUiTest(androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat())) {
         mainClock.autoAdvance = false
-        setContent { TeyfeyTheme { Box(Modifier.requiredSize(w.dp, h.dp)) { AppRoot() } } }
+        setContent { TeyfeyTheme { AppRoot() } }
         val repo = App.instance.repo
         step(1000)
         if (repo.config.value == null) {
