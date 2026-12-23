@@ -114,7 +114,7 @@ class ATest_Data {
     }
 
     @Test fun actors() {
-        val lib = listOf("NL | Fast X (2023)", "EN - Riddick (2013)", "The Matrix (1999)").mapIndexed { i, n -> VodItem("$i", n, null, "") }
+        val lib = listOf("NL | Fast X (2023)", "EN - Riddick (2013)", "The Matrix (1999)").mapIndexed { i, n -> VodItem("$i", n, null, "", null) }
         assertEquals(setOf("0", "1"), ActorSearch.quick("vin die", lib)!!.items.map { it.id }.toSet())
         assertNull(ActorSearch.quick("asdf qwer", lib))
     }
