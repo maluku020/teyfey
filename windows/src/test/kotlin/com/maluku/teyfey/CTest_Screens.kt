@@ -38,7 +38,7 @@ class CTest_Screens {
         runCatching { ImageIO.write(onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage(), "png", File(dir, "%02d-%s.png".format(nr++, name.filter { it.isLetterOrDigit() || it == '-' }))) }
     }
 
-    private val WRONG = Regex("""\\b(null|NaN|undefined|Infinity)\\b|Invalid Date|Exception|\\[\\]""")
+    private val WRONG = Regex("""\b(null|NaN|undefined|Infinity)\b|Invalid Date|Exception|\[\]""")
     private fun ComposeUiTest.lookForNonsense(where: String) {
         val texts = onAllNodes(SemanticsMatcher("tekst") { androidx.compose.ui.semantics.SemanticsProperties.Text in it.config }).fetchSemanticsNodes()
             .flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.map { it.text }
