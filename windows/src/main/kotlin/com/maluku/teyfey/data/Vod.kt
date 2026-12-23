@@ -125,7 +125,7 @@ object XtreamVod {
                     categoryId = pool(o.v("category_id")) ?: "",
                     rating = pool(o.v("rating")?.takeIf { it != "0" && it != "0.0" }),
                     added = o.v("last_modified")?.toLongOrNull() ?: 0L,
-                    year = (o.v("releaseDate") ?: o.v("release_date") ?: o.v("year"))?.take(4),
+                    year = yearIn(o.v("releaseDate") ?: o.v("release_date") ?: o.v("year")),
                 )
             }
         }
@@ -140,7 +140,7 @@ object XtreamVod {
             cast = o.str("cast") ?: o.str("actors"),
             director = o.str("director"),
             duration = o.str("duration"),
-            year = (o.str("releasedate") ?: o.str("release_date") ?: o.str("year"))?.take(4),
+            year = yearIn(o.str("releasedate") ?: o.str("release_date") ?: o.str("year")),
             backdrop = o.firstString("backdrop_path"),
             poster = o.str("movie_image") ?: o.str("cover_big"),
             rating = o.str("rating")?.takeIf { it != "0" && it != "0.0" },
@@ -185,7 +185,7 @@ object XtreamVod {
             plot = o.str("plot"),
             genre = o.str("genre"),
             cast = o.str("cast"),
-            year = (o.str("releaseDate") ?: o.str("release_date"))?.take(4),
+            year = yearIn(o.str("releaseDate") ?: o.str("release_date")),
             backdrop = o.firstString("backdrop_path"),
             poster = o.str("cover"),
             rating = o.str("rating")?.takeIf { it != "0" && it != "0.0" },

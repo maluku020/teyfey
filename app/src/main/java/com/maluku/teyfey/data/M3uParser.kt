@@ -5,6 +5,8 @@ import java.io.InputStream
 object M3uParser {
     private val attrRegex = Regex("""([A-Za-z0-9_-]+)="([^"]*)"""")
 
+    private val LINK = Regex("""^[A-Za-z][A-Za-z0-9+.-]*://""")
+
     class Result(val channels: List<Channel>, val epgUrl: String?)
 
     fun parse(input: InputStream): Result {
@@ -15,7 +17,7 @@ object M3uParser {
         var extGroup: String? = null
 
         input.bufferedReader().forEachLine { raw ->
-            val line = raw.trim()
+            val line = raw.trim().removePrefix("\uFEFF") // invisible mark some files start with
             when {
                 line.isEmpty() -> Unit
                 line.startsWith("#EXTM3U") -> {
@@ -33,7 +35,8 @@ object M3uParser {
                 line.startsWith("#") -> Unit
                 else -> {
                     val n = name
-                    if (n != null || line.contains("://")) {
+                    // (Must start with a link: an error page in HTML is not a list of channels.)
+                    if (LINK.containsMatchIn(line) || (n != null && !line.startsWith("<"))) {
                         val title = n?.takeIf { it.isNotBlank() } ?: attrs["tvg-name"] ?: "Kanaal ${out.size + 1}"
                         val group = attrs["group-title"]?.takeIf { it.isNotBlank() } ?: extGroup ?: "Overig"
                         out.add(

@@ -90,7 +90,7 @@ fun HomeScreen(
     val fixedGroups = remember { listOf(TreeNode.Group(GROUP_FAV, GROUP_FAV), TreeNode.Group(GROUP_ALL, GROUP_ALL)) }
     val tree = remember(all) { buildTree(all.map { it.group }.distinct().map { TreeNode.Group(it, it) }) }
     val counts = remember(all, favs) {
-        all.groupingBy { it.group }.eachCount() + mapOf(GROUP_ALL to all.size, GROUP_FAV to favs.size)
+        all.groupingBy { it.group }.eachCount() + mapOf(GROUP_ALL to all.size, GROUP_FAV to all.count { it.id in favs })
     }
     var expanded by rememberSaveable { mutableStateOf(listOfNotNull(folderOf(tree, group))) }
     var picker by remember { mutableStateOf(false) }

@@ -54,6 +54,7 @@ android {
     lint {
         abortOnError = false
         checkReleaseBuilds = false
+        textReport = true
     }
 }
 

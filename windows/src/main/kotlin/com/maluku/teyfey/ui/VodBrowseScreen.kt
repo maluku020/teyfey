@@ -381,7 +381,7 @@ fun PosterCard(item: VodItem, progress: Float?, onClick: () -> Unit) {
             }
             item.rating?.let { r ->
                 Text(
-                    "★ ${r.take(3)}",
+                    "★ ${com.maluku.teyfey.data.shortRating(r)}",
                     color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.TopEnd).padding(5.dp)
                         .background(Color(0xB3000000), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),

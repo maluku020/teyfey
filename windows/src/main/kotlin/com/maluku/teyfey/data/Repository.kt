@@ -134,8 +134,8 @@ class Repository {
             runCatching { refreshAccount() }
         }
         val epgAge = System.currentTimeMillis() - prefs.getLong("epgTime", 0)
-        // epgMatch 2 = better name matching (Dec 2026): read the guide once more with it.
-        val oldMatch = prefs.getInt("epgMatch", 1) < 2
+        // epgMatch 3 = better name matching (Dec 2026): read the guide once more with it.
+        val oldMatch = prefs.getInt("epgMatch", 1) < 3
         if (_epg.value.isEmpty() || epgAge > 8 * 3_600_000L || oldMatch) {
             runCatching { refreshEpg() }
         }
@@ -203,7 +203,7 @@ class Repository {
                 val map = Net.open(url) { EpgParser.parse(it, channels) }
                 _epg.value = map
                 writeEpg(map)
-                prefs.edit().putLong("epgTime", System.currentTimeMillis()).putInt("epgMatch", 2).apply()
+                prefs.edit().putLong("epgTime", System.currentTimeMillis()).putInt("epgMatch", 3).apply()
             } finally {
                 _busy.value = null
             }

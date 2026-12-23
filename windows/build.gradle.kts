@@ -24,6 +24,27 @@ dependencies {
     // Images
     implementation("io.coil-kt.coil3:coil-compose:3.0.4")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+
+    // Test robot (src/test), see .github/workflows/test.yml
+    testImplementation("junit:junit:4.13.2")
+    @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+    testImplementation(compose.uiTest)
+}
+
+// The tests use their own empty home folder, never your real login.
+tasks.withType<Test>().configureEach {
+    val home = layout.buildDirectory.dir("testhome").get().asFile
+    doFirst { home.deleteRecursively(); home.mkdirs() }
+    environment("APPDATA", "")
+    systemProperty("user.home", home.absolutePath)
+    systemProperty("teyfey.testvideo", System.getenv("TESTVIDEO") ?: "")
+    systemProperty("teyfey.shots", layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+    maxHeapSize = "2g"
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
 }
 
 kotlin {

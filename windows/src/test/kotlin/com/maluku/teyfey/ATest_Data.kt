@@ -1,0 +1,128 @@
+package com.maluku.teyfey
+
+import com.maluku.teyfey.data.*
+import com.maluku.teyfey.ui.countryCode
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+/** The part without screens: login, lists, guide, saving. */
+class ATest_Data {
+    private val cfg = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url + "/", user = "jan", pass = "p&ss#1")
+    @After fun reset() { FakeProvider.trouble.clear(); FakeProvider.films = 400 }
+    private fun fails(block: suspend () -> Unit): String {
+        try { runBlocking { block() } } catch (e: Exception) { return e.message ?: e.toString() }
+        fail("had moeten mislukken"); return ""
+    }
+
+    @Test fun login() {
+        assertEquals(5L, Xtream.account(cfg).daysLeft())
+        assertTrue(fails { Xtream.account(cfg.copy(pass = "fout")) }.contains("Inloggen mislukt"))
+        FakeProvider.trouble["/player_api.php"] = "html"
+        assertTrue(fails { Xtream.account(cfg) }.contains("Inloggen mislukt"))
+        FakeProvider.trouble["/player_api.php"] = "empty"
+        assertTrue(fails { Xtream.account(cfg) }.contains("Inloggen mislukt"))
+    }
+
+    @Test fun daysLeft() {
+        fun d(ms: Long) = AccountInfo("Active", System.currentTimeMillis() + ms, 1, 0, false, null).daysLeft()!!
+        assertTrue(d(-60_000) < 0); assertTrue(d(-3_600_000L * 30) < 0); assertEquals(7L, d(7 * 86_400_000L))
+    }
+
+    @Test fun channelsAndGuide() = runBlocking {
+        val r = Repository()
+        r.refreshPlaylist(cfg); r.saveConfig(cfg); r.refreshEpg()
+        val c = r.channels.value
+        assertEquals(7, c.size)
+        assertTrue(c[0].url, c[0].url.endsWith("/live/jan/p%26ss%231/1.ts"))
+        val now = System.currentTimeMillis()
+        fun on(i: Int) = r.epg.value[c[i].id]?.liveAt(now)?.title
+        assertTrue(on(0)!!.startsWith("NPO 1")); assertTrue(on(1)!!.startsWith("RTL 4"))
+        // Every alphabet gets its own guide, not each other's.
+        assertTrue(on(2)!!.startsWith("الجزيرة")); assertTrue(on(3)!!.startsWith("العربية")); assertTrue(on(4)!!.startsWith("Первый"))
+        assertNull(on(5))
+        // Saved and read back the same
+        val again = Repository(); again.start()
+        assertEquals(c, again.channels.value); assertEquals(r.epg.value[c[0].id]!!.size, again.epg.value[c[0].id]!!.size)
+        assertEquals("p&ss#1", again.config.value!!.pass)
+        val past = r.catchup(c[0]); assertEquals(60, past.size); assertEquals("Gemist 1", past[0].title)
+        assertTrue(r.catchupUrl(c[0], past[0]).contains("/timeshift/jan/p%26ss%231/52/"))
+        // Provider down: the old channels stay
+        FakeProvider.trouble["get_live_streams"] = "500"
+        assertTrue(fails { r.refreshPlaylist(cfg) }.contains("500")); assertEquals(7, r.channels.value.size)
+        FakeProvider.trouble["get_live_streams"] = "object"
+        fails { r.refreshPlaylist(cfg) }; assertEquals(7, r.channels.value.size)
+        FakeProvider.trouble["/xmltv.php"] = "html"
+        val before = r.epg.value.size
+        runCatching { r.refreshEpg() }; assertEquals("gids blijft staan bij onzin", before, r.epg.value.size)
+    }
+
+    @Test fun films() = runBlocking {
+        val r = Repository(); r.refreshPlaylist(cfg); r.saveConfig(cfg)
+        val v = VodRepository(r)
+        v.load(VodKind.MOVIES, true)
+        assertEquals(400, v.movies.value.items.size)
+        for (t in listOf("500", "empty", "html", "object", "half")) {
+            FakeProvider.trouble["get_vod_streams"] = t
+            Prefs.get("teyfey_vod").edit().putLong("time_MOVIES_${cfg.server}_${cfg.user}", 1).apply() // = old
+            v.load(VodKind.MOVIES)
+            assertEquals("bij $t", 400, v.movies.value.items.size)
+            assertTrue(v.loading.value.isEmpty())
+        }
+        FakeProvider.trouble.clear()
+        // New start: the saved list
+        val v2 = VodRepository(r); FakeProvider.trouble["get_vod_streams"] = "500"
+        v2.load(VodKind.MOVIES); assertEquals(v.movies.value.items, v2.movies.value.items)
+        FakeProvider.trouble.clear()
+        assertEquals("2020", v.movieInfo("1000").year)
+        v.load(VodKind.SERIES, true)
+        assertEquals("2020", v.series.value.items[0].year)
+        val s = v.seriesInfo("1"); assertEquals(listOf(2, 1), s.seasons.values.map { it.size })
+        assertTrue(v.seriesInfo("2").seasons.isEmpty())
+        // Other login: never the films of the old one
+        val other = cfg.copy(user = "piet"); r.saveConfig(other)
+        FakeProvider.trouble["get_vod_streams"] = "500"
+        fails { v.load(VodKind.MOVIES) }; assertEquals(0, v.movies.value.items.size)
+        r.saveConfig(cfg)
+    }
+
+    @Test fun positions() {
+        val v = VodRepository(Repository())
+        v.savePosition("t1", 50_000, 100_000); assertEquals(50_000, v.position("t1")); assertFalse(v.watched("t1"))
+        v.savePosition("t1", 98_000, 100_000); assertEquals(0, v.position("t1")); assertTrue(v.watched("t1"))
+        v.savePosition("t1", 0, 1); assertFalse(v.watched("t1"))
+    }
+
+    @Test fun m3u() = runBlocking {
+        val m = PlaylistConfig(SourceType.M3U, m3uUrl = FakeProvider.url + "/list.m3u")
+        val r = Repository(); r.refreshPlaylist(m)
+        assertEquals(listOf("NPO 1", "NPO 2", "NPO 2"), r.channels.value.map { it.name })
+        assertEquals(3, r.channels.value.map { it.id }.toSet().size)
+        FakeProvider.trouble["/list.m3u"] = "html"
+        assertTrue(fails { r.refreshPlaylist(m) }.contains("Geen kanalen"))
+    }
+
+    @Test fun names() {
+        for (n in listOf("NL | NPO 1 HD", "16K | NPO 1ᵁᴴᴰ", "NPO1.nl", "NPO 1", "UK: NPO 1")) assertEquals(n, "npo1", normalizeName(n))
+        assertEquals("show", normalizeName("Show")); assertEquals("trtcocuk", normalizeName("TR | TRT Çocuk")); assertEquals("kanald", normalizeName("KANAL D"))
+        assertEquals("", normalizeName("|||"))
+        assertEquals("10", shortRating("10.0")); assertEquals("7.3", shortRating("7.345")); assertEquals("8", shortRating("8"))
+        assertEquals("2020", yearIn("12/05/2020")); assertNull(yearIn("onbekend")); assertNull(yearIn(null))
+        assertEquals("NL", countryCode("NL | Sport")); assertNull(countryCode("Nederland HD")); assertNull(countryCode(""))
+    }
+
+    @Test fun actors() {
+        val lib = listOf("NL | Fast X (2023)", "EN - Riddick (2013)", "The Matrix (1999)").mapIndexed { i, n -> VodItem("$i", n, null, "") }
+        assertEquals(setOf("0", "1"), ActorSearch.quick("vin die", lib)!!.items.map { it.id }.toSet())
+        assertNull(ActorSearch.quick("asdf qwer", lib))
+    }
+
+    @Test fun settingsSurvive() {
+        val p = Prefs.get("proef"); p.edit().putString("a", "é=:#\\ x\n").putStringSet("s", setOf("x:1")).apply()
+        val f = File(AppDirs.data, "proef.properties"); assertTrue(f.exists()); assertFalse(File(f.path + ".tmp").exists())
+        val q = java.util.Properties().apply { f.inputStream().use { load(it) } }
+        assertEquals("é=:#\\ x\n", q.getProperty("a"))
+    }
+}

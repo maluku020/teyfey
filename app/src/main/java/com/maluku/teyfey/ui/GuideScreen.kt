@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -79,7 +80,7 @@ fun GuideScreen(
     val fixedGroups = remember { listOf(TreeNode.Group(GROUP_FAV, GROUP_FAV), TreeNode.Group(GROUP_ALL, GROUP_ALL)) }
     val tree = remember(all) { buildTree(all.map { it.group }.distinct().map { TreeNode.Group(it, it) }) }
     val counts = remember(all, favs) {
-        all.groupingBy { it.group }.eachCount() + mapOf(GROUP_ALL to all.size, GROUP_FAV to favs.size)
+        all.groupingBy { it.group }.eachCount() + mapOf(GROUP_ALL to all.size, GROUP_FAV to all.count { it.id in favs })
     }
     var expanded by rememberSaveable { mutableStateOf(listOfNotNull(folderOf(tree, group))) }
     var picker by remember { mutableStateOf(false) }
@@ -241,7 +242,7 @@ private fun GuideRow(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(channel.number.toString(), color = Z.textDim, fontSize = 11.sp, modifier = Modifier.width(30.dp))
+            Text(channel.number.toString(), color = Z.textDim, fontSize = 11.sp, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 30.dp).padding(end = 4.dp))
             ChannelLogo(channel.logo, channel.name, 30.dp)
             Spacer(Modifier.width(8.dp))
             Text(channel.name, color = Z.text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

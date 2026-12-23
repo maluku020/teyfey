@@ -22,7 +22,7 @@ object EpgParser {
         val byName = HashMap<String, MutableList<String>>()
         for (c in channels) {
             c.epgId?.let { byEpgId.getOrPut(it.lowercase()) { ArrayList() }.add(c.id) }
-            byName.getOrPut(normalizeName(c.name)) { ArrayList() }.add(c.id)
+            normalizeName(c.name).let { n -> if (n.isNotEmpty()) byName.getOrPut(n) { ArrayList() }.add(c.id) }
         }
         // xmltv channel id -> our channel ids (resolved while reading <channel>)
         val resolved = HashMap<String, List<String>>()

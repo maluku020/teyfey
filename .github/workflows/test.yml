@@ -1,0 +1,46 @@
+name: Teyfey testen
+# Test robot: logs in at a pretend provider, clicks through all screens, plays with a real VLC.
+on:
+  push:
+    branches: ['**']
+    paths: ['windows/**', 'app/**', '.github/workflows/test.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: VLC + test video
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q vlc ffmpeg xvfb fonts-noto-core > /dev/null
+          ffmpeg -v error -f lavfi -i testsrc=s=640x360:r=25 -f lavfi -i sine=440 -t 90 -c:v libx264 -preset ultrafast -g 25 -c:a aac /tmp/v.mkv
+      - name: Test
+        working-directory: windows
+        env: { TESTVIDEO: /tmp/v.mkv }
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1600x1200x24" ./gradlew test --no-daemon 2>&1 | tail -n 400
+      - name: Keep the pictures (branch controle-beelden)
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/s && cp -r windows/build/shots/. /tmp/s/ 2>/dev/null || true
+          cp windows/hs_err* /tmp/s/ 2>/dev/null || true
+          cd /tmp/s && git init -q -b controle-beelden && git add -A
+          git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Beelden van de testrobot" --allow-empty
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} controle-beelden
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          chmod +x gradlew
+          ./gradlew :app:compileReleaseKotlin :app:lintRelease --no-daemon 2>&1 | grep -vE "^> Task" | tail -n 150
+          cat app/build/reports/lint-results-release.txt

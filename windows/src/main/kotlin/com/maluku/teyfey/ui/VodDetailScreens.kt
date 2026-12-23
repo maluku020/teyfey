@@ -118,7 +118,7 @@ fun MovieDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> Un
                     meta = listOfNotNull(
                         info?.year ?: item.year,
                         info?.duration?.takeIf { it.isNotBlank() },
-                        (info?.rating ?: item.rating)?.let { "★ ${it.take(3)}" },
+                        (info?.rating ?: item.rating)?.let { "★ ${com.maluku.teyfey.data.shortRating(it)}" },
                         info?.genre,
                     ).joinToString("  ·  "),
                     loading = state is Load.Loading,
@@ -186,7 +186,7 @@ fun SeriesDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> U
                     meta = listOfNotNull(
                         info?.year ?: item.year,
                         seasons.size.takeIf { it > 0 }?.let { if (it == 1) "1 seizoen" else "$it seizoenen" },
-                        (info?.rating ?: item.rating)?.let { "★ ${it.take(3)}" },
+                        (info?.rating ?: item.rating)?.let { "★ ${com.maluku.teyfey.data.shortRating(it)}" },
                         info?.genre,
                     ).joinToString("  ·  "),
                     loading = state is Load.Loading,
