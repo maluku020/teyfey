@@ -83,6 +83,7 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.google.zxing:core:3.5.3") // QR code of the test result
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Installs Compose's speed profiles on the device (faster start + scrolling)
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")

@@ -149,6 +149,18 @@ class ATest_Data {
         ErrorLog.open(f); assertEquals(40, ErrorLog.show().size); ErrorLog.clear(); assertTrue(ErrorLog.show().isEmpty())
     }
 
+    @Test fun qrCodeCanBeRead() {
+        val lines = listOf(Checkup.Line(Checkup.Light.OK, "Kanalen"), Checkup.Line(Checkup.Light.BAD, "Geen geluid é"))
+        for (n in listOf(0, 1, 40)) {
+            val t = QrText.text(lines, List(n) { "23 dec 04:${10 + it} · Kijken: beeld hapert, dit toestel kan het niet bijhouden (3840x2160 hevc) ${it}x" })
+            assertTrue(t.toByteArray().size <= 700); assertTrue(t.contains("FOUT Geen geluid é")); assertTrue(t.contains("BOEKJE ($n)"))
+            val b = QrText.blocks(t); val k = 4; val w = b.size * k
+            val px = IntArray(w * w) { if (b[it / w / k][it % w / k]) 0xFF000000.toInt() else -1 }
+            val bmp = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(w, w, px)))
+            assertEquals(t, com.google.zxing.qrcode.QRCodeReader().decode(bmp).text)
+        }
+    }
+
     @Test fun noticesStutterAndSilence() {
         val n = ArrayList<String>(); val w = PlayWatch { n += it }
         fun stop(at: Long, ms: Long) { w.buffering(true, at); w.buffering(false, at + ms) }

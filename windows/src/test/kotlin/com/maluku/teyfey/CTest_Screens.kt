@@ -118,7 +118,7 @@ class CTest_Screens {
         // settings
         icon("Instellingen"); await("Abonnement"); shot("$tag-instellingen")
         press("Test alles"); await("Geen fouten"); assertTrue(has("Inloggen lukt")); assertTrue(has("7 kanalen")); assertFalse(has("🔴"))
-        press("Foutenboekje"); step(); assertTrue(has("Uitslag kopiëren")); icon("Terug")
+        press("Toon als QR-code"); await("Scan met de camera"); press("Sluiten"); assertFalse(has("Scan met de camera")); press("Foutenboekje"); step(); assertTrue(has("Uitslag kopiëren")); icon("Terug")
         // catch-up
         tap("Gemist", true); await("NPO 1 HD"); assertFalse(has("BBC One")); shot("$tag-gemist")
         tap("NPO 1 HD"); await("Gemist 1"); await("Gisteren"); shot("$tag-terugkijken"); icon("Terug")

@@ -19,6 +19,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.json:json:20240303")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("com.google.zxing:core:3.5.3") // QR code of the test result
     // Video: VLC (must be installed on the PC, 64-bit)
     implementation("uk.co.caprica:vlcj:4.8.2")
     // Images
