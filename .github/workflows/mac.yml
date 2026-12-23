@@ -6,12 +6,15 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner: { description: 'Soort Mac', default: 'macos-15' }
 permissions:
   contents: write
 jobs:
   mac:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: macos-15   # Apple Silicon; macos-latest sometimes got no machine (cancelled after 15 min)
+    # Apple Silicon. Often no machine is free (fails after 15 min): mac-opnieuw.yml then tries another kind.
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     defaults:
       run:
         working-directory: windows   # same desktop code as Windows
