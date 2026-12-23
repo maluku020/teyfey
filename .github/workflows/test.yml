@@ -28,7 +28,7 @@ jobs:
           set -o pipefail
           # Stuck? Write down where, then stop.
           ( sleep 330; for x in $(pgrep -f "Gradle Test Executor|GradleWorkerMain"); do echo "=== VASTGELOPEN, dit deed hij:"; jstack $x | grep -A45 -E '"(Test worker|AWT-EventQueue|Default)' ; kill -9 $x; done ) &
-          xvfb-run -a -s "-screen 0 1600x1200x24" ./gradlew test --no-daemon 2>&1 | grep -v "^\s*at org\.\(junit\|gradle\)"
+          xvfb-run -a -s "-screen 0 1600x1200x24" ./gradlew test --no-daemon 2>&1 | grep -v -e "^\s*at org\.\(junit\|gradle\)" -e "^ALSA"
       - name: Keep the pictures (branch controle-beelden)
         if: always() && github.ref != 'refs/heads/main'
         run: |

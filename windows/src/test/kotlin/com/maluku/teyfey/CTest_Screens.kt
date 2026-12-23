@@ -32,6 +32,10 @@ class CTest_Screens {
         while (!has(wanted) && System.currentTimeMillis() < end) step()
         if (!has(wanted)) { onAllNodes(hasText(first, substring = true)).onFirst().performClick(); step(800); tap(all, true); await(wanted) }
     }
+    /** Presses something that may be below the edge of the screen. (performScrollTo hangs while the test clock stands still.) */
+    private fun ComposeUiTest.press(t: String) {
+        await(t); onAllNodes(hasText(t, substring = true) and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); step()
+    }
     private var nr = 0
     private fun ComposeUiTest.shot(name: String) {
         val dir = File(System.getProperty("teyfey.shots") ?: return).apply { mkdirs() }
@@ -113,8 +117,8 @@ class CTest_Screens {
         icon("TV-gids"); await("TV-gids"); await("NPO 1 show"); shot("$tag-gids"); icon("Terug")
         // settings
         icon("Instellingen"); await("Abonnement"); shot("$tag-instellingen")
-        onNodeWithText("Test alles").performScrollTo().performClick(); await("Geen fouten"); assertTrue(has("Inloggen lukt")); assertTrue(has("7 kanalen")); assertFalse(has("🔴"))
-        onNodeWithText("Foutenboekje").performScrollTo(); step(); shot("$tag-testalles"); icon("Terug")
+        press("Test alles"); await("Geen fouten"); assertTrue(has("Inloggen lukt")); assertTrue(has("7 kanalen")); assertFalse(has("🔴"))
+        press("Foutenboekje"); step(); assertTrue(has("Uitslag kopiëren")); icon("Terug")
         // catch-up
         tap("Gemist", true); await("NPO 1 HD"); assertFalse(has("BBC One")); shot("$tag-gemist")
         tap("NPO 1 HD"); await("Gemist 1"); await("Gisteren"); shot("$tag-terugkijken"); icon("Terug")
