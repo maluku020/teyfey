@@ -169,7 +169,7 @@ fun HomeScreen(
     }
 
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(searching) { if (searching) runCatching { searchFocus.requestFocus() } }
+    LaunchedEffect(searching) { if (searching && query.isEmpty()) runCatching { searchFocus.requestFocus() } }
     val searchField: @Composable () -> Unit = {
         if (searching) {
             OutlinedTextField(

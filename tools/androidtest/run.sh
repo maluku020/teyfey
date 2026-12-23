@@ -41,7 +41,7 @@ tap "NL | Fast X (2023)"; sleep 2; tap "Afspelen"; sleep 7; shot film-speelt
 # the app must survive going away and coming back, and stay silent meanwhile
 adb shell input keyevent HOME; sleep 6; echo "geluid op achtergrond: $(adb shell dumpsys audio | grep -A40 'players:' | grep -c 'u/pid:'$U'.*state:started')"
 start; shot film-terug; back "Een film"; back "vin diesel"; shot terug-in-zoeken
-tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; sleep 5; shot serie-speelt; tap "Volgende aflevering"; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
+tap "Series"; sleep 4; shot series; tap "Serie 1"; sleep 2; tap "Afspelen*"; tap "Volgende aflevering"; sleep 3; shot serie-speelt; sleep 6; back "Verder kijken"; shot serie-info; back "Live TV"
 echo "=== aapje op telefoon"
 adb shell monkey -p $P --pct-syskeys 0 --pct-anyevent 0 --throttle 40 -s 11 -v 6000 | tail -4; shot aap1
 echo "=== aapje op tv-formaat (pijltjes)"

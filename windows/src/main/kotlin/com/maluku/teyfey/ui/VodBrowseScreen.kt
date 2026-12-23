@@ -248,7 +248,7 @@ fun VodBrowseScreen(
         IconButton(onClick = onSettings, modifier = Modifier.tvIconFocus()) { Icon(Icons.Filled.Settings, "Instellingen", tint = Z.text) }
     }
     val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(searching) { if (searching) runCatching { searchFocus.requestFocus() } }
+    LaunchedEffect(searching) { if (searching && query.isEmpty()) runCatching { searchFocus.requestFocus() } }
     val searchField: @Composable () -> Unit = {
         if (searching) {
             OutlinedTextField(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,7 +98,7 @@ fun CatchupScreen(channel: Channel, onPlay: (VodPlay) -> Unit, onBack: () -> Uni
         onPlay(VodPlay(isSeries = false, itemId = key, image = channel.logo, entries = listOf(entry), index = 0))
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) { // not underneath the clock and battery
         Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.tvIconFocus()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Terug", tint = Z.text)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -78,7 +79,7 @@ fun GemistScreen(
     }
 
     val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(searching) { if (searching) runCatching { searchFocus.requestFocus() } }
+    LaunchedEffect(searching) { if (searching && query.isEmpty()) runCatching { searchFocus.requestFocus() } }
 
     val channelList: @Composable (Modifier) -> Unit = { mod ->
         when {
@@ -120,7 +121,7 @@ fun GemistScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
         if (maxWidth >= 720.dp) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.width(240.dp).fillMaxHeight().background(Z.panel)) {

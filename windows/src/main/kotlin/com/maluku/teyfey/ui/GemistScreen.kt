@@ -78,7 +78,7 @@ fun GemistScreen(
     }
 
     val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(searching) { if (searching) runCatching { searchFocus.requestFocus() } }
+    LaunchedEffect(searching) { if (searching && query.isEmpty()) runCatching { searchFocus.requestFocus() } }
 
     val channelList: @Composable (Modifier) -> Unit = { mod ->
         when {
