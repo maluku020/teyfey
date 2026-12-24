@@ -35,7 +35,7 @@ object Xtream {
         if (u == null || u.optString("auth") != "1" && u.optInt("auth", 0) != 1) {
             throw IOException("Inloggen mislukt. Controleer server, gebruikersnaam en wachtwoord.")
         }
-        fun s(k: String) = u.optString(k).takeIf { it.isNotBlank() && it != "null" }
+        fun s(k: String) = u.word(k).takeIf { it.isNotBlank() && it != "null" }
         return AccountInfo(
             status = s("status"),
             expiresAt = s("exp_date")?.toLongOrNull()?.takeIf { it > 0 }?.let { it * 1000 },
@@ -67,8 +67,8 @@ object Xtream {
             out.add(
                 Program(
                     start, stop,
-                    b64(o.optString("title")).ifBlank { "Geen titel" },
-                    b64(o.optString("description")).ifBlank { null },
+                    b64(o.word("title")).ifBlank { "Geen titel" },
+                    b64(o.word("description")).ifBlank { null },
                 )
             )
         }
@@ -95,7 +95,7 @@ object Xtream {
         val catNames = HashMap<String, String>()
         for (i in 0 until cats.length()) {
             val o = cats.optJSONObject(i) ?: continue
-            catNames[o.optString("category_id")] = o.optString("category_name", "Overig")
+            catNames[o.word("category_id")] = o.word("category_name").ifBlank { "Overig" }
         }
 
         val base = base(cfg.server)
@@ -122,6 +122,9 @@ object Xtream {
         }
         return out
     }
+
+    /** Text or number; "" when the provider sends null, [] or {} instead. */
+    private fun JSONObject.word(k: String): String = when (val x = opt(k)) { is String -> x; is Number, is Boolean -> x.toString(); else -> "" }
 
     private fun parseArray(s: String): JSONArray = try {
         JSONArray(s)

@@ -90,6 +90,7 @@ class CTest_Screens {
     }
 
     @org.junit.Before fun fresh() {
+        FakeProvider.trouble.clear()
         ActorSearch.endpoint = FakeProvider.url + "/sparql" // each walk starts without anything watched
         File(AppDirs.data, "teyfey_vod.properties").delete()
         if (App.instance.repo.config.value != null) App.instance.vod.run { for (k in listOf("e:501", "e:502", "m:1001")) savePosition(k, 0, 1) }

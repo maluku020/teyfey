@@ -182,6 +182,14 @@ class ATest_Data {
         } finally { FakeProvider.trouble.clear(); ErrorLog.clear() }
     }
 
+    @Test fun programWithoutProperTitle() {
+        FakeProvider.trouble["get_simple_data_table"] = "titles"
+        try {
+            val l = Xtream.catchupPrograms(PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "jan", pass = "p&ss#1"), "1")
+            assertEquals(3, l.size); for (p in l) { assertEquals("Geen titel", p.title); assertNull(p.desc) }
+        } finally { FakeProvider.trouble.clear() }
+    }
+
     @Test fun qrCodeCanBeRead() {
         val lines = listOf(Checkup.Line(Checkup.Light.OK, "Kanalen"), Checkup.Line(Checkup.Light.BAD, "Geen geluid é"))
         for (n in listOf(0, 1, 40)) {
