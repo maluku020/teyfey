@@ -11,6 +11,7 @@ on:
       sha: { description: 'Welke code (leeg = nieuwste)', default: '' }
 permissions:
   contents: write
+  actions: read
 jobs:
   mac:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
@@ -60,9 +61,18 @@ jobs:
             [ $i = 5 ] && exit 1
             sleep 10
           done
+      - name: Still the newest tested code?
+        id: fresh
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', SHA: '${{ github.event.workflow_run.head_sha || inputs.sha }}' }
+        run: |
+          # Two versions shortly after each other: the older one may not overwrite the newer one.
+          new=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          if [ -z "$SHA" ] || [ "$new" = "$SHA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "Er is al nieuwere geteste code ($new); deze komt niet online."; fi
       # Fixed release "mac" (not "latest", so the Android link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/mac/Teyfey-Mac.dmg
       - name: Publish
+        if: steps.fresh.outputs.ok == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mac

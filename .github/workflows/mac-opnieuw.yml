@@ -28,7 +28,7 @@ jobs:
           n=$(echo "$runs" | jq '[.workflow_runs[]|select(.conclusion=="failure" or .conclusion=="cancelled")]|length')
           echo "gelukt $ok, bezig $busy, mislukt $n"
           if [ "$ok" -gt 0 ] || [ "$busy" -gt 0 ] || [ "$n" -ge 20 ]; then exit 0; fi
-          # Only the tested code: is there newer code on main, then that gets its own build.
-          if [ "$(gh api "repos/$R/commits/main" --jq .sha)" != "$SHA" ]; then echo "Er is nieuwere code; die krijgt een eigen bouw."; exit 0; fi
+          # Always the newest code that passed the test robot (not simply the newest on main).
+          SHA=$(gh api "repos/$R/actions/workflows/test.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
           kinds=(macos-26 macos-15 macos-14)
           gh workflow run mac.yml -R "$R" --ref main -f runner=${kinds[$((n % 3))]} -f sha="$SHA"

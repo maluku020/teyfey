@@ -58,6 +58,11 @@ private fun startLog() {
             old.delete()
             f.renameTo(old)
         }
+        // Older versions wrote whole links (with the login) in here: take those lines out.
+        for (x in listOf(f, java.io.File(dir, "teyfey-oud.log"))) if (x.exists()) runCatching {
+            val l = x.readLines(); val ok = l.filterNot { "://" in it }
+            if (ok.size < l.size) x.writeText(ok.joinToString("\n", postfix = "\n"))
+        }
         val out = java.io.PrintStream(java.io.FileOutputStream(f, true), true, "UTF-8")
         out.println()
         out.println("==== Teyfey start ${java.time.LocalDateTime.now()} · ${System.getProperty("os.name")} ${System.getProperty("os.version")} ${System.getProperty("os.arch")} · Java ${System.getProperty("java.version")}")
@@ -80,7 +85,25 @@ fun main() {
     runApp()
 }
 
+/** After a crash: a message without login or links (the standard one shows everything). */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private val crashMessage = androidx.compose.ui.window.WindowExceptionHandlerFactory { window ->
+    androidx.compose.ui.window.WindowExceptionHandler { e ->
+        java.awt.EventQueue.invokeLater {
+            javax.swing.JOptionPane.showMessageDialog(window, com.maluku.teyfey.data.ErrorLog.say(e, "Onbekende fout"), "Teyfey is vastgelopen", javax.swing.JOptionPane.ERROR_MESSAGE)
+            window.dispatchEvent(java.awt.event.WindowEvent(window, java.awt.event.WindowEvent.WINDOW_CLOSING))
+        }
+        throw e
+    }
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun runApp() = application {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.window.LocalWindowExceptionHandlerFactory provides crashMessage) { MainWindow() }
+}
+
+@androidx.compose.runtime.Composable
+private fun androidx.compose.ui.window.ApplicationScope.MainWindow() {
     val state = rememberWindowState(width = 1320.dp, height = 820.dp, position = WindowPosition(Alignment.Center))
     WindowCtl.state = state
     val close = {

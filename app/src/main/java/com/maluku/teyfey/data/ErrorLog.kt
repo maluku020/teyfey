@@ -54,7 +54,8 @@ object ErrorLog {
             val w = s?.trim().orEmpty()
             if (w.isEmpty()) return
             val url = runCatching { java.net.URLEncoder.encode(w, "UTF-8") }.getOrDefault(w)
-            new += listOf(w, w.replace(Regex("\\s+"), " "), url, url.replace("+", "%20"), w.replace("\\", "\\\\").replace("\"", "\\\"").replace("/", "\\/"))
+            new += listOf(w, w.replace(Regex("\\s+"), " "), url, url.replace("+", "%20"), w.replace("\\", "\\\\").replace("\"", "\\\"").replace("/", "\\/"),
+                w.replace("&", "&amp;"), w.replace("&", "\\u0026"))
         }
         fun link(s: String?) {
             val l = s?.trim().orEmpty().substringAfter("://")
@@ -65,7 +66,8 @@ object ErrorLog {
             // An M3U link holds the login too: ?username=…&password=… or /name/password/
             for (part in l.substring(place.length).split('/', '?', '&', '#')) {
                 val v = part.substringAfter('=')
-                if (v.length < 3 || v.lowercase() in PLAIN) continue
+                val login = part.substringBefore('=').lowercase() in listOf("username", "password", "user", "pass")
+                if (v.isEmpty() || !login && (v.length < 3 || v.lowercase() in PLAIN)) continue
                 word(v); word(runCatching { java.net.URLDecoder.decode(v, "UTF-8") }.getOrNull())
             }
         }
@@ -81,6 +83,9 @@ object ErrorLog {
         if (now.map { it.text } != old) { lines.clear(); lines += now; save() }
     }
 
+    /** Only the server of a link, without login: for on the screen. */
+    fun serverOf(link: String): String = link.trim().substringAfter("://").substringBefore('/').substringBefore('?').substringAfterLast('@')
+
     private fun host(place: String): String {
         val p = place.substringAfterLast('@')
         return if (p.startsWith("[")) p.substringBefore(']').drop(1) else p.substringBefore(':')
@@ -92,22 +97,25 @@ object ErrorLog {
         "username", "password", "playlist.m3u", "playlist.m3u8", "list.m3u", "index.m3u", "index.m3u8", "epg.xml", "epg.xml.gz", "guide.xml", "guide.xml.gz",
     )
 
+    private const val HIDDEN = "•••" // no word: the login itself could be that word
+
     // A piece of the answer of the server ({"user_info":… or a web page): always cut off, the login can be in it.
-    private val ANSWER = Regex("""(?:\{\s*["'\\]|\[\s*["'{\[\\]|<\s*[A-Za-z!?/]).*""", RegexOption.DOT_MATCHES_ALL)
+    private val ANSWER = Regex("""(?:(?<!')\{\s*["'\\]|\[\s*["'{\[\\]|<\s*[A-Za-z!?/]).*""", RegexOption.DOT_MATCHES_ALL)
     private val LINK = Regex("""[A-Za-z][A-Za-z0-9+.-]*:\\?/\\?/\S+""")
     private val FIELD = Regex("""\b(user_?name|user|pass_?word|passwd|pass|pwd|token)\b(["']?\s*[=:]\s*)["']?[^\s"'&,;}]+""", RegexOption.IGNORE_CASE)
-    private val QUOTED_HOST = Regex("""\b(host|connect to|connection to) +"?[^\s"]+"?""", RegexOption.IGNORE_CASE)
-    private val HOST = Regex("""(?<![\p{L}\p{N}_.])(?:[\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+(?::\d+)?""")
+    private val QUOTED_HOST = Regex("""\b(host|connect to|connection to) +"?[^\s"(]+"?""", RegexOption.IGNORE_CASE)
+    private val NO_SCHEME = Regex("""(scheme was found for )\S+""")
+    private val HOST = Regex("""(?<![\p{L}\p{N}_])(?:\*?\.)?(?:[\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+(?::\d+)?""")
     private val IP4 = Regex("""\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b""")
     private val IP6 = Regex("""(?<![\p{L}\p{N}])\[?(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*(?:%\w+)?(?:\](?::\d+)?)?""")
-    private val CODE = listOf("com.maluku.", "java.lang.", "java.io.", "java.net.", "java.util.", "javax.net.", "kotlin.", "kotlinx.", "android.", "androidx.", "org.json.", "okhttp3.")
+    private val CODE = listOf("com.maluku.", "java.lang.", "java.io.", "java.net.", "java.util.", "javax.net.", "kotlin.", "kotlinx.", "android.", "androidx.", "org.json.", "okhttp3.", "JsonReader.", "channels.json")
 
     /** No login, links, server names, answers of the server, tabs or endless texts. */
     fun clean(s: String): String {
-        var t = s.replace(ANSWER, "[antwoord]").replace(LINK, "[link]")
-        secret?.let { t = it.replace(t, "[geheim]") }
-        return t
-            .replace(FIELD) { it.groupValues[1] + it.groupValues[2] + "[geheim]" }
+        var t = s.replace(ANSWER, "[antwoord]")
+        secret?.let { t = it.replace(t, HIDDEN) } // before the links: a password can have a space in it
+        return t.replace(LINK, "[link]").replace(NO_SCHEME) { it.groupValues[1] + "[link]" }
+            .replace(FIELD) { it.groupValues[1] + it.groupValues[2] + HIDDEN }
             .replace(QUOTED_HOST) { it.groupValues[1] + " [server]" }
             .replace(HOST) { m -> if (m.value.substringBefore(':').endsWith(".kt") || CODE.any { m.value.startsWith(it) }) m.value else "[server]" }
             .replace(IP4, "[server]").replace(IP6, "[server]")

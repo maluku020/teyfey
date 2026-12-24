@@ -69,7 +69,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
             SectionTitle("Bron")
             if (cfg != null) {
                 Info(
-                    if (cfg.type == SourceType.XTREAM) "Xtream: ${cfg.server}" else "M3U: ${cfg.m3uUrl.substringBefore('?').take(60)}",
+                    if (cfg.type == SourceType.XTREAM) "Xtream: ${com.maluku.teyfey.data.ErrorLog.serverOf(cfg.server)}" else "M3U: ${com.maluku.teyfey.data.ErrorLog.serverOf(cfg.m3uUrl)}",
                     if (cfg.type == SourceType.XTREAM) "Gebruiker: ${cfg.user}" else null,
                 )
             }

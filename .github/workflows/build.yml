@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
@@ -30,7 +31,16 @@ jobs:
         id: v
         run: echo "v=1.$((5 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
       - run: cp app/build/outputs/apk/release/app-release.apk Teyfey.apk
+      - name: Still the newest tested code?
+        id: fresh
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', SHA: '${{ github.event.workflow_run.head_sha }}' }
+        run: |
+          # Two versions shortly after each other: the older one may not overwrite the newer one.
+          new=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          if [ -z "$SHA" ] || [ "$new" = "$SHA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "Er is al nieuwere geteste code ($new); deze komt niet online."; fi
       - name: Publish release (tinyurl.com/teyfey always gets the newest)
+        if: steps.fresh.outputs.ok == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.v }}

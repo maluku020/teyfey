@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   windows:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
@@ -50,9 +51,18 @@ jobs:
           if ($pl) { & "vlctmp/vlc-3.0.21/vlc-cache-gen.exe" $pl.FullName; "cache-gen in eindmap: exit $LASTEXITCODE, map $($pl.FullName)" }
           $global:LASTEXITCODE = 0
           Compress-Archive -Path build/compose/binaries/main/app/Teyfey -DestinationPath ../Teyfey-Windows-portable.zip
+      - name: Still the newest tested code?
+        id: fresh
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', SHA: '${{ github.event.workflow_run.head_sha }}' }
+        run: |
+          # Two versions shortly after each other: the older one may not overwrite the newer one.
+          new=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          if [ -z "$SHA" ] || [ "$new" = "$SHA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "Er is al nieuwere geteste code ($new); deze komt niet online."; fi
       # Fixed release "windows" (not "latest", so the Android link keeps working).
       # Direct link: https://github.com/maluku020/teyfey/releases/download/windows/Teyfey-Windows.msi
       - name: Publish
+        if: steps.fresh.outputs.ok == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows

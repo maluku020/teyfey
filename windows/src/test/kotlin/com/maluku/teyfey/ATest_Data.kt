@@ -139,12 +139,12 @@ class ATest_Data {
 
     @Test fun errorBookHasNoSecrets() {
         val f = File(AppDirs.data, "proefboekje.txt"); f.delete(); ErrorLog.open(f)
-        ErrorLog.add("Laden", java.io.IOException("Unable to resolve host \"line.geheim.tv\": http://line.geheim.tv:80/live/jan/w8woord/1.ts"))
+        ErrorLog.add("Laden", java.io.IOException("Unable to resolve host \"line.geheim.tv\": http://line.geheim.tv:80/live/pietje7/w8woord/1.ts"))
         ErrorLog.add("Laden", java.net.ConnectException("Failed to connect to line.geheim.tv/12.34.56.78:80"))
         repeat(3) { ErrorLog.add("Afspelen", "code 404") }
         repeat(100) { ErrorLog.add("Vol", "nummer $it") }; ErrorLog.add("Afspelen", "code 500")
         val all = f.readText() + ErrorLog.show()
-        for (x in listOf("geheim", "jan", "w8woord", "12.34")) assertFalse("$x in $all", x in all)
+        for (x in listOf("geheim", "pietje7", "w8woord", "12.34")) assertFalse("$x in $all", x in all)
         assertEquals(40, ErrorLog.show().size); assertTrue(ErrorLog.show()[0].contains("code 500"))
         ErrorLog.open(f); assertEquals(40, ErrorLog.show().size); ErrorLog.clear(); assertTrue(ErrorLog.show().isEmpty())
     }
@@ -162,14 +162,20 @@ class ATest_Data {
         for (m in listOf(
             json, "De server gaf geen lijst: $json", "Value $json of type org.json.JSONObject cannot be converted", "[$json]", "username=ander1&password=ander1", "Sterk%26Geheim%2F9", "Sterk&Geheim\\/9",
             "Unable to resolve host \"kastje\": No address", "kastje: nodename nor servname provided", "Failed to connect to kastje/10.0.0.1:8080", "Failed to connect to iptv.geheimtv.nl/[2a02:a45::1]:8080",
+            "Hostname iptv.geheimtv.nl not verified: DN: CN=*.geheimtv.nl subjectAltNames: [*.geheimtv.nl, geheimtv.nl]", "fout...iptv.geheimtv.nl",
+            "Sterk&amp;Geheim/9", "Sterk\\u0026Geheim/9", "no scheme was found for kastje...",
             "iptv.geheimtv.nl;x", "https:\\/\\/iptv.geheimtv.nl\\/live", "<html>Pieter77</html>",
         )) { safe(ErrorLog.clean(m)); ErrorLog.add("Test", java.io.IOException(m)); safe(ErrorLog.say(java.io.IOException(m), "x")) }
         safe(f.readText()); safe(ErrorLog.show().joinToString())
         // Useful texts stay as they are
-        for (m in listOf("Server gaf fout 500", "java.lang.String cannot be cast (Repository.kt:12)", "Laden mislukt. Controleer je gegevens en internet.", "Kijken: beeld hapert (3840x2160 hevc, 4.5 Mbps) 3x")) assertEquals(m, ErrorLog.clean(m))
+        for (m in listOf("Server gaf fout 500", "No route to host (Repository.kt:12)", "Use JsonReader.setLenient", "begin with '{' at 1", "java.lang.String cannot be cast (Repository.kt:12)", "Laden mislukt. Controleer je gegevens en internet.", "Kijken: beeld hapert (3840x2160 hevc, 4.5 Mbps) 3x")) assertEquals(m, ErrorLog.clean(m))
         // Login inside an M3U link
         ErrorLog.hide(PlaylistConfig(SourceType.M3U, m3uUrl = "http://lijst:80/get.php?username=Kees123&password=q%26w45678&type=m3u_plus"))
         for (m in listOf("Kees123", "q&w45678", "q%26w45678", "lijst:80")) assertFalse(m in ErrorLog.clean("a $m b"))
+        ErrorLog.hide(PlaylistConfig(SourceType.M3U, m3uUrl = "http://lijst2.nl/playlist/Truus88/mijn pas woord/m3u_plus", epgUrl = "http://ab:zz@gids2/x"))
+        for (m in listOf("Truus88", "mijn pas woord", "http://lijst2.nl/playlist/Truus88/mijn pas woord/m3u_plus", "ab en zz")) for (b in listOf("Truus88", "pas woord", "ab ", "zz")) assertFalse(b in ErrorLog.clean("1 $m 2"))
+        assertEquals("lijst2.nl:80", ErrorLog.serverOf("http://Truus88:pas@lijst2.nl:80/playlist/Truus88/pas")); assertEquals("los", ErrorLog.serverOf("los/a/b"))
+        val once = ErrorLog.clean("password=ander1 en Truus88 op x.gids2.nl"); assertEquals(once, ErrorLog.clean(once))
         // The whole way: provider answers with the login
         val real = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "jan", pass = "p&ss#1"); ErrorLog.hide(real)
         FakeProvider.trouble["get_vod_categories"] = "login"; FakeProvider.trouble["get_series_categories"] = "login"
