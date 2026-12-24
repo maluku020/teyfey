@@ -92,7 +92,7 @@ fun VodBrowseScreen(
             try {
                 vod.load(kind, force)
             } catch (e: Throwable) {
-                error = if (e is OutOfMemoryError) "Deze lijst is te groot voor dit apparaat." else e.message ?: "Laden mislukt"
+                error = if (e is OutOfMemoryError) "Deze lijst is te groot voor dit apparaat." else com.maluku.teyfey.data.ErrorLog.say(e, "Laden mislukt")
             }
         }
     }

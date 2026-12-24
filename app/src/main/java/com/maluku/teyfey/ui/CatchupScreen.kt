@@ -63,7 +63,7 @@ fun CatchupScreen(channel: Channel, onPlay: (VodPlay) -> Unit, onBack: () -> Uni
         value = try {
             repo.catchup(channel) to null
         } catch (e: Throwable) {
-            emptyList<Program>() to (e.message ?: "Laden mislukt")
+            emptyList<Program>() to (com.maluku.teyfey.data.ErrorLog.say(e, "Laden mislukt"))
         }
     }
     val programs = state.first

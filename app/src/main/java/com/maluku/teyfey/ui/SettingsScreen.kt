@@ -53,7 +53,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
                 block()
                 Toast.makeText(ctx, "$label klaar", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(ctx, e.message ?: "Mislukt", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, com.maluku.teyfey.data.ErrorLog.say(e, "Mislukt"), Toast.LENGTH_LONG).show()
             }
         }
     }

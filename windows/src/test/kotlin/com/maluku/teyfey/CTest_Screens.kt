@@ -118,7 +118,13 @@ class CTest_Screens {
         // settings
         icon("Instellingen"); await("Abonnement"); shot("$tag-instellingen")
         press("Test alles"); await("Geen fouten"); assertTrue(has("Inloggen lukt")); assertTrue(has("7 kanalen")); assertFalse(has("🔴"))
-        press("Toon als QR-code"); await("Scan met de camera"); press("Sluiten"); assertFalse(has("Scan met de camera")); press("Foutenboekje"); step(); assertTrue(has("Uitslag kopiëren")); icon("Terug")
+        press("Toon als QR-code"); await("Scan met de camera"); press("Sluiten"); assertFalse(has("Scan met de camera")); press("Foutenboekje"); step(); assertTrue(has("Uitslag kopiëren"))
+        // The provider sends the login back: not on screen, not in the book
+        FakeProvider.trouble["get_vod_categories"] = "login"; press("Test alles"); await("geen categorieën terug"); await("1 fout")
+        for (s in listOf("p&ss", "\"jan\"", "mijnserver")) assertFalse(s, has(s))
+        FakeProvider.trouble.clear(); press("Foutenboekje"); step(); press("Foutenboekje"); await("Foutenboekje kopiëren")
+        for (s in listOf("p&ss", "\"jan\"", "mijnserver")) assertFalse(s, has(s))
+        icon("Terug")
         // catch-up
         tap("Gemist", true); await("NPO 1 HD"); assertFalse(has("BBC One")); shot("$tag-gemist")
         tap("NPO 1 HD"); await("Gemist 1"); await("Gisteren"); shot("$tag-terugkijken"); icon("Terug")

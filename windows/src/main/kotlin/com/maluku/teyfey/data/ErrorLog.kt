@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * "Foutenboekje": keeps the last errors, only on this device. Nothing is ever sent.
- * Links are cut out, because they contain the login of the provider.
+ * The login, links and server names are cut out.
  */
 object ErrorLog {
     private const val MAX = 40
@@ -29,7 +29,7 @@ object ErrorLog {
     fun add(where: String, e: Throwable) {
         if (e is kotlinx.coroutines.CancellationException) return // just switched to another screen
         val at = e.stackTrace.firstOrNull { it.className.startsWith("com.maluku") }?.let { " (${it.fileName}:${it.lineNumber})" }.orEmpty()
-        add(where, "${e.javaClass.simpleName}: ${e.message.orEmpty()}$at")
+        add(where, "${e.javaClass.simpleName}: ${clean(e.message.orEmpty()).take(180)}$at")
     }
 
     @Synchronized fun add(where: String, what: String) {
@@ -41,12 +41,81 @@ object ErrorLog {
         save()
     }
 
-    /** No links, server names, tabs or endless texts. */
-    fun clean(s: String): String = s
-        .replace(Regex("""[A-Za-z][A-Za-z0-9+.-]*://\S+"""), "[link]")
-        .replace(Regex("""(?<![\w.])(?:[\w-]+\.)+[A-Za-z]{2,}(?:/[\w.:-]+)?(?=[\s":,)]|$)""")) { m -> if (m.value.endsWith(".kt") || m.value.startsWith("com.maluku")) m.value else "[server]" }
-        .replace(Regex("""\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b"""), "[server]")
-        .replace(Regex("""\s+"""), " ").trim().take(240)
+    // ---------- secrets ----------
+
+    /** Login, password and server of the user, in every way they can be written. */
+    private val secrets = LinkedHashSet<String>()
+    @Volatile private var secret: Regex? = null
+
+    /** From now on this login never appears in a message or in the book (old lines are cleaned as well). */
+    @Synchronized fun hide(cfg: PlaylistConfig?, vararg links: String?) {
+        val new = LinkedHashSet<String>()
+        fun word(s: String?) {
+            val w = s?.trim().orEmpty()
+            if (w.isEmpty()) return
+            val url = runCatching { java.net.URLEncoder.encode(w, "UTF-8") }.getOrDefault(w)
+            new += listOf(w, w.replace(Regex("\\s+"), " "), url, url.replace("+", "%20"), w.replace("\\", "\\\\").replace("\"", "\\\"").replace("/", "\\/"))
+        }
+        fun link(s: String?) {
+            val l = s?.trim().orEmpty().substringAfter("://")
+            if (l.isEmpty()) return
+            val place = l.substringBefore('/').substringBefore('?')
+            if ('@' in place) place.substringBeforeLast('@').split(':').forEach { word(it) }
+            word(place.substringAfterLast('@')); word(host(place))
+            // An M3U link holds the login too: ?username=…&password=… or /name/password/
+            for (part in l.substring(place.length).split('/', '?', '&', '#')) {
+                val v = part.substringAfter('=')
+                if (v.length < 3 || v.lowercase() in PLAIN) continue
+                word(v); word(runCatching { java.net.URLDecoder.decode(v, "UTF-8") }.getOrNull())
+            }
+        }
+        if (cfg != null) { word(cfg.user); word(cfg.pass); link(cfg.server); link(cfg.m3uUrl); link(cfg.epgUrl) }
+        links.forEach { link(it) }
+        if (!secrets.addAll(new)) return
+        // Longest first. Short words only when they stand alone, or "jan" would also hit "januari".
+        secret = Regex(secrets.sortedByDescending { it.length }.joinToString("|") {
+            if (it.length >= 6) Regex.escape(it) else "(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])"
+        }, RegexOption.IGNORE_CASE)
+        val old = lines.map { it.text }
+        val now = lines.map { Line(it.count, it.last, clean(it.text)) }
+        if (now.map { it.text } != old) { lines.clear(); lines += now; save() }
+    }
+
+    private fun host(place: String): String {
+        val p = place.substringAfterLast('@')
+        return if (p.startsWith("[")) p.substringBefore(']').drop(1) else p.substringBefore(':')
+    }
+
+    /** Ordinary words in links; these are no secret. */
+    private val PLAIN = setOf(
+        "get.php", "xmltv.php", "player_api.php", "m3u", "m3u8", "m3u_plus", "mpegts", "hls", "live", "playlist", "list", "epg", "xmltv", "guide", "index", "output", "type",
+        "username", "password", "playlist.m3u", "playlist.m3u8", "list.m3u", "index.m3u", "index.m3u8", "epg.xml", "epg.xml.gz", "guide.xml", "guide.xml.gz",
+    )
+
+    // A piece of the answer of the server ({"user_info":… or a web page): always cut off, the login can be in it.
+    private val ANSWER = Regex("""(?:\{\s*["'\\]|\[\s*["'{\[\\]|<\s*[A-Za-z!?/]).*""", RegexOption.DOT_MATCHES_ALL)
+    private val LINK = Regex("""[A-Za-z][A-Za-z0-9+.-]*:\\?/\\?/\S+""")
+    private val FIELD = Regex("""\b(user_?name|user|pass_?word|passwd|pass|pwd|token)\b(["']?\s*[=:]\s*)["']?[^\s"'&,;}]+""", RegexOption.IGNORE_CASE)
+    private val QUOTED_HOST = Regex("""\b(host|connect to|connection to) +"?[^\s"]+"?""", RegexOption.IGNORE_CASE)
+    private val HOST = Regex("""(?<![\p{L}\p{N}_.])(?:[\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+(?::\d+)?""")
+    private val IP4 = Regex("""\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b""")
+    private val IP6 = Regex("""(?<![\p{L}\p{N}])\[?(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*(?:%\w+)?(?:\](?::\d+)?)?""")
+    private val CODE = listOf("com.maluku.", "java.lang.", "java.io.", "java.net.", "java.util.", "javax.net.", "kotlin.", "kotlinx.", "android.", "androidx.", "org.json.", "okhttp3.")
+
+    /** No login, links, server names, answers of the server, tabs or endless texts. */
+    fun clean(s: String): String {
+        var t = s.replace(ANSWER, "[antwoord]").replace(LINK, "[link]")
+        secret?.let { t = it.replace(t, "[geheim]") }
+        return t
+            .replace(FIELD) { it.groupValues[1] + it.groupValues[2] + "[geheim]" }
+            .replace(QUOTED_HOST) { it.groupValues[1] + " [server]" }
+            .replace(HOST) { m -> if (m.value.substringBefore(':').endsWith(".kt") || CODE.any { m.value.startsWith(it) }) m.value else "[server]" }
+            .replace(IP4, "[server]").replace(IP6, "[server]")
+            .replace(Regex("""\s+"""), " ").trim().take(240)
+    }
+
+    /** The message of [e] for on the screen: without login or server. */
+    fun say(e: Throwable, orElse: String): String = e.message?.let { clean(it) }?.takeIf { it.isNotEmpty() } ?: orElse
 
     /** Newest first. */
     @Synchronized fun show(): List<String> {

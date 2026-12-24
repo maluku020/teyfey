@@ -49,7 +49,7 @@ fun SettingsScreen(onBack: () -> Unit, onChangeSource: () -> Unit) {
                 block()
                 Toaster.show("$label klaar")
             } catch (e: Exception) {
-                Toaster.show(e.message ?: "Mislukt")
+                Toaster.show(com.maluku.teyfey.data.ErrorLog.say(e, "Mislukt"))
             }
         }
     }

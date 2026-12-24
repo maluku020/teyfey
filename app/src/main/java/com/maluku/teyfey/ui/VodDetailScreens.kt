@@ -97,7 +97,7 @@ fun MovieDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> Un
         value = try {
             Load.Ok(vod.movieInfo(item.id))
         } catch (e: Throwable) {
-            Load.Fail(e.message ?: "Info laden mislukt")
+            Load.Fail(com.maluku.teyfey.data.ErrorLog.say(e, "Info laden mislukt"))
         }
     }
     @Suppress("UNCHECKED_CAST")
@@ -155,7 +155,7 @@ fun SeriesDetailScreen(item: VodItem, onPlay: (VodPlay) -> Unit, onBack: () -> U
         value = try {
             Load.Ok(vod.seriesInfo(item.id))
         } catch (e: Throwable) {
-            Load.Fail(e.message ?: "Info laden mislukt")
+            Load.Fail(com.maluku.teyfey.data.ErrorLog.say(e, "Info laden mislukt"))
         }
     }
     @Suppress("UNCHECKED_CAST")

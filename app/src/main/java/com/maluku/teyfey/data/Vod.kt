@@ -74,7 +74,8 @@ object XtreamVod {
         if (!t.startsWith("[")) {
             throw java.io.IOException(
                 if (t.isEmpty()) "De server gaf een leeg antwoord op de categorieën."
-                else "De server gaf geen categorieën terug: " + t.take(120).replace("\n", " ")
+                // Never show the answer itself: some servers send the login back.
+                else "De server gaf geen categorieën terug, maar " + (if (t.startsWith("<")) "een webpagina." else "iets anders.")
             )
         }
         val arr = array(json)

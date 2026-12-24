@@ -16,7 +16,7 @@ object Checkup {
                 block()
             } catch (e: Throwable) {
                 ErrorLog.add("Test $name", e)
-                Line(bad, "$name: " + ErrorLog.clean(e.message ?: e.javaClass.simpleName))
+                Line(bad, "$name: " + ErrorLog.say(e, e.javaClass.simpleName))
             }
             val sec = (System.nanoTime() - t) / 1_000_000_000.0
             report(if (sec >= 0.5) Line(line.light, line.text + " (%.1f sec)".format(java.util.Locale("nl", "NL"), sec)) else line)

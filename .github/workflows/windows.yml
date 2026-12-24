@@ -17,6 +17,8 @@ jobs:
         working-directory: windows
     steps:
       - uses: actions/checkout@v4
+        # Exactly the code the robot tested, not what came in later.
+        with: { ref: '${{ github.event.workflow_run.head_sha || github.sha }}' }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

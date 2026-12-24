@@ -83,7 +83,7 @@ fun SetupScreen(existing: PlaylistConfig?, onDone: () -> Unit, onCancel: (() -> 
                 repo.saveConfig(cfg) // AppRoot then loads the TV guide in the background
                 onDone()
             } catch (e: Exception) {
-                error = e.message ?: "Laden mislukt. Controleer je gegevens en internet."
+                error = com.maluku.teyfey.data.ErrorLog.say(e, "Laden mislukt. Controleer je gegevens en internet.")
             } finally {
                 loading = false
             }

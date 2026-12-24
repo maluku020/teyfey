@@ -88,6 +88,9 @@ fun CheckupSection() {
             if (list.isEmpty()) Text("Geen fouten opgeschreven.", color = Z.textDim, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             list.forEach { Text(it, color = Z.textDim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) }
             if (list.isNotEmpty() && !done) Row2("Toon als QR-code", "Handig op je tv: scan hem met je telefoon.") { qr = QrText.text(lines, list) }
+            if (list.isNotEmpty()) Row2("Foutenboekje kopiëren", "Plak het in je gesprek met Claude. Er staat geen wachtwoord in.") {
+                clip.setText(AnnotatedString(("Foutenboekje:" + "" + list).joinToString("\n"))); Toaster.show("Gekopieerd")
+            }
             if (list.isNotEmpty()) Row2("Foutenboekje leegmaken", null) { ErrorLog.clear(); errors = emptyList() }
         }
     }

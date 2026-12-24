@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       runner: { description: 'Soort Mac', default: 'macos-26' }
+      sha: { description: 'Welke code (leeg = nieuwste)', default: '' }
 permissions:
   contents: write
 jobs:
@@ -20,6 +21,8 @@ jobs:
         working-directory: windows   # same desktop code as Windows
     steps:
       - uses: actions/checkout@v4
+        # Exactly the code the robot tested, not what came in later.
+        with: { ref: '${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}' }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

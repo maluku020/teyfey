@@ -36,6 +36,8 @@ object FakeProvider {
             "500" -> return send(e, 500, "stuk".toByteArray())
             "empty" -> return send(e, 200, ByteArray(0))
             "html" -> return send(e, 200, "<html><a href=\"https://x.nl\">Onderhoud</a></html>".toByteArray())
+            // Sends the login back instead of the list
+            "login" -> return send(e, 200, """{"user_info":{"username":"${q["username"]}","password":"${q["password"]}","auth":1},"server_info":{"url":"mijnserver"}}""".toByteArray())
             "object" -> return send(e, 200, """{"user_info":{"auth":0}}""".toByteArray())
         }
         when {

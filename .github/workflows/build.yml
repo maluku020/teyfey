@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        # Exactly the code the robot tested, not what came in later.
+        with: { ref: '${{ github.event.workflow_run.head_sha || github.sha }}' }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,6 +37,7 @@ jobs:
           name: Teyfey ${{ steps.v.outputs.v }}
           body: ${{ github.event.workflow_run.head_commit.message }}
           files: Teyfey.apk
+          target_commitish: ${{ github.event.workflow_run.head_sha || github.sha }}
           make_latest: true
       - name: Keep the build log when it fails
         if: failure()

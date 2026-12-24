@@ -149,6 +149,39 @@ class ATest_Data {
         ErrorLog.open(f); assertEquals(40, ErrorLog.show().size); ErrorLog.clear(); assertTrue(ErrorLog.show().isEmpty())
     }
 
+    @Test fun loginNeverLeaks() {
+        val f = File(AppDirs.data, "proefboekje2.txt"); ErrorLog.open(f); ErrorLog.clear()
+        // Written down by an older version, before the login was known
+        ErrorLog.add("Oud", "fout bij Pieter77 met Sterk&Geheim/9"); assertTrue("Pieter77" in f.readText())
+        val c = PlaylistConfig(SourceType.XTREAM, server = "http://kastje:8080", user = "Pieter77", pass = "Sterk&Geheim/9")
+        ErrorLog.hide(c)
+        val bad = listOf("Pieter77", "pieter77", "Sterk", "Geheim/9", "Geheim%2F9", "kastje", "geheimtv", "2a02", "10.0.0.1", "ander1")
+        fun safe(s: String) { for (b in bad) assertFalse("$b in $s", b in s) }
+        safe(f.readText())
+        val json = """{"user_info":{"username":"Pieter77","password":"Sterk&Geheim\/9"}}"""
+        for (m in listOf(
+            json, "De server gaf geen lijst: $json", "Value $json of type org.json.JSONObject cannot be converted", "[$json]", "username=ander1&password=ander1", "Sterk%26Geheim%2F9", "Sterk&Geheim\\/9",
+            "Unable to resolve host \"kastje\": No address", "kastje: nodename nor servname provided", "Failed to connect to kastje/10.0.0.1:8080", "Failed to connect to iptv.geheimtv.nl/[2a02:a45::1]:8080",
+            "iptv.geheimtv.nl;x", "https:\\/\\/iptv.geheimtv.nl\\/live", "<html>Pieter77</html>",
+        )) { safe(ErrorLog.clean(m)); ErrorLog.add("Test", java.io.IOException(m)); safe(ErrorLog.say(java.io.IOException(m), "x")) }
+        safe(f.readText()); safe(ErrorLog.show().joinToString())
+        // Useful texts stay as they are
+        for (m in listOf("Server gaf fout 500", "java.lang.String cannot be cast (Repository.kt:12)", "Laden mislukt. Controleer je gegevens en internet.", "Kijken: beeld hapert (3840x2160 hevc, 4.5 Mbps) 3x")) assertEquals(m, ErrorLog.clean(m))
+        // Login inside an M3U link
+        ErrorLog.hide(PlaylistConfig(SourceType.M3U, m3uUrl = "http://lijst:80/get.php?username=Kees123&password=q%26w45678&type=m3u_plus"))
+        for (m in listOf("Kees123", "q&w45678", "q%26w45678", "lijst:80")) assertFalse(m in ErrorLog.clean("a $m b"))
+        // The whole way: provider answers with the login
+        val real = PlaylistConfig(SourceType.XTREAM, server = FakeProvider.url, user = "jan", pass = "p&ss#1"); ErrorLog.hide(real)
+        FakeProvider.trouble["get_vod_categories"] = "login"; FakeProvider.trouble["get_series_categories"] = "login"
+        try {
+            for (k in listOf({ XtreamVod.movieCategories(real) }, { XtreamVod.seriesCategories(real) })) {
+                val e = runCatching { k() }.exceptionOrNull()!!
+                ErrorLog.add("Films laden", e)
+                for (s in listOf(e.message!!, ErrorLog.say(e, ""), f.readText())) for (b in listOf("p&ss#1", "p&", "\"jan", "mijnserver")) assertFalse("$b in $s", b in s)
+            }
+        } finally { FakeProvider.trouble.clear(); ErrorLog.clear() }
+    }
+
     @Test fun qrCodeCanBeRead() {
         val lines = listOf(Checkup.Line(Checkup.Light.OK, "Kanalen"), Checkup.Line(Checkup.Light.BAD, "Geen geluid é"))
         for (n in listOf(0, 1, 40)) {

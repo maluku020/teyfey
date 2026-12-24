@@ -66,7 +66,9 @@ private fun startLog() {
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             out.println("!!!! CRASH ${java.time.LocalDateTime.now()} in thread ${t.name}")
             runCatching { com.maluku.teyfey.data.ErrorLog.add("CRASH", e) }
-            e.printStackTrace(out)
+            // Not printStackTrace: the message can hold a link with the login.
+            var x: Throwable? = e; var n = 0
+            while (x != null && n++ < 6) { out.println(x.javaClass.name + ": " + com.maluku.teyfey.data.ErrorLog.say(x, "")); x.stackTrace.forEach { out.println("\tat $it") }; x = x.cause }
             out.flush()
         }
         Runtime.getRuntime().addShutdownHook(Thread { out.println("==== Teyfey stop ${java.time.LocalDateTime.now()}"); out.flush() })

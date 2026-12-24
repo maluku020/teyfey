@@ -22,6 +22,7 @@ class Repository(private val ctx: Context) {
 
     private val _config = MutableStateFlow(PlaylistConfig.fromJson(prefs.getString("config", null)))
     val config: StateFlow<PlaylistConfig?> = _config
+    init { ErrorLog.hide(_config.value, prefs.getString("m3uEpgUrl", null)) }
 
     private val _channels = MutableStateFlow<List<Channel>>(emptyList())
     val channels: StateFlow<List<Channel>> = _channels
@@ -104,6 +105,7 @@ class Repository(private val ctx: Context) {
 
     /** Saves a new source. A changed source forces a fresh TV guide (done by [start]). */
     fun saveConfig(cfg: PlaylistConfig) {
+        ErrorLog.hide(cfg)
         if (cfg.type != SourceType.XTREAM) {
             _account.value = null
             prefs.edit().remove("account").apply()
@@ -145,12 +147,14 @@ class Repository(private val ctx: Context) {
     /** Downloads the playlist. Throws with a readable message on failure. */
     suspend fun refreshPlaylist(cfg: PlaylistConfig = _config.value!!) = mutex.withLock {
         withContext(Dispatchers.IO) {
+            ErrorLog.hide(cfg)
             _busy.value = "Kanalen laden…"
             try {
                 val list = when (cfg.type) {
                     SourceType.M3U -> {
                         val r = Net.open(cfg.m3uUrl.trim()) { M3uParser.parse(it) }
                         m3uEpgUrl = r.epgUrl
+                        ErrorLog.hide(null, r.epgUrl)
                         r.channels
                     }
                     SourceType.XTREAM -> {
