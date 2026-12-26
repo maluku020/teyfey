@@ -18,27 +18,30 @@ android {
         versionName = if (run != null) "1.${5 + run}" else "1.6-dev"
     }
 
-    // Same key as all earlier Teyfey versions, so updates install over the old app
+    // The real key only comes from GitHub Secrets (see tools/sleutel.sh), never from this code.
+    // Without it (test robot, Android Studio) the app gets the local debug key; build.yml refuses to publish that.
+    val keyFile = System.getenv("TEYFEY_KEYSTORE_FILE")
     signingConfigs {
-        create("teyfey") {
-            storeFile = rootProject.file("teyfey.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (keyFile != null) create("teyfey") {
+            storeFile = file(keyFile)
+            storeType = "PKCS12"
+            storePassword = System.getenv("TEYFEY_KEYSTORE_PASSWORD")
+            keyAlias = "teyfey"
+            keyPassword = System.getenv("TEYFEY_KEYSTORE_PASSWORD")
         }
     }
+    val appKey = signingConfigs.getByName(if (keyFile != null) "teyfey" else "debug")
 
     buildTypes {
         // The hammer button builds "debug": make that build fast too (not debuggable = full speed on Chromecast).
         debug {
             isDebuggable = false
             isJniDebuggable = false
-            signingConfig = signingConfigs.getByName("teyfey")
+            signingConfig = appKey
         }
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the release APK can be installed directly.
-            signingConfig = signingConfigs.getByName("teyfey")
+            signingConfig = appKey
         }
     }
     compileOptions {

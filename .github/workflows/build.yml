@@ -21,16 +21,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Sleutel uit de kluis (past hij niet, dan stopt het hier)
+        env:
+          TEYFEY_KEYSTORE_B64: ${{ secrets.TEYFEY_KEYSTORE_B64 }}
+          TEYFEY_KEYSTORE_PASSWORD: ${{ secrets.TEYFEY_KEYSTORE_PASSWORD }}
+        run: tools/sleutel.sh klaarzetten "$RUNNER_TEMP/teyfey.keystore"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
+        env:
+          TEYFEY_KEYSTORE_FILE: ${{ runner.temp }}/teyfey.keystore
+          TEYFEY_KEYSTORE_PASSWORD: ${{ secrets.TEYFEY_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
+      - name: Haal de sleutel weg
+        if: always()
+        run: rm -f "$RUNNER_TEMP/teyfey.keystore"
       - name: Version
         id: v
         run: echo "v=1.$((5 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
       - run: cp app/build/outputs/apk/release/app-release.apk Teyfey.apk
+      - name: Is de app echt met de goede sleutel gemaakt?
+        run: tools/sleutel.sh apk Teyfey.apk
       - name: Still the newest tested code?
         id: fresh
         shell: bash

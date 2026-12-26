@@ -1,0 +1,43 @@
+name: Sleutelcontrole
+# Alleen op de testplek: past de sleutel uit GitHub Secrets, en komt hij echt in de app?
+# Zet niets online en bewaart de app niet.
+on:
+  push:
+    branches: [controle]
+    paths: ['tools/sleutel.sh', 'app/build.gradle.kts', '.github/workflows/sleutel.yml', '.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sleutel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Past de sleutel?
+        env:
+          TEYFEY_KEYSTORE_B64: ${{ secrets.TEYFEY_KEYSTORE_B64 }}
+          TEYFEY_KEYSTORE_PASSWORD: ${{ secrets.TEYFEY_KEYSTORE_PASSWORD }}
+        run: tools/sleutel.sh klaarzetten "$RUNNER_TEMP/teyfey.keystore"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bouw de app met de echte sleutel
+        env:
+          TEYFEY_KEYSTORE_FILE: ${{ runner.temp }}/teyfey.keystore
+          TEYFEY_KEYSTORE_PASSWORD: ${{ secrets.TEYFEY_KEYSTORE_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon -q
+      - name: Haal de sleutel weg
+        if: always()
+        run: rm -f "$RUNNER_TEMP/teyfey.keystore"
+      - name: Goede app goedgekeurd?
+        run: tools/sleutel.sh apk app/build/outputs/apk/release/app-release.apk
+      - name: Oude en verkeerde app geweigerd?
+        run: |
+          # v1.64 heeft de oude, uitgelekte sleutel. Een bouw zonder kluis krijgt een wegwerpsleutel.
+          curl -fsSL -o /tmp/oud.apk https://github.com/maluku020/teyfey/releases/download/v1.64/Teyfey.apk
+          ./gradlew assembleRelease --no-daemon -q
+          for a in /tmp/oud.apk app/build/outputs/apk/release/app-release.apk; do
+            uit=$(tools/sleutel.sh apk "$a" 2>&1) && { echo "FOUT: $a is goedgekeurd"; exit 1; }
+            echo "$uit"; case "$uit" in *"andere sleutel gemaakt"*) ;; *) echo "FOUT: om een andere reden geweigerd"; exit 1 ;; esac
+          done
