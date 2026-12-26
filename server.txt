@@ -1,0 +1,2594 @@
+/player_api.php None
+/player_api.php ['get_live_categories']
+/player_api.php ['get_live_streams']
+/xmltv.php None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/player_api.php None
+/player_api.php ['get_vod_categories']
+/player_api.php ['get_series_categories']
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/player_api.php ['get_simple_data_table']
+/timeshift/jan/x/52/2026-12-26:01-29/2.ts None
+/timeshift/jan/x/52/2026-12-26:01-29/2.ts None
+/timeshift/jan/x/52/2026-12-26:01-29/2.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 57412)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/kapot.png None
+/player_api.php ['get_simple_data_table']
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/player_api.php ['get_vod_categories']
+/player_api.php ['get_vod_streams']
+/player_api.php ['get_vod_info']
+/movie/jan/x/1000.mkv None
+/movie/jan/x/1000.mkv None
+/movie/jan/x/1000.mkv None
+/player_api.php ['get_series_categories']
+/player_api.php ['get_series']
+/player_api.php ['get_series_info']
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/series/jan/x/5011.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46072)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/series/jan/x/5011.mkv None
+/series/jan/x/5011.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60896)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/player_api.php None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/3.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54486)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53722)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/299.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/live/jan/x/298.ts None
+/live/jan/x/297.ts None
+/live/jan/x/298.ts None
+/live/jan/x/299.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/live/jan/x/299.ts None
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/live/jan/x/298.ts None
+/live/jan/x/299.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/299.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52902)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52986)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/299.ts None
+/live/jan/x/299.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 33082)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 33096)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/298.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/live/jan/x/298.ts None
+/live/jan/x/299.ts None
+/kapot.png None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/kapot.png None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 33208)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 33234)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/298.ts None
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/live/jan/x/295.ts None
+/live/jan/x/297.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45416)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/296.ts None
+/live/jan/x/295.ts None
+/live/jan/x/294.ts None
+/kapot.png None
+/live/jan/x/292.ts None
+/live/jan/x/293.ts None
+/live/jan/x/292.ts None
+/live/jan/x/293.ts None
+/live/jan/x/292.ts None
+/live/jan/x/291.ts None
+/kapot.png None
+/live/jan/x/291.ts None
+/live/jan/x/290.ts None
+/kapot.png None
+/live/jan/x/290.ts None
+/live/jan/x/290.ts None
+/kapot.png None
+/live/jan/x/289.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45526)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/287.ts None
+/live/jan/x/288.ts None
+/live/jan/x/287.ts None
+/live/jan/x/286.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45594)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/285.ts None
+/live/jan/x/286.ts None
+/live/jan/x/284.ts None
+/kapot.png None
+/live/jan/x/283.ts None
+/live/jan/x/284.ts None
+/live/jan/x/285.ts None
+/live/jan/x/285.ts None
+/live/jan/x/284.ts None
+/live/jan/x/285.ts None
+/kapot.png None
+/live/jan/x/285.ts None
+/live/jan/x/284.ts None
+/kapot.png None
+/live/jan/x/284.ts None
+/live/jan/x/284.ts None
+/live/jan/x/283.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/283.ts None
+/live/jan/x/283.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/283.ts None
+/live/jan/x/283.ts None
+/kapot.png None
+/live/jan/x/283.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60976)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+/live/jan/x/282.ts None
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/282.ts None
+/live/jan/x/281.ts None
+/live/jan/x/282.ts None
+/kapot.png None
+/live/jan/x/282.ts None
+/live/jan/x/281.ts None
+/kapot.png None
+/live/jan/x/282.ts None
+/live/jan/x/281.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 32778)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/kapot.png None
+/live/jan/x/282.ts None
+/live/jan/x/283.ts None
+/live/jan/x/282.ts None
+/live/jan/x/281.ts None
+/live/jan/x/280.ts None
+/kapot.png None
+/live/jan/x/281.ts None
+/live/jan/x/282.ts None
+/kapot.png None
+/live/jan/x/282.ts None
+/live/jan/x/283.ts None
+/live/jan/x/282.ts None
+/live/jan/x/282.ts None
+/kapot.png None
+/live/jan/x/281.ts None
+/live/jan/x/281.ts None
+/live/jan/x/280.ts None
+/kapot.png None
+/live/jan/x/279.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 32948)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/280.ts None
+/live/jan/x/281.ts None
+/live/jan/x/281.ts None
+/live/jan/x/280.ts None
+/kapot.png None
+/live/jan/x/280.ts None
+/live/jan/x/280.ts None
+/kapot.png None
+/live/jan/x/279.ts None
+/live/jan/x/278.ts None
+/kapot.png None
+/live/jan/x/279.ts None
+/live/jan/x/278.ts None
+/live/jan/x/277.ts None
+/live/jan/x/276.ts None
+/live/jan/x/275.ts None
+/live/jan/x/275.ts None
+/live/jan/x/276.ts None
+/live/jan/x/275.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36662)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/276.ts None
+/live/jan/x/277.ts None
+/live/jan/x/276.ts None
+/live/jan/x/276.ts None
+/kapot.png None
+/live/jan/x/277.ts None
+/live/jan/x/277.ts None
+/kapot.png None
+/live/jan/x/278.ts None
+/live/jan/x/277.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36712)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/277.ts None
+/live/jan/x/278.ts None
+/live/jan/x/277.ts None
+/kapot.png None
+/live/jan/x/278.ts None
+/live/jan/x/277.ts None
+/live/jan/x/276.ts None
+/live/jan/x/275.ts None
+/live/jan/x/274.ts None
+/live/jan/x/273.ts None
+/live/jan/x/273.ts None
+/kapot.png None
+/live/jan/x/273.ts None
+/live/jan/x/272.ts None
+/kapot.png None
+/live/jan/x/272.ts None
+/live/jan/x/271.ts None
+/kapot.png None
+/live/jan/x/271.ts None
+/live/jan/x/272.ts None
+/live/jan/x/272.ts None
+/live/jan/x/271.ts None
+/live/jan/x/272.ts None
+/kapot.png None
+/live/jan/x/272.ts None
+/live/jan/x/272.ts None
+/live/jan/x/272.ts None
+/live/jan/x/273.ts None
+/live/jan/x/273.ts None
+/live/jan/x/274.ts None
+/live/jan/x/273.ts None
+/live/jan/x/273.ts None
+/kapot.png None
+/live/jan/x/273.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/274.ts None
+/live/jan/x/274.ts None
+/live/jan/x/273.ts None
+/live/jan/x/274.ts None
+/kapot.png None
+/live/jan/x/274.ts None
+/live/jan/x/275.ts None
+/live/jan/x/274.ts None
+/live/jan/x/274.ts None
+/kapot.png None
+/live/jan/x/274.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/274.ts None
+/live/jan/x/273.ts None
+/kapot.png None
+/live/jan/x/274.ts None
+/kapot.png None
+/live/jan/x/273.ts None
+/live/jan/x/274.ts None
+/live/jan/x/274.ts None
+/live/jan/x/275.ts None
+/live/jan/x/274.ts None
+/kapot.png None
+/live/jan/x/275.ts None
+/live/jan/x/275.ts None
+/kapot.png None
+/live/jan/x/275.ts None
+/kapot.png None
+/live/jan/x/274.ts None
+/live/jan/x/273.ts None
+/live/jan/x/273.ts None
+/kapot.png None
+/live/jan/x/273.ts None
+/kapot.png None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54742)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/3.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/player_api.php ['get_series_info']
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/player_api.php ['get_series_info']
+/series/jan/x/5011.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54792)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/series/jan/x/5011.mkv None
+/series/jan/x/5011.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54964)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/series/jan/x/5011.mkv None
+/series/jan/x/5011.mkv None
+/series/jan/x/5011.mkv None
+/series/jan/x/5011.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54970)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/series/jan/x/5012.mkv None
+/series/jan/x/5012.mkv None
+/series/jan/x/5012.mkv None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51716)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/series/jan/x/5010.mkv None
+/player_api.php None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51650)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49182)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49218)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49282)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49338)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58530)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58592)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58662)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58682)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58690)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/kapot.png None
+/live/jan/x/299.ts None
+/live/jan/x/298.ts None
+/live/jan/x/297.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58734)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/live/jan/x/295.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58764)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/295.ts None
+/live/jan/x/295.ts None
+/kapot.png None
+/live/jan/x/294.ts None
+/live/jan/x/294.ts None
+/live/jan/x/294.ts None
+/live/jan/x/295.ts None
+/live/jan/x/295.ts None
+/live/jan/x/296.ts None
+/live/jan/x/297.ts None
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/live/jan/x/297.ts None
+/live/jan/x/296.ts None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/kapot.png None
+/live/jan/x/297.ts None
+/live/jan/x/296.ts None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/live/jan/x/297.ts None
+/live/jan/x/296.ts None
+/live/jan/x/297.ts None
+/live/jan/x/297.ts None
+/live/jan/x/296.ts None
+/live/jan/x/297.ts None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/kapot.png None
+/live/jan/x/296.ts None
+/live/jan/x/295.ts None
+/live/jan/x/294.ts None
+/live/jan/x/293.ts None
+/live/jan/x/294.ts None
+/live/jan/x/295.ts None
+/live/jan/x/295.ts None
+/kapot.png None
+/live/jan/x/295.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 59016)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/293.ts None
+/live/jan/x/294.ts None
+/live/jan/x/295.ts None
+/live/jan/x/296.ts None
+/live/jan/x/296.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/296.ts None
+/kapot.png None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 44182)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54868)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54902)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/3.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/1.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55038)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/2.ts None
+/live/jan/x/1.ts None
+/live/jan/x/299.ts None
+/live/jan/x/298.ts None
+/kapot.png None
+/live/jan/x/298.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/live/jan/x/299.ts None
+/live/jan/x/300.ts None
+/live/jan/x/300.ts None
+/live/jan/x/1.ts None
+/live/jan/x/2.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/live/jan/x/2.ts None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55274)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/3.ts None
+/live/jan/x/3.ts None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55326)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+/live/jan/x/12.ts None
+/live/jan/x/11.ts None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/live/jan/x/13.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42516)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/12.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/14.ts None
+/live/jan/x/13.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+/live/jan/x/12.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/live/jan/x/13.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42640)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/13.ts None
+/live/jan/x/14.ts None
+/live/jan/x/14.ts None
+/live/jan/x/13.ts None
+/live/jan/x/14.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+/live/jan/x/14.ts None
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+/live/jan/x/14.ts None
+/live/jan/x/13.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42748)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/13.ts None
+/live/jan/x/14.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/live/jan/x/11.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42850)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42882)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42920)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 39794)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/10.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 40036)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/13.ts None
+/kapot.png None
+/live/jan/x/13.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 40052)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+/live/jan/x/11.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 40244)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53380)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53438)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/10.ts None
+/kapot.png None
+/live/jan/x/10.ts None
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/11.ts None
+/live/jan/x/10.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/10.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/4.ts None
+/kapot.png None
+/live/jan/x/4.ts None
+/live/jan/x/4.ts None
+/live/jan/x/5.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53554)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+/live/jan/x/5.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53626)
+Traceback (most recent call last):
+/live/jan/x/6.ts None
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53628)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53666)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/kapot.png None
+/live/jan/x/10.ts None
+/kapot.png None
+/live/jan/x/10.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54638)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/11.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+/live/jan/x/11.ts None
+/live/jan/x/11.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/12.ts None
+/live/jan/x/12.ts None
+/kapot.png None
+/live/jan/x/10.ts None
+/live/jan/x/10.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/10.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54742)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/live/jan/x/5.ts None
+/kapot.png None
+/live/jan/x/5.ts None
+/live/jan/x/5.ts None
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54762)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/6.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54796)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/kapot.png None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54816)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/9.ts None
+/live/jan/x/9.ts None
+/live/jan/x/8.ts None
+/live/jan/x/9.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/live/jan/x/7.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56166)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/6.ts None
+/live/jan/x/6.ts None
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/7.ts None
+/live/jan/x/6.ts None
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56182)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+/live/jan/x/7.ts None
+/kapot.png None
+/live/jan/x/7.ts None
+/live/jan/x/8.ts None
+/kapot.png None
+/live/jan/x/8.ts None
+/live/jan/x/8.ts None
