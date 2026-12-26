@@ -11,7 +11,7 @@ permissions:
   actions: read
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,12 +21,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
       - name: Sleutel uit de kluis (past hij niet, dan stopt het hier)
         env:
           TEYFEY_KEYSTORE_B64: ${{ secrets.TEYFEY_KEYSTORE_B64 }}
           TEYFEY_KEYSTORE_PASSWORD: ${{ secrets.TEYFEY_KEYSTORE_PASSWORD }}
         run: tools/sleutel.sh klaarzetten "$RUNNER_TEMP/teyfey.keystore"
-      - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
         env:
           TEYFEY_KEYSTORE_FILE: ${{ runner.temp }}/teyfey.keystore
@@ -58,7 +58,10 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.v }}
           name: Teyfey ${{ steps.v.outputs.v }}
-          body: ${{ github.event.workflow_run.head_commit.message }}
+          body: |
+            ${{ github.event.workflow_run.head_commit.message }}
+
+            Let op: heb je nog versie 1.64 of ouder? Haal die app eerst weg. Deze past er niet overheen (nieuwe sleutel), en je moet daarna opnieuw inloggen.
           files: Teyfey.apk
           target_commitish: ${{ github.event.workflow_run.head_sha || github.sha }}
           make_latest: true
